@@ -17,14 +17,18 @@ it("uses a redirect mode supported by Workers without following redirects", asyn
     true,
     ["sign", "verify"],
   );
-  const mock = vi.fn<typeof fetch>(async (url, init) => {
+  const mock = vi.fn<typeof fetch>((url, init) => {
     const request = new Request(url, init);
     expect(request.redirect).toBe("manual");
-    return new Response(null, {
-      status: 302,
-      headers: { Location: "https://example.com/" },
-    });
+    return Promise.resolve(
+      new Response(null, {
+        status: 302,
+        headers: { Location: "https://example.com/" },
+      }),
+    );
   });
+  const privateKey = (await crypto.subtle.exportKey("jwk", vapid.privateKey)).d;
+  if (!privateKey) throw new Error("Missing private key");
   const result = await sendWebPush({
     endpoint: "https://fcm.googleapis.com/test",
     p256dh: encode(await crypto.subtle.exportKey("raw", receiver.publicKey)),
@@ -33,8 +37,7 @@ it("uses a redirect mode supported by Workers without following redirects", asyn
     vapidPublicKey: encode(
       await crypto.subtle.exportKey("raw", vapid.publicKey),
     ),
-    vapidPrivateKey: (await crypto.subtle.exportKey("jwk", vapid.privateKey))
-      .d!,
+    vapidPrivateKey: privateKey,
     subject: "mailto:test@example.com",
     fetch: mock,
   });

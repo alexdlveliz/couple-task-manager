@@ -332,7 +332,7 @@ test("sign-out completes when push subscription lookup stalls", async ({
   partnerA,
 }) => {
   await partnerA.addInitScript(() => {
-    if (window.PushManager) {
+    if ("PushManager" in window) {
       Object.defineProperty(Notification, "permission", {
         configurable: true,
         value: "granted",

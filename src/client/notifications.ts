@@ -39,6 +39,8 @@ async function unsubscribe(): Promise<void> {
     const registration = await navigator.serviceWorker.getRegistration();
     if (expired) return;
     const subscription = await registration?.pushManager.getSubscription();
+    // The timeout can fire while the subscription lookup is pending.
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     if (expired) return;
     if (subscription && !(await subscription.unsubscribe()))
       throw new Error("No se pudo desactivar este dispositivo.");

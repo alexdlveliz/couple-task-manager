@@ -25,11 +25,7 @@ export type DeliveryOutcome =
   | "permanent_failure";
 
 export type DeliveryTransition =
-  | "claim"
-  | "accepted"
-  | "retry"
-  | "invalid_registration"
-  | "lease_expired";
+  "claim" | "accepted" | "retry" | "invalid_registration" | "lease_expired";
 
 export function nextDeliveryState(
   state: DeliveryState,
@@ -38,7 +34,8 @@ export function nextDeliveryState(
   if (state === "pending" && transition === "claim") return "leased";
   if (state === "leased") {
     if (transition === "accepted") return "accepted";
-    if (transition === "retry" || transition === "lease_expired") return "pending";
+    if (transition === "retry" || transition === "lease_expired")
+      return "pending";
     if (transition === "invalid_registration") return "abandoned";
   }
   throw new Error("Invalid notification delivery transition");

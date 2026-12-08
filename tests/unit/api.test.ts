@@ -151,7 +151,9 @@ it("sends create visibility and decodes private tasks", async () => {
   await expect(
     api.create({ title: task.title, visibility: "private", deadline: null }),
   ).resolves.toMatchObject({ task });
-  expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toEqual({
+  const createBody = fetcher.mock.calls[0][1]?.body;
+  if (typeof createBody !== "string") throw new Error("Expected JSON body");
+  expect(JSON.parse(createBody)).toEqual({
     title: task.title,
     visibility: "private",
     deadline: null,
@@ -164,7 +166,9 @@ it("sends create visibility and decodes private tasks", async () => {
     visibility: "private",
   };
   await api.replace(task.id, replacement);
-  expect(JSON.parse(String(fetcher.mock.calls[1][1]?.body))).toEqual({
+  const replaceBody = fetcher.mock.calls[1][1]?.body;
+  if (typeof replaceBody !== "string") throw new Error("Expected JSON body");
+  expect(JSON.parse(replaceBody)).toEqual({
     title: task.title,
     assigneeUid: "a",
     status: "completed",

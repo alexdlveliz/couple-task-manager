@@ -1,3 +1,4 @@
+import { Buffer as buffer } from "node:buffer";
 import { describe, expect, it, vi } from "vitest";
 import {
   classifyPushResponse,
@@ -6,6 +7,9 @@ import {
   validatePushInputs,
 } from "../../src/worker/web-push";
 import * as transport from "../../src/worker/web-push";
+
+// Workers types declare the global Buffer as any; these tests use Node's implementation.
+const Buffer = buffer as BufferConstructor;
 
 // T008 supplies these APIs. The explicit shape keeps the test type-safe until then.
 const future = transport as unknown as {
@@ -63,15 +67,14 @@ it("disables redirects and classifies redirected responses", async () => {
     await crypto.subtle.exportKey("raw", vapid.publicKey),
   ).toString("base64url");
   const vapidPrivate = (await crypto.subtle.exportKey("jwk", vapid.privateKey))
-    .d!;
-  const fetchMock = vi
-    .fn<typeof fetch>()
-    .mockResolvedValue(
-      new Response(null, {
-        status: 302,
-        headers: { Location: "https://evil.example" },
-      }),
-    );
+    .d;
+  if (!vapidPrivate) throw new Error("Missing private key");
+  const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+    new Response(null, {
+      status: 302,
+      headers: { Location: "https://evil.example" },
+    }),
+  );
   const result = await future.sendWebPush({
     endpoint: "https://fcm.googleapis.com/send/id",
     p256dh: receiverPublic,
@@ -120,6 +123,7 @@ it("signs VAPID claims for the push provider origin", async () => {
     ["sign", "verify"],
   );
   const jwk = await crypto.subtle.exportKey("jwk", keys.privateKey);
+  if (!jwk.d) throw new Error("Missing private key");
   const publicKey = new Uint8Array(
     await crypto.subtle.exportKey("raw", keys.publicKey),
   );
@@ -127,13 +131,13 @@ it("signs VAPID claims for the push provider origin", async () => {
   const value = await createVapidAuthorization(
     "https://fcm.googleapis.com/send/id",
     encoded,
-    jwk.d!,
+    jwk.d,
     "mailto:test@example.com",
     1700000000,
   );
   const token = value.match(/^vapid t=([^,]+), k=/)?.[1];
-  expect(token).toBeDefined();
-  const [header, claims, signature] = token!.split(".");
+  if (!token) throw new Error("Missing token");
+  const [header, claims, signature] = token.split(".");
   expect(JSON.parse(Buffer.from(claims, "base64url").toString())).toEqual({
     aud: "https://fcm.googleapis.com",
     exp: 1700043200,
@@ -154,12 +158,24 @@ it("rejects invalid subscription keys and oversized UTF-8 payloads", () => {
     "base64url",
   );
   const auth = Buffer.alloc(16, 2).toString("base64url");
-  expect(() => validatePushInputs(key, auth, "hola")).not.toThrow();
-  expect(() => validatePushInputs("bad", auth, "hola")).toThrow();
-  expect(() => validatePushInputs(key, "bad", "hola")).toThrow();
-  expect(() => validatePushInputs(key, auth, "a".repeat(3992))).not.toThrow();
-  expect(() => validatePushInputs(key, auth, "a".repeat(3993))).toThrow();
-  expect(() => validatePushInputs(key, auth, "é".repeat(1997))).toThrow();
+  expect(() => {
+    validatePushInputs(key, auth, "hola");
+  }).not.toThrow();
+  expect(() => {
+    validatePushInputs("bad", auth, "hola");
+  }).toThrow();
+  expect(() => {
+    validatePushInputs(key, "bad", "hola");
+  }).toThrow();
+  expect(() => {
+    validatePushInputs(key, auth, "a".repeat(3992));
+  }).not.toThrow();
+  expect(() => {
+    validatePushInputs(key, auth, "a".repeat(3993));
+  }).toThrow();
+  expect(() => {
+    validatePushInputs(key, auth, "é".repeat(1997));
+  }).toThrow();
 });
 
 it("classifies push responses without exposing provider details", () => {

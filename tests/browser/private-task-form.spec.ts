@@ -16,7 +16,7 @@ test("creates and edits a private task through the Spanish form", async ({
   await expect(page.getByLabel("Responsable", { exact: true })).toHaveValue(
     /.+/,
   );
-  const title = `Personal ${Date.now()}`;
+  const title = `Personal ${String(Date.now())}`;
   await page.getByLabel("Título").fill(title);
   await page.getByRole("button", { name: "Guardar", exact: true }).click();
   await page.getByRole("button", { name: /^Pendientes/ }).click();

@@ -182,7 +182,9 @@ export function TaskForm({
                 type="radio"
                 name="visibility"
                 checked={visibility === "shared"}
-                onChange={() => setVisibility("shared")}
+                onChange={() => {
+                  setVisibility("shared");
+                }}
               />{" "}
               Compartida
             </label>
@@ -191,7 +193,9 @@ export function TaskForm({
                 type="radio"
                 name="visibility"
                 checked={visibility === "private"}
-                onChange={() => setVisibility("private")}
+                onChange={() => {
+                  setVisibility("private");
+                }}
               />{" "}
               Privada
             </label>

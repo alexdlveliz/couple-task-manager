@@ -30,20 +30,20 @@ it("upgrades shared tasks and enforces private ownership and revision backfill",
         )
         .get(),
     ).toMatchObject({ revision: 42, slot_1_revision: 42, slot_2_revision: 42 });
-    expect(() =>
+    expect(() => {
       db.exec(
         "INSERT INTO tasks (id,title,assignee_uid,status,created_at,updated_at,visibility,creator_uid) VALUES ('bad','Tarea','b','todo','2025','2025','private','a')",
-      ),
-    ).toThrow();
+      );
+    }).toThrow();
     db.exec(
       "INSERT INTO tasks (id,title,assignee_uid,status,created_at,updated_at,visibility,creator_uid) VALUES ('private','Tarea','a','todo','2025','2025','private','a')",
     );
-    expect(() =>
-      db.exec("UPDATE tasks SET visibility='shared' WHERE id='private'"),
-    ).toThrow();
-    expect(() =>
-      db.exec("UPDATE tasks SET assignee_uid='b' WHERE id='private'"),
-    ).toThrow();
+    expect(() => {
+      db.exec("UPDATE tasks SET visibility='shared' WHERE id='private'");
+    }).toThrow();
+    expect(() => {
+      db.exec("UPDATE tasks SET assignee_uid='b' WHERE id='private'");
+    }).toThrow();
     db.exec("UPDATE partners SET display_name='Ana nueva' WHERE slot=1");
     expect(
       db

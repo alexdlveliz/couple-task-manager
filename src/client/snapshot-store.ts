@@ -207,12 +207,15 @@ export function writeBucketSnapshot(
   generation: number,
   bucket: BucketSnapshot,
 ): Promise<void> {
+  if (!isBucketSnapshot(bucket))
+    return Promise.reject(new Error("Incomplete snapshot"));
   return transact(project, uid, "readwrite", (value, store, key) => {
     if (
+      value.blocked ||
       value.generation !== generation ||
       (value.bucket && value.bucket.revision > bucket.revision)
     )
       return;
-    store.put({ ...value, blocked: false, bucket }, key);
+    store.put({ ...value, bucket }, key);
   });
 }

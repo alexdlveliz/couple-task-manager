@@ -292,3 +292,35 @@ it("keeps the bucket snapshot independent and invalidates both on sign-out", asy
   expect(await readBucketSnapshot("project", uid)).toBeNull();
   expect(await readSnapshot("project", uid)).toBeNull();
 });
+
+it("does not reactivate an invalidated account through a bucket write", async () => {
+  const {
+    currentGeneration,
+    invalidateSnapshot,
+    readBucketSnapshot,
+    writeBucketSnapshot,
+  } = await import("../../src/client/snapshot-store");
+  const uid = "blocked-bucket";
+  await invalidateSnapshot("project", uid);
+  const generation = await currentGeneration("project", uid);
+  await writeBucketSnapshot("project", uid, generation, {
+    revision: 1,
+    entries: [],
+  });
+  expect(await readBucketSnapshot("project", uid)).toBeNull();
+});
+
+it("rejects incomplete bucket snapshots without replacing a complete copy", async () => {
+  const { currentGeneration, readBucketSnapshot, writeBucketSnapshot } =
+    await import("../../src/client/snapshot-store");
+  const uid = "incomplete-bucket";
+  const generation = await currentGeneration("project", uid);
+  const complete = { revision: 1, entries: [] };
+  await writeBucketSnapshot("project", uid, generation, complete);
+  await expect(
+    writeBucketSnapshot("project", uid, generation, {
+      revision: 2,
+    } as typeof complete),
+  ).rejects.toThrow("Incomplete snapshot");
+  expect(await readBucketSnapshot("project", uid)).toEqual(complete);
+});

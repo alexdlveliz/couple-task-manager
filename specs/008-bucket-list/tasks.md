@@ -63,14 +63,14 @@ description: "Implementation checklist for the shared bucket list"
 
 ### Tests
 
-- [ ] T018 [P] [US3] Cover separate board and bucket revisions, pre-existing board-only records, project and UID scoping, joint invalidation, and rejection of a delayed write after generation advance in `tests/unit/snapshot-store.test.ts`.
+- [X] T018 [P] [US3] Cover separate board and bucket revisions, pre-existing board-only records, project and UID scoping, joint invalidation, and rejection of a delayed write after generation advance in `tests/unit/snapshot-store.test.ts`.
 - [ ] T019 [P] [US3] Cover offline active and completed reads, no local snapshot, disabled mutations, failed sync and reconnect, sign-out and cross-account access, and a second open tab in `tests/browser/bucket-list.spec.ts`.
 
 ### Implementation
 
-- [ ] T020 [US3] Extend `src/client/snapshot-store.ts` to hold “at most one complete bucket snapshot per Firebase project and UID, with a revision and an ordered collection of entries for display.” Keep the feature snapshots in separate fields of the existing account record, read board-only records, and enforce “Account invalidation removes both local feature snapshots and advances the write generation so delayed responses cannot restore them.”
-- [ ] T021 [US3] Integrate cached reads and generation-checked writes in `src/client/bucket-sync.ts` and connect them in `src/client/App.tsx` to the existing sign-out, account-switch, and cross-tab invalidation lifecycle. Persist only complete authorized GET snapshots. Clear in-memory bucket data on account invalidation and refresh on reconnect.
-- [ ] T022 [US3] Complete the offline states in `src/client/BucketList.tsx` and `src/client/styles.css`. Present readable active and completed details from the last authorized snapshot, visibly mark stale data on offline or failed reads, disable saves and other mutations, explain when an initial connection is needed, and clear stale feedback after a successful refresh.
+- [X] T020 [US3] Extend `src/client/snapshot-store.ts` to hold “at most one complete bucket snapshot per Firebase project and UID, with a revision and an ordered collection of entries for display.” Keep the feature snapshots in separate fields of the existing account record, read board-only records, and enforce “Account invalidation removes both local feature snapshots and advances the write generation so delayed responses cannot restore them.”
+- [X] T021 [US3] Integrate cached reads and generation-checked writes in `src/client/bucket-sync.ts` and connect them in `src/client/App.tsx` to the existing sign-out, account-switch, and cross-tab invalidation lifecycle. Persist only complete authorized GET snapshots. Clear in-memory bucket data on account invalidation and refresh on reconnect.
+- [X] T022 [US3] Complete the offline states in `src/client/BucketList.tsx` and `src/client/styles.css`. Present readable active and completed details from the last authorized snapshot, visibly mark stale data on offline or failed reads, disable saves and other mutations, explain when an initial connection is needed, and clear stale feedback after a successful refresh.
 
 ## Phase 6 · Polish and cross-cutting validation
 

@@ -309,3 +309,134 @@ test("shares ideas and preserves a read-only copy offline", async ({
   await expect(b.getByText("Idea eliminada.")).toBeVisible();
   await expect(row).toHaveCount(0);
 });
+
+test("explains an unavailable first list and recovers after reconnecting", async ({
+  partnerA,
+}) => {
+  const page = await partnerA.newPage();
+  await page.goto("http://127.0.0.1:8787");
+  await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
+  await page.getByLabel("Contraseña").fill("local-demo-password-a");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(
+    page.getByRole("button", { name: "Lista de deseos" }),
+  ).toBeVisible();
+  await partnerA.setOffline(true);
+  await page.getByRole("button", { name: "Lista de deseos" }).click();
+  await expect(
+    page.getByText("Conéctate para cargar la lista de deseos."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "+ Nueva idea" }),
+  ).toBeDisabled();
+  await partnerA.setOffline(false);
+  await expect(
+    page.getByText("Conéctate para cargar la lista de deseos."),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "+ Nueva idea" }),
+  ).toBeEnabled();
+});
+
+test("clears the saved list and another open tab on sign-out", async ({
+  partnerA,
+}) => {
+  const first = await partnerA.newPage();
+  await first.goto("http://127.0.0.1:8787");
+  await first.getByLabel("Correo electrónico").fill("partner-a@example.test");
+  await first.getByLabel("Contraseña").fill("local-demo-password-a");
+  await first.getByRole("button", { name: "Entrar" }).click();
+  await expect(first.getByText("Actualizado", { exact: true })).toBeVisible();
+  await first.getByRole("button", { name: "Lista de deseos" }).click();
+  await expect(
+    first.getByRole("button", { name: "+ Nueva idea" }),
+  ).toBeEnabled();
+  const second = await partnerA.newPage();
+  await second.goto("http://127.0.0.1:8787");
+  await second.getByRole("button", { name: "Lista de deseos" }).click();
+  await expect(
+    second.getByRole("button", { name: "+ Nueva idea" }),
+  ).toBeEnabled();
+  await first.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(
+    second.getByRole("heading", { name: "Iniciar sesión" }),
+  ).toBeVisible();
+  await partnerA.setOffline(true);
+  await second.reload();
+  await expect(
+    second.getByRole("button", { name: "Lista de deseos" }),
+  ).toHaveCount(0);
+});
+
+test.describe("failed refresh", () => {
+  test.use({ serviceWorkers: "block" });
+
+  test("keeps the last list read-only after a failed refresh and recovers", async ({
+    partnerA,
+    partnerB,
+  }) => {
+    const a = await partnerA.newPage();
+    const b = await partnerB.newPage();
+    for (const [page, partner] of [
+      [a, "a"],
+      [b, "b"],
+    ] as const) {
+      await page.goto("http://127.0.0.1:8787");
+      await page
+        .getByLabel("Correo electrónico")
+        .fill(`partner-${partner}@example.test`);
+      await page
+        .getByLabel("Contraseña")
+        .fill(`local-demo-password-${partner}`);
+      await page.getByRole("button", { name: "Entrar" }).click();
+      await page.getByRole("button", { name: "Lista de deseos" }).click();
+      await expect(
+        page.getByRole("button", { name: "+ Nueva idea" }),
+      ).toBeEnabled();
+    }
+    const title = `Sincronización ${crypto.randomUUID()}`;
+    await a.getByRole("button", { name: "+ Nueva idea" }).click();
+    await a.getByLabel("Título").fill(title);
+    await a.getByLabel("Categoría", { exact: true }).selectOption("planes");
+    await a.getByRole("button", { name: "Guardar", exact: true }).click();
+    await expect(
+      a.getByRole("button", { name: new RegExp(title) }),
+    ).toBeVisible();
+    let blockedReads = 0;
+    await a.route("**/api/bucket-list", (route) => {
+      blockedReads++;
+      return route.abort();
+    });
+    await a.bringToFront();
+    await a.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect.poll(() => blockedReads).toBeGreaterThan(0);
+    await expect(
+      a.getByText("Los datos pueden estar desactualizados."),
+    ).toBeVisible();
+    await expect(
+      a.getByRole("button", { name: "+ Nueva idea" }),
+    ).toBeDisabled();
+    await a.getByRole("button", { name: new RegExp(title) }).click();
+    await expect(
+      a.getByRole("button", { name: "Editar", exact: true }),
+    ).toBeDisabled();
+    await a.getByRole("button", { name: "Cerrar", exact: true }).click();
+    await b.getByRole("button", { name: "Tablero", exact: true }).click();
+    await b.getByRole("button", { name: "Lista de deseos" }).click();
+    await b.getByRole("button", { name: new RegExp(title) }).click();
+    await b.getByRole("button", { name: "Marcar como completada" }).click();
+    await a.unroute("**/api/bucket-list");
+    await a.getByRole("button", { name: "Actualizar lista" }).click();
+    await expect(
+      a.getByText("Los datos pueden estar desactualizados."),
+    ).toHaveCount(0);
+    await expect(a.getByRole("button", { name: "+ Nueva idea" })).toBeEnabled();
+    await expect(
+      a.getByRole("button", { name: new RegExp(title) }),
+    ).toHaveCount(0);
+    await a.getByRole("button", { name: "Completado", exact: true }).click();
+    await expect(
+      a.getByRole("button", { name: new RegExp(title) }),
+    ).toBeVisible();
+  });
+});

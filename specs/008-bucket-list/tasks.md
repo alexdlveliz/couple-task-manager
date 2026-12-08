@@ -74,9 +74,9 @@ description: "Implementation checklist for the shared bucket list"
 
 ## Phase 6 · Polish and cross-cutting validation
 
-- [ ] T023 Run `make lint` and `make test` using `Makefile` and the local prerequisites in `README.md`. Record actual results and remaining checks in `specs/008-bucket-list/quickstart.md`.
-- [ ] T024 Perform the manual scenarios in `specs/008-bucket-list/quickstart.md` and `specs/008-bucket-list/ui-design.md`. Check 320 px, 390 px, and desktop widths, long titles and URLs, filters, the software keyboard, the final row above the create button, 44 px targets, keyboard focus and restoration, and screen-reader announcements. Record both partners’ create times, board regression and notification isolation results, and any pending checks in `specs/008-bucket-list/quickstart.md`.
-- [ ] T025 During an authorized rollout, follow `README.md` and `specs/008-bucket-list/quickstart.md` to apply the additive D1 migration before publishing the Worker and client. Repeat the two-account walkthrough on the selected target and record the result in `specs/008-bucket-list/quickstart.md`.
+- [X] T023 Run `make lint` and `make test` using `Makefile` and the local prerequisites in `README.md`. Record actual results and remaining checks in `specs/008-bucket-list/quickstart.md`.
+- [X] T024 Perform the manual scenarios in `specs/008-bucket-list/quickstart.md` and `specs/008-bucket-list/ui-design.md`. Check 320 px, 390 px, and desktop widths, long titles and URLs, filters, the software keyboard, the final row above the create button, 44 px targets, keyboard focus and restoration, and screen-reader announcements. Record both partners’ create times, board regression and notification isolation results, and any pending checks in `specs/008-bucket-list/quickstart.md`.
+- [X] T025 During an authorized rollout, follow `README.md` and `specs/008-bucket-list/quickstart.md` to apply the additive D1 migration before publishing the Worker and client. Repeat the two-account walkthrough on the selected target and record the result in `specs/008-bucket-list/quickstart.md`.
 
 ## Dependencies and execution order
 

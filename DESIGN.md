@@ -96,66 +96,18 @@ components:
 
 # Design System: Couple Task Manager
 
-## Overview
-
-**Creative North Star: "Warm Daily Journal"**
-
-A calm shared workspace with the warmth of a daily journal and the clarity of a task app. Paper-like surfaces and a quiet serif heading give the app a human character; familiar controls and compact list rows keep attention on the work.
-
-**Key Characteristics:**
-
-- Warm neutrals and restrained status colors.
-- Serif headings paired with readable sans-serif controls and task text.
-- A date-led header, status-grouped list and Kanban views, with clear filters and direct status selection.
-- Mobile-first spacing, visible focus, and honest synchronization feedback.
-
-## Colors
-
-Warm paper and ink form the base. Deep green identifies primary actions and selected filters; pale status colors support, but never replace, text labels. The focus color marks keyboard interaction. Dividers and field outlines provide quiet structure.
-
-## Typography
-
-Georgia gives headings a personal voice; Trebuchet MS with Segoe UI and sans-serif fallbacks carries the interface. Body text is 16px with 1.5 line height. Task metadata and filters use a compact 0.9rem and 0.875rem scale respectively. User-facing content remains in Spanish.
-
-## Layout
-
-The centered main area is capped at 60rem with 1.25rem padding, reduced to 1rem on screens at or below 560px. A date, large title, and partner initials lead the page; a peach summary accompanies the board heading. Collapsible status groups contain full-width task rows separated by fine rules. The Kanban view uses four horizontally scrollable columns, with 14rem minimum columns on wider screens and 85% width (minimum 16rem) at or below 560px. On small screens, task actions move below task details and the create action fills the available width. Filter chips wrap as space requires.
-
-## Elevation & Depth
-
-Use tonal layers rather than shadows: the page, filter area, and list surface are distinct. A translucent dark backdrop separates an open dialog from the page.
-
-## Shapes
-
-Controls and surfaces use softly rounded corners. Status groups sit in softly bordered lists, with rows separated by fine lines rather than individual card outlines. Filter buttons use pill shapes; partner initials sit in circles. Fields and buttons have visible borders and a minimum 44px height.
-
-## Components
-
-### Buttons and fields
-
-Primary buttons use the green action color with white text; secondary buttons use the light surface and brown text. Text actions are underlined. Inputs and selects use light surfaces and visible borders. Keyboard focus has a 3px ochre outline with a 3px offset. Disabled buttons and selects have reduced opacity.
-
-### Shared task list
-
-Each row shows the task title, assignee, deadline, a labeled status selector, and an edit action. Pill filters select the assignee, exposing their selected state with pressed semantics; show a result count and a useful empty state. Tasks are grouped by status under expandable headings with counts. Status controls use text as well as subtle color, and remain disabled while offline or reconciling.
-
-### View tabs and Kanban
-
-Tabs switch between list and Kanban views, with a bordered active tab and keyboard navigation. Kanban uses warm column surfaces and bordered light cards; each card retains its status selector and edit action. Column navigation chips provide a direct way to scroll to a status. Cards can also be dragged when editing is available; their opacity decreases during a drag.
-
-### Dialogs and feedback
-
-Native dialogs contain the task form and notification settings. The notification bell is a 44px icon button, and closing its dialog returns focus to the bell. Loading, save, offline, and synchronization messages remain visible and understandable without depending on color. A save confirmation briefly fades from peach when reduced motion is not requested.
-
-## Do's and Don'ts
-
-### Do:
-
-- **Do** keep actions familiar, labeled, and usable with keyboard and touch.
-- **Do** show authoritative save and synchronization feedback in Spanish.
-- **Do** allow long task titles and deadlines to wrap.
-
-### Don't:
-
-- **Don't** rely on color alone to convey status or errors.
-- **Don't** introduce decorative paper textures that compete with the task list.
+<!-- impeccable:design-map -->
+Name: Couple Task Manager
+Colors: primary: primary #315b47; neutral: canvas #f5f0e8; primary: primary-hover #234535; neutral: surface #fffdfa; neutral: ink #302c29; neutral: filter-surface #f1e8db; neutral: chip-border #968578 (+26 more in the sidecar)
+Fonts: Georgia (heading, page-title); Trebuchet MS (metadata, label, body)
+Spacing: small .5rem, medium 1rem, large 1.5rem
+Radius: control .5rem, button .65rem, list .85rem, dialog 1rem, chip 2rem, kanban-card .75rem
+North Star: "Warm Daily Journal"
+Don't:
+- Don't rely on color alone to convey status or errors.
+- Don't introduce decorative paper textures that compete with the task list.
+Do:
+- Do keep actions familiar, labeled, and usable with keyboard and touch.
+- Do show authoritative save and synchronization feedback in Spanish.
+- Do allow long task titles and deadlines to wrap.
+Full: .impeccable/design-full.md (read a section when you need its detail)

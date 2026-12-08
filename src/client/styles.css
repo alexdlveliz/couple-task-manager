@@ -620,3 +620,147 @@ button.secondary.notification-bell:active:not(:disabled) {
     padding-inline: 0.7rem;
   }
 }
+
+.app-areas,
+.bucket-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.app-areas {
+  margin-block: 0.75rem;
+}
+
+.app-areas button,
+.bucket-list button,
+.bucket-list input,
+.bucket-list select,
+.bucket-list a {
+  min-height: 44px;
+}
+
+.app-areas [aria-current="page"],
+.bucket-actions [aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px currentColor;
+  font-weight: 700;
+}
+
+.bucket-list {
+  position: relative;
+  padding-bottom: 6rem;
+}
+
+.bucket-list h2,
+.bucket-dialog h3 {
+  overflow-wrap: anywhere;
+}
+
+.bucket-list .bucket-actions + .bucket-actions {
+  margin-block-start: 0.75rem;
+}
+
+.bucket-sync {
+  margin-block: 0.75rem;
+}
+
+.bucket-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.bucket-rows li {
+  border-bottom: 1px solid #dcd4c5;
+}
+
+.bucket-list .bucket-row {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  display: grid;
+  gap: 0.25rem;
+  overflow-wrap: anywhere;
+  padding: 0.85rem 2rem 0.85rem 0.25rem;
+  position: relative;
+  text-align: left;
+  width: 100%;
+}
+
+.bucket-row strong {
+  font-family: Georgia, serif;
+  font-size: 1.2rem;
+}
+
+.bucket-chevron {
+  position: absolute;
+  right: 0.5rem;
+  top: 0.85rem;
+}
+
+.bucket-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bucket-list .bucket-new {
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  position: fixed;
+  right: max(1rem, calc((100vw - 60rem) / 2 + 1.25rem));
+  z-index: 1;
+}
+
+.bucket-dialog {
+  overflow-wrap: anywhere;
+  max-height: 90dvh;
+}
+
+.bucket-dialog a {
+  display: inline-flex;
+  align-items: center;
+}
+
+.bucket-description {
+  white-space: pre-wrap;
+}
+
+.bucket-form,
+.bucket-fields,
+.bucket-form fieldset {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.bucket-fields {
+  overflow: auto;
+  padding: 3px;
+}
+
+.bucket-editor[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.bucket-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (max-width: 600px) {
+  .bucket-editor {
+    box-sizing: border-box;
+    inset: var(--idea-viewport-top, 0) 0 auto;
+    height: var(--idea-viewport-height, 100dvh);
+    max-height: none;
+    max-width: 100vw;
+    width: 100vw;
+    margin: 0;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+    border-radius: 0;
+  }
+}

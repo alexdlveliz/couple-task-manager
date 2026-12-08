@@ -131,7 +131,7 @@ export function Board({
             {summary.today} para hoy · {summary.inProgress} en progreso
           </p>
         </div>
-        <button onClick={onCreate} disabled={offline || busy}>
+        <button className="task-new" onClick={onCreate} disabled={offline || busy}>
           Nueva tarea
         </button>
       </div>
@@ -140,7 +140,7 @@ export function Board({
           <legend>Responsable</legend>
           <div className="filter-chips">
             {[
-              { uid: "all", displayName: "Todas las personas" },
+              { uid: "all", displayName: "Todos" },
               ...partners,
             ].map((person) => (
               <button

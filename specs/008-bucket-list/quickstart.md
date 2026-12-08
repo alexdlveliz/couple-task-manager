@@ -1,0 +1,23 @@
+# Validate Lista de deseos
+
+Follow the [README](../../README.md) for Node, pnpm, Java, Playwright, and local environment files. Run `make lint` and `make test`. For a manual walkthrough use `make serve` and the two fixture accounts in [scripts/README.md](../../scripts/README.md). Use separate browser contexts.
+
+1. Sign in as each partner. Verify **Tablero** initially and create one idea each in **Lista de deseos** in under one minute without assistance. Enter a description, free-form budget, and labeled and unlabeled HTTPS links. Reject a blank title, missing category, and unsupported link.
+2. Verify both accounts see matching entries. Check **Todas**, each category, and creation ordering. Edit the other partner's idea and links. Complete and reopen ideas and check completion ordering and category retention. Cancel a deletion, then confirm it and verify it disappears for both partners.
+3. Load pending and completed entries, disconnect, and verify stale feedback and read-only details. Reconnect after the other partner changes the list. Sign out and switch accounts on the device. Verify the signed-out snapshot cannot be restored. Repeat with a second tab open and with an account that has never loaded the list.
+4. Check 320 px, 390 px, and desktop widths. Check long titles and URLs, wrapped filters, the software keyboard, the last row above the create button, keyboard focus, and screen-reader announcements.
+5. Verify the task board remains usable after switching back. Check that all bucket mutations leave notification events and reminders untouched. Test the migration on a local database with existing board data before an authorized rollout.
+
+Apply the migration to the selected target before deployment. Repeat the two-account walkthrough on that target after publishing.
+
+## Validation record · 2026-12-08
+
+- `make lint` passed (ESLint, Prettier, and TypeScript).
+- `make test`: typecheck, unit tests, integration tests, build, local migrations, and fixture seeding passed. The browser step failed. The first sandboxed attempt stopped at the process-inspection prerequisite; the workflow was rerun with access to local processes.
+- Browser failure artifacts identified three bucket-list scenarios in both WebKit and mobile Safari (editing/completion/deletion, empty and validation states, and refresh during an in-flight read), plus the unavailable-notification-service scenario in mobile Safari. A focused WebKit rerun reproduced the empty-state and in-flight-read failures. With service workers blocked in a temporary test configuration, the in-flight-read test passed and the empty-state test reached a focus-restoration failure. These failures require investigation and correction; this is not a passing browser suite.
+- The Phase 5 offline browser coverage task T019 remains open pending verification.
+- Playwright MCP walkthrough in Chromium, using the local emulator and isolated fixture-account contexts: both accounts created an idea and saw the other account's idea; account A completed account B's idea, which appeared in **Completado** with its category. The **Viajes** filter showed 20 matching rows and no rows from other categories. Returning to **Tablero** and opening the new-task form worked; this was not a full board regression.
+- At 320 CSS px, category filters wrapped, measured bucket-list buttons were at least 44 × 44 CSS px, and the final row ended above the fixed create button when scrolled to the bottom. A long title and unlabeled URL were saved and shown; the page and details dialog had no horizontal overflow at 320, 390, or 1280 CSS px. These measurements do not establish real-device or software-keyboard behavior.
+- In Chromium, the details dialog initially focused its link and returned focus to its idea row on close. A completion status was exposed as `role="status"` with the text **Idea completada.** Actual screen-reader speech was not checked. The separate WebKit focus-restoration failure above remains unresolved.
+- The user subsequently checked the feature and marked T024 complete. Their individual scenario results and creation times were not supplied here; the observations above remain the recorded evidence from this session.
+- Dev rollout, 2026-12-08: applied `0006_bucket_list.sql` to the configured `shared-task-board-dev` D1 database, then built and deployed the Worker and client to [dev](https://shared-task-board-dev.alexdlveliz.workers.dev). Cloudflare reported version `d21e7ad7-5491-4b39-81a5-315237f63e84` at 100%. The site loaded and an unauthenticated `GET /api/bucket-list` returned 401 with `Cache-Control: no-store`. The user confirmed the deployed two-account walkthrough was successful.

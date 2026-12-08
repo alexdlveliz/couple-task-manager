@@ -88,9 +88,12 @@ describe("notification delivery", () => {
   it("disables an invalid registration without blocking another device", async () => {
     const transport = vi
       .fn<Transport>()
-      .mockImplementation(async ({ registrationId }) => ({
-        outcome: registrationId === "r1" ? "invalid_registration" : "accepted",
-      }));
+      .mockImplementation(({ registrationId }) =>
+        Promise.resolve({
+          outcome:
+            registrationId === "r1" ? "invalid_registration" : "accepted",
+        }),
+      );
     await dispatch(start, transport);
     expect((await rows()).map((row) => row.state)).toEqual([
       "abandoned",
@@ -108,10 +111,12 @@ describe("notification delivery", () => {
   it("honors Retry-After and retries temporary errors without recording sensitive details", async () => {
     const transport = vi
       .fn<Transport>()
-      .mockImplementation(async ({ registrationId }) =>
-        registrationId === "r1"
-          ? { outcome: "rate_limited", retryAfter: "120" }
-          : { outcome: "temporary_failure" },
+      .mockImplementation(({ registrationId }) =>
+        Promise.resolve(
+          registrationId === "r1"
+            ? { outcome: "rate_limited", retryAfter: "120" }
+            : { outcome: "temporary_failure" },
+        ),
       );
     await dispatch(start, transport);
     const result = await rows();
@@ -139,10 +144,10 @@ describe("notification delivery", () => {
   it("retries a thrown network error and continues sending other devices", async () => {
     const transport = vi
       .fn<Transport>()
-      .mockImplementation(async ({ registrationId }) => {
+      .mockImplementation(({ registrationId }) => {
         if (registrationId === "r1")
-          throw new Error("private endpoint details");
-        return { outcome: "accepted" };
+          return Promise.reject(new Error("private endpoint details"));
+        return Promise.resolve({ outcome: "accepted" });
       });
     await dispatch(start, transport);
     const result = await rows();
@@ -188,14 +193,24 @@ describe("notification delivery", () => {
 
   it("snapshots only active registrations in the event creation batch", async () => {
     const delivery = (await import(modulePath)) as {
-      snapshotEventDeliveries: (db: D1Database, id: string, now: string) => D1PreparedStatement;
+      snapshotEventDeliveries: (
+        db: D1Database,
+        id: string,
+        now: string,
+      ) => D1PreparedStatement;
     };
-    await env.DB.prepare("UPDATE notification_registrations SET active=0 WHERE id='r2'").run();
+    await env.DB.prepare(
+      "UPDATE notification_registrations SET active=0 WHERE id='r2'",
+    ).run();
     await env.DB.batch([
-      env.DB.prepare("INSERT INTO notification_events (id,task_id,type,revision,recipient_uid,payload,created_at) VALUES ('new-event','task','created',2,'a','{}',?)").bind(start),
+      env.DB.prepare(
+        "INSERT INTO notification_events (id,task_id,type,revision,recipient_uid,payload,created_at) VALUES ('new-event','task','created',2,'a','{}',?)",
+      ).bind(start),
       delivery.snapshotEventDeliveries(env.DB, "new-event", start),
     ]);
-    const result = await env.DB.prepare("SELECT registration_id FROM notification_deliveries WHERE event_id='new-event'").all();
+    const result = await env.DB.prepare(
+      "SELECT registration_id FROM notification_deliveries WHERE event_id='new-event'",
+    ).all();
     expect(result.results).toEqual([{ registration_id: "r1" }]);
   });
 });

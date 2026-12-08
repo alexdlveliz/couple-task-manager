@@ -1,3 +1,9 @@
+import {
+  bucketTag,
+  isBucketSnapshot,
+  type BucketDetails,
+  type BucketSnapshot,
+} from "../shared/bucket-list";
 import type { User } from "firebase/auth";
 import {
   STATUSES,
@@ -153,7 +159,47 @@ export function createApi(
       sessionSignal?.removeEventListener("abort", abort);
     }
   }
+  async function bucketMutation(path: string, method: string, body?: unknown) {
+    const { data } = await call(`/api/bucket-list${path}`, {
+      method,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (!isObject(data) || !isRevision(data.revision)) return invalid();
+    return data.revision;
+  }
   return {
+    async bucket(revision?: number): Promise<BucketSnapshot | null> {
+      const { data, response } = await call("/api/bucket-list", {
+        headers:
+          revision === undefined
+            ? {}
+            : { "If-None-Match": bucketTag(revision) },
+      });
+      const tag = response.headers.get("ETag");
+      if (
+        response.status === 304 &&
+        revision !== undefined &&
+        tag === bucketTag(revision)
+      )
+        return null;
+      if (!isBucketSnapshot(data) || tag !== bucketTag(data.revision))
+        return invalid();
+      return data;
+    },
+    createIdea(id: string, details: BucketDetails) {
+      return bucketMutation("", "POST", { ...details, id });
+    },
+    editIdea(id: string, details: BucketDetails) {
+      return bucketMutation(`/${encodeURIComponent(id)}`, "PUT", details);
+    },
+    completeIdea(id: string, completed: boolean) {
+      return bucketMutation(`/${encodeURIComponent(id)}/completion`, "PUT", {
+        completed,
+      });
+    },
+    deleteIdea(id: string) {
+      return bucketMutation(`/${encodeURIComponent(id)}`, "DELETE");
+    },
     async notificationConfig() {
       const { data } = await call("/api/notifications/config");
       if (

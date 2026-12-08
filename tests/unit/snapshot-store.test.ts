@@ -218,8 +218,12 @@ it("normalizes legacy tasks while preserving account isolation", async () => {
     const request = indexedDB.open("shared-task-board", 1);
     request.onupgradeneeded = () =>
       request.result.createObjectStore("snapshots");
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      resolve(request.result);
+    };
+    request.onerror = () => {
+      reject(request.error ?? new Error("IndexedDB open failed"));
+    };
   });
   const legacy = {
     uid: "legacy",
@@ -245,12 +249,78 @@ it("normalizes legacy tasks while preserving account isolation", async () => {
       { generation: 0, blocked: false, snapshot: legacy },
       "project:legacy:1",
     );
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
+    tx.oncomplete = () => {
+      resolve();
+    };
+    tx.onerror = () => {
+      reject(tx.error ?? new Error("IndexedDB transaction failed"));
+    };
   });
   db.close();
   expect((await readSnapshot("project", "legacy"))?.tasks[0].visibility).toBe(
     "shared",
   );
   expect(await readSnapshot("project", "other")).toBeNull();
+});
+
+it("keeps the bucket snapshot independent and invalidates both on sign-out", async () => {
+  const { currentGeneration, readBucketSnapshot, writeBucketSnapshot } =
+    await import("../../src/client/snapshot-store");
+  const uid = "bucket";
+  const generation = await currentGeneration("project", uid);
+  const board = {
+    uid,
+    schemaVersion: 1 as const,
+    partners: [],
+    tasks: [],
+    revision: 1,
+    lastSyncAt: "2026-01-01T00:00:00Z",
+  };
+  const list = { revision: 3, entries: [] };
+  await writeSnapshot("project", board, generation);
+  await writeBucketSnapshot("project", uid, generation, list);
+  await writeBucketSnapshot("project", uid, generation, {
+    ...list,
+    revision: 2,
+  });
+  expect(await readBucketSnapshot("project", uid)).toEqual(list);
+  expect(await readBucketSnapshot("other", uid)).toBeNull();
+  expect(await readBucketSnapshot("project", "another-account")).toBeNull();
+  expect(await readSnapshot("project", uid)).toEqual(board);
+  await deleteSnapshot("project", uid);
+  await writeBucketSnapshot("project", uid, generation, list);
+  expect(await readBucketSnapshot("project", uid)).toBeNull();
+  expect(await readSnapshot("project", uid)).toBeNull();
+});
+
+it("does not reactivate an invalidated account through a bucket write", async () => {
+  const {
+    currentGeneration,
+    invalidateSnapshot,
+    readBucketSnapshot,
+    writeBucketSnapshot,
+  } = await import("../../src/client/snapshot-store");
+  const uid = "blocked-bucket";
+  await invalidateSnapshot("project", uid);
+  const generation = await currentGeneration("project", uid);
+  await writeBucketSnapshot("project", uid, generation, {
+    revision: 1,
+    entries: [],
+  });
+  expect(await readBucketSnapshot("project", uid)).toBeNull();
+});
+
+it("rejects incomplete bucket snapshots without replacing a complete copy", async () => {
+  const { currentGeneration, readBucketSnapshot, writeBucketSnapshot } =
+    await import("../../src/client/snapshot-store");
+  const uid = "incomplete-bucket";
+  const generation = await currentGeneration("project", uid);
+  const complete = { revision: 1, entries: [] };
+  await writeBucketSnapshot("project", uid, generation, complete);
+  await expect(
+    writeBucketSnapshot("project", uid, generation, {
+      revision: 2,
+    } as typeof complete),
+  ).rejects.toThrow("Incomplete snapshot");
+  expect(await readBucketSnapshot("project", uid)).toEqual(complete);
 });

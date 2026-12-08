@@ -8,6 +8,7 @@
 **/.wrangler/
 **/.firebase/
 **/.cache/
+**/.impeccable/hook.cache.json
 **/.superpowers/
 **/.playwright-mcp/
 **/.worktrees/

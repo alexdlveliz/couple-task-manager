@@ -1,3 +1,4 @@
+import { isBucketSnapshot, type BucketSnapshot } from "../shared/bucket-list";
 import { STATUSES, type Partner, type Task } from "../shared/contracts";
 export interface StoredSnapshot {
   uid: string;
@@ -11,6 +12,7 @@ interface RecordValue {
   generation: number;
   blocked: boolean;
   snapshot?: StoredSnapshot;
+  bucket?: BucketSnapshot;
 }
 const storeName = "snapshots";
 const keyFor = (project: string, uid: string) => `${project}:${uid}:1`;
@@ -135,6 +137,8 @@ export function readSnapshot(
       ...value.snapshot,
       tasks: value.snapshot.tasks.map((task) => ({
         ...task,
+        // Older persisted tasks predate the visibility field.
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
         visibility: task.visibility ?? "shared",
       })),
     };
@@ -187,3 +191,31 @@ export function invalidateSnapshot(
   });
 }
 export const deleteSnapshot = invalidateSnapshot;
+
+export function readBucketSnapshot(
+  project: string,
+  uid: string,
+): Promise<BucketSnapshot | null> {
+  return transact(project, uid, "readonly", (value) =>
+    !value.blocked && isBucketSnapshot(value.bucket) ? value.bucket : null,
+  );
+}
+
+export function writeBucketSnapshot(
+  project: string,
+  uid: string,
+  generation: number,
+  bucket: BucketSnapshot,
+): Promise<void> {
+  if (!isBucketSnapshot(bucket))
+    return Promise.reject(new Error("Incomplete snapshot"));
+  return transact(project, uid, "readwrite", (value, store, key) => {
+    if (
+      value.blocked ||
+      value.generation !== generation ||
+      (value.bucket && value.bucket.revision > bucket.revision)
+    )
+      return;
+    store.put({ ...value, bucket }, key);
+  });
+}

@@ -98,7 +98,7 @@ describe("atomic board saves", () => {
         deadline: null,
       }),
     ).rejects.toMatchObject({ status: 400 });
-    expect(await (await readBoard(env.DB, "a")).revision).toBe(2);
+    expect((await readBoard(env.DB, "a")).revision).toBe(2);
   });
 });
 

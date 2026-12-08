@@ -1,3 +1,4 @@
+import { bucketListResponse } from "./bucket-list";
 import {
   notificationConfig,
   saveSubscription,
@@ -159,6 +160,10 @@ export function createWorker(
         const uid = await verifyFirebaseToken(match[1], env, local);
         await authorizePartner(env.DB, uid);
         const path = url.pathname;
+        const bucket = await bucketListResponse(env.DB, request, path, () =>
+          jsonBody(request, 65536),
+        );
+        if (bucket) return bucket;
         const subscriptionMatch =
           /^\/api\/notifications\/subscriptions\/([^/]+)$/.exec(path);
         const taskMatch = /^\/api\/tasks\/([^/]+)$/.exec(path);

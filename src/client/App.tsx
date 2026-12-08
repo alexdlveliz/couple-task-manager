@@ -1,3 +1,4 @@
+import { BucketList } from "./BucketList";
 import { NotificationSettings } from "./NotificationSettings";
 import { cleanupNotifications } from "./notifications";
 import { useEffect, useRef, useState } from "react";
@@ -55,6 +56,11 @@ export function App() {
       window.removeEventListener("focus", update);
     };
   }, []);
+  const [area, setArea] = useState<"board" | "bucket">("board");
+  const activeApi = useRef<ReturnType<typeof createApi> | null>(null);
+  const [bucketApi, setBucketApi] = useState<ReturnType<
+    typeof createApi
+  > | null>(null);
   const [board, setBoard] = useState<BoardSnapshot | null>(null);
   const [partners, setPartners] = useState<Partner[]>([]);
   const [editor, setEditor] = useState<Editor>(null);
@@ -94,6 +100,8 @@ export function App() {
           session.current++;
           coordinator.current?.stop();
           requestController.current?.abort();
+          activeApi.current = null;
+          setArea("board");
           setBoard(null);
           setPartners([]);
           setEditor(null);
@@ -110,6 +118,8 @@ export function App() {
         session.current++;
         coordinator.current?.stop();
         requestController.current?.abort();
+        activeApi.current = null;
+        setArea("board");
         setBoard(null);
         setPartners([]);
         setEditor(null);
@@ -154,6 +164,8 @@ export function App() {
           session.current++;
           coordinator.current?.stop();
           requestController.current?.abort();
+          activeApi.current = null;
+          setArea("board");
           setBoard(null);
           setPartners([]);
           setEditor(null);
@@ -167,6 +179,7 @@ export function App() {
       },
       requests.signal,
     );
+    activeApi.current = api;
     const project =
       import.meta.env.VITE_FIREBASE_PROJECT_ID || "demo-shared-task-board";
     let storageGeneration: number | undefined;
@@ -304,6 +317,8 @@ export function App() {
           session.current++;
           coordinator.current?.stop();
           requestController.current?.abort();
+          activeApi.current = null;
+          setArea("board");
           setBoard(null);
           setPartners([]);
           setEditor(null);
@@ -350,6 +365,8 @@ export function App() {
           session.current++;
           coordinator.current?.stop();
           requestController.current?.abort();
+          activeApi.current = null;
+          setArea("board");
           setBoard(null);
           setPartners([]);
           setEditor(null);
@@ -443,94 +460,132 @@ export function App() {
           </button>
         </div>
       </header>
-      <div
-        className="sync-bar"
-        role="status"
-        aria-live={
-          !online || notice.startsWith("No se pudo") ? "polite" : "off"
-        }
-      >
-        <span>
-          {online
-            ? notice
-            : "Sin conexión. Los datos pueden estar desactualizados."}
-        </span>
+      <nav className="app-areas" aria-label="Secciones">
         <button
-          className="text-button"
-          onClick={() => void coordinator.current?.refresh()}
-          disabled={!online}
+          type="button"
+          className="secondary"
+          aria-current={area === "board" ? "page" : undefined}
+          onClick={() => {
+            setArea("board");
+          }}
         >
-          Actualizar
+          Tablero
         </button>
-      </div>
-      {lastSync && (
-        <p>Última sincronización: {new Date(lastSync).toLocaleString("es")}</p>
-      )}
-      {storageError && <p role="alert">{storageError}</p>}
-      {busy && !editor && <p role="status">Guardando…</p>}
-      {saved && (
-        <p
-          role="status"
-          className={
-            saved === "Cambios guardados." ? "save-confirmation" : undefined
-          }
+        <button
+          type="button"
+          className="secondary"
+          aria-current={area === "bucket" ? "page" : undefined}
+          onClick={() => {
+            if (activeApi.current) {
+              setBucketApi(activeApi.current);
+              setArea("bucket");
+            }
+          }}
         >
-          {saved}
-        </p>
-      )}
-      {board ? (
-        <Board
-          tasks={board.tasks}
-          partners={partners}
-          offline={!online}
-          busy={busy || reconciling}
-          onDelete={(task) => {
-            void remove(task);
-          }}
-          onStatusChange={(task, status) => {
-            void save(
-              {
-                title: task.title,
-                assigneeUid: task.assigneeUid,
-                deadline: task.deadline,
-                status,
-              },
-              task,
-            );
-          }}
-          onCreate={() => {
-            setSaved("");
-            setEditor({});
-          }}
-          onEdit={(task) => {
-            setSaved("");
-            setEditor({ task });
-          }}
+          Lista de deseos
+        </button>
+      </nav>
+      {storageError && <p role="alert">{storageError}</p>}
+      {area === "bucket" && bucketApi ? (
+        <BucketList
+          key={user.uid}
+          uid={user.uid}
+          api={bucketApi}
+          online={online}
         />
       ) : (
-        <p>
-          {!online
-            ? "No hay tareas guardadas en este dispositivo. Conéctate para cargar el tablero."
-            : notice.startsWith("No se pudo")
-              ? "No se pudieron cargar las tareas. Pulsa Actualizar para intentarlo de nuevo."
-              : "Cargando tareas…"}
-        </p>
-      )}
-      {editor && (
-        <TaskForm
-          task={editor.task}
-          currentUid={user.uid}
-          partners={partners}
-          busy={busy}
-          offline={!online}
-          reconciling={reconciling}
-          saveError={saved.startsWith("No se pudo") ? saved : ""}
-          onRefresh={() => void coordinator.current?.refresh()}
-          onClose={() => {
-            setEditor(null);
-          }}
-          onSave={(data) => save(data)}
-        />
+        <>
+          <div
+            className="sync-bar"
+            role="status"
+            aria-live={
+              !online || notice.startsWith("No se pudo") ? "polite" : "off"
+            }
+          >
+            <span>
+              {online
+                ? notice
+                : "Sin conexión. Los datos pueden estar desactualizados."}
+            </span>
+            <button
+              className="text-button"
+              onClick={() => void coordinator.current?.refresh()}
+              disabled={!online}
+            >
+              Actualizar
+            </button>
+          </div>
+          {lastSync && (
+            <p>
+              Última sincronización: {new Date(lastSync).toLocaleString("es")}
+            </p>
+          )}
+          {busy && !editor && <p role="status">Guardando…</p>}
+          {saved && (
+            <p
+              role="status"
+              className={
+                saved === "Cambios guardados." ? "save-confirmation" : undefined
+              }
+            >
+              {saved}
+            </p>
+          )}
+          {board ? (
+            <Board
+              tasks={board.tasks}
+              partners={partners}
+              offline={!online}
+              busy={busy || reconciling}
+              onDelete={(task) => {
+                void remove(task);
+              }}
+              onStatusChange={(task, status) => {
+                void save(
+                  {
+                    title: task.title,
+                    assigneeUid: task.assigneeUid,
+                    deadline: task.deadline,
+                    status,
+                  },
+                  task,
+                );
+              }}
+              onCreate={() => {
+                setSaved("");
+                setEditor({});
+              }}
+              onEdit={(task) => {
+                setSaved("");
+                setEditor({ task });
+              }}
+            />
+          ) : (
+            <p>
+              {!online
+                ? "No hay tareas guardadas en este dispositivo. Conéctate para cargar el tablero."
+                : notice.startsWith("No se pudo")
+                  ? "No se pudieron cargar las tareas. Pulsa Actualizar para intentarlo de nuevo."
+                  : "Cargando tareas…"}
+            </p>
+          )}
+          {editor && (
+            <TaskForm
+              task={editor.task}
+              currentUid={user.uid}
+              partners={partners}
+              busy={busy}
+              offline={!online}
+              reconciling={reconciling}
+              saveError={saved.startsWith("No se pudo") ? saved : ""}
+              onRefresh={() => void coordinator.current?.refresh()}
+              onClose={() => {
+                setEditor(null);
+              }}
+              onSave={(data) => save(data)}
+            />
+          )}
+        </>
       )}
     </main>
   );

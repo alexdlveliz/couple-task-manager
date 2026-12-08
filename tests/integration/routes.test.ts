@@ -1,3 +1,4 @@
+import { isBucketSnapshot } from "../../src/shared/bucket-list";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import worker from "../../src/worker/local";
@@ -165,9 +166,10 @@ it("keeps private writes out of the other partner's conditional board", async ()
     local,
   );
   expect(created.status).toBe(201);
-  const body = (await created.json()) as { task: { id: string } };
+  const body: { task: { id: string } } = await created.json();
+  if (!etag) throw new Error("Expected an ETag");
   const unchanged = await worker.fetch(
-    req("/api/tasks", { headers: { ...bHeaders, "If-None-Match": etag! } }),
+    req("/api/tasks", { headers: { ...bHeaders, "If-None-Match": etag } }),
     local,
   );
   expect(unchanged.status).toBe(304);
@@ -185,5 +187,303 @@ it("keeps private writes out of the other partner's conditional board", async ()
     req("/api/tasks", { headers: bHeaders }),
     local,
   );
-  expect(((await board.json()) as { tasks: unknown[] }).tasks).toEqual([]);
+  expect(await board.json()).toMatchObject({ tasks: [] });
+});
+
+it("shares bucket ideas, handles retries and isolates the board", async () => {
+  await env.DB.prepare(
+    "INSERT OR IGNORE INTO partners VALUES (1,'a','Ana',1),(2,'b','Bea',1)",
+  ).run();
+  const path = "/api/bucket-list";
+  const tokenFor = (sub: string) =>
+    `${encode({ alg: "none" })}.${encode({ sub, aud: "demo-shared-task-board", iss: "https://securetoken.google.com/demo-shared-task-board", iat: now, auth_time: now, exp: now + 3600 })}.`;
+  const call = (suffix = "", method = "GET", body?: unknown, sub = "a") =>
+    worker.fetch(
+      req(path + suffix, {
+        method,
+        headers: {
+          Authorization: `Bearer ${tokenFor(sub)}`,
+          "Content-Type": "application/json",
+        },
+        body: body === undefined ? null : JSON.stringify(body),
+      }),
+      local,
+    );
+  const boardBefore: unknown = await (
+    await worker.fetch(req("/api/tasks"), local)
+  ).json();
+  const notificationCounts = () =>
+    env.DB.batch([
+      env.DB.prepare("SELECT count(*) AS count FROM notification_events"),
+      env.DB.prepare("SELECT count(*) AS count FROM notification_deadlines"),
+    ]);
+  const notificationsBefore = (await notificationCounts()).map(
+    ({ results }) => results,
+  );
+  const id = crypto.randomUUID();
+  const idea = {
+    title: " Antigua ",
+    category: "comida",
+    budget: "Q150 por persona",
+    links: [{ url: "https://example.org" }],
+  };
+  expect((await call("", "GET", undefined, "outsider")).status).toBe(403);
+  for (const [suffix, method, body] of [
+    [`/${id}`, "PUT", idea],
+    [`/${id}/completion`, "PUT", { completed: true }],
+    [`/${id}`, "DELETE", undefined],
+  ] as const) {
+    expect((await call(suffix, method, body, "outsider")).status).toBe(403);
+    expect(
+      (
+        await worker.fetch(
+          new Request(`https://example.test${path}${suffix}`, { method }),
+          local,
+        )
+      ).status,
+    ).toBe(401);
+    expect((await call(suffix, method, body)).status).toBe(404);
+  }
+  expect(
+    (
+      await call("", "POST", {
+        id,
+        ...idea,
+        links: [{ url: "javascript:alert(1)" }],
+      })
+    ).status,
+  ).toBe(400);
+  expect((await call("", "POST", { id, ...idea })).status).toBe(201);
+  expect(
+    (await call(`/${id}`, "PUT", { ...idea, title: " " }, "b")).status,
+  ).toBe(400);
+  expect(
+    (await call(`/${id}/completion`, "PUT", { completed: "yes" }, "b")).status,
+  ).toBe(400);
+  expect(await (await call("", "POST", { id, ...idea })).json()).toEqual({
+    revision: 1,
+  });
+  const snapshot = await call("", "GET", undefined, "b");
+  expect(snapshot.headers.get("ETag")).toBe('"bucket-r1"');
+  expect(await snapshot.json()).toMatchObject({
+    entries: [{ id, title: "Antigua", completedAt: null }],
+  });
+  expect(
+    (
+      await worker.fetch(
+        req(path, { headers: { "If-None-Match": '"bucket-r1"' } }),
+        local,
+      )
+    ).status,
+  ).toBe(304);
+  expect(
+    await (
+      await call(`/${id}/completion`, "PUT", { completed: true }, "b")
+    ).json(),
+  ).toEqual({ revision: 2 });
+  expect(
+    await (await call(`/${id}/completion`, "PUT", { completed: true })).json(),
+  ).toEqual({ revision: 2 });
+  const completed: unknown = await (await call()).json();
+  if (!isBucketSnapshot(completed))
+    throw new Error("Expected a bucket snapshot");
+  const completedAt = completed.entries[0].completedAt;
+  const createdAt = completed.entries[0].createdAt;
+  expect(
+    (await call(`/${id}`, "PUT", { ...idea, links: [] }, "b")).status,
+  ).toBe(200);
+  const edited: unknown = await (await call()).json();
+  expect(edited).toMatchObject({ entries: [{ links: [] }] });
+  if (!isBucketSnapshot(edited)) throw new Error("Expected a bucket snapshot");
+  expect(typeof edited.entries[0].completedAt).toBe("string");
+  expect(edited.entries[0].completedAt).toBe(completedAt);
+  expect(edited.entries[0].createdAt).toBe(createdAt);
+  expect(
+    await (await call(`/${id}`, "PUT", { ...idea, links: [] }, "b")).json(),
+  ).toEqual({ revision: 3 });
+  expect(
+    (await call(`/${id}/completion`, "PUT", { completed: false })).status,
+  ).toBe(200);
+  expect(
+    await (
+      await call(`/${id}/completion`, "PUT", { completed: false }, "b")
+    ).json(),
+  ).toEqual({ revision: 4 });
+  expect((await call(`/${id}`, "DELETE", undefined, "b")).status).toBe(200);
+  expect((await call("", "POST", { id, ...idea })).status).toBe(404);
+  expect(await (await call()).json()).toEqual({ revision: 5, entries: [] });
+  expect(await (await worker.fetch(req("/api/tasks"), local)).json()).toEqual(
+    boardBefore,
+  );
+  expect((await notificationCounts()).map(({ results }) => results)).toEqual(
+    notificationsBefore,
+  );
+});
+
+it("allows each partner to edit, change completion and delete without task side effects", async () => {
+  await env.DB.prepare(
+    "INSERT OR IGNORE INTO partners VALUES (1,'a','Ana',1),(2,'b','Bea',1)",
+  ).run();
+  const before = await env.DB.batch([
+    env.DB.prepare("SELECT * FROM tasks ORDER BY id"),
+    env.DB.prepare("SELECT * FROM notification_events ORDER BY id"),
+    env.DB.prepare("SELECT * FROM notification_deadlines ORDER BY task_id"),
+    env.DB.prepare(
+      "SELECT * FROM notification_overdue_dedup ORDER BY task_id, cycle_id, recipient_uid",
+    ),
+  ]);
+  for (const sub of ["a", "b"]) {
+    const id = crypto.randomUUID();
+    const bearer = `${encode({ alg: "none" })}.${encode({ sub, aud: "demo-shared-task-board", iss: "https://securetoken.google.com/demo-shared-task-board", iat: now, auth_time: now, exp: now + 3600 })}.`;
+    const call = (path: string, method: string, body?: unknown) =>
+      worker.fetch(
+        req(`/api/bucket-list${path}`, {
+          method,
+          headers: {
+            Authorization: `Bearer ${bearer}`,
+            "Content-Type": "application/json",
+          },
+          body: body === undefined ? null : JSON.stringify(body),
+        }),
+        local,
+      );
+    const idea = { id, title: "Idea", category: "planes", links: [] };
+    expect((await call("", "POST", idea)).status).toBe(201);
+    expect(
+      (await call(`/${id}`, "PUT", { ...idea, title: "Editada" })).status,
+    ).toBe(200);
+    expect(
+      (await call(`/${id}/completion`, "PUT", { completed: true })).status,
+    ).toBe(200);
+    expect(
+      (await call(`/${id}/completion`, "PUT", { completed: false })).status,
+    ).toBe(200);
+    expect((await call(`/${id}`, "DELETE")).status).toBe(200);
+    expect((await call("", "POST", idea)).status).toBe(404);
+    expect((await call(`/${id}`, "DELETE")).status).toBe(404);
+  }
+  const after = await env.DB.batch([
+    env.DB.prepare("SELECT * FROM tasks ORDER BY id"),
+    env.DB.prepare("SELECT * FROM notification_events ORDER BY id"),
+    env.DB.prepare("SELECT * FROM notification_deadlines ORDER BY task_id"),
+    env.DB.prepare(
+      "SELECT * FROM notification_overdue_dedup ORDER BY task_id, cycle_id, recipient_uid",
+    ),
+  ]);
+  expect(after.map(({ results }) => results)).toEqual(
+    before.map(({ results }) => results),
+  );
+});
+
+it("validates bucket creates and returns ordered authenticated snapshots", async () => {
+  await env.DB.prepare(
+    "INSERT OR IGNORE INTO partners VALUES (1,'a','Ana',1),(2,'b','Bea',1)",
+  ).run();
+  const path = "/api/bucket-list";
+  const auth = (sub: string) =>
+    `${encode({ alg: "none" })}.${encode({ sub, aud: "demo-shared-task-board", iss: "https://securetoken.google.com/demo-shared-task-board", iat: now, auth_time: now, exp: now + 3600 })}.`;
+  const post = (body: unknown, sub = "a") =>
+    worker.fetch(
+      req(path, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${auth(sub)}`,
+        },
+        body: JSON.stringify(body),
+      }),
+      local,
+    );
+  expect(
+    (await worker.fetch(new Request(`https://example.test${path}`), local))
+      .status,
+  ).toBe(401);
+  const first = "00000000-0000-4000-8000-000000000001";
+  const second = "00000000-0000-4000-8000-000000000002";
+  expect(
+    (
+      await worker.fetch(
+        new Request(`https://example.test${path}`, { method: "POST" }),
+        local,
+      )
+    ).status,
+  ).toBe(401);
+  expect(
+    (
+      await post(
+        { id: first, title: "Idea", category: "comida", links: [] },
+        "outsider",
+      )
+    ).status,
+  ).toBe(403);
+  const invalid = await post({
+    id: first,
+    title: " ",
+    category: "comida",
+    links: [],
+  });
+  expect(invalid.status).toBe(400);
+  expect(await invalid.json()).toMatchObject({
+    error: { message: "Escribe un título." },
+  });
+  expect(
+    (
+      await post({
+        id: first,
+        title: "x".repeat(65536),
+        category: "comida",
+        links: [],
+      })
+    ).status,
+  ).toBe(413);
+  const initialTag = (await worker.fetch(req(path), local)).headers.get("ETag");
+  expect(
+    (await post({ id: first, title: "Primera", category: "comida", links: [] }))
+      .status,
+  ).toBe(201);
+  const firstTag = (await worker.fetch(req(path), local)).headers.get("ETag");
+  expect(firstTag).not.toBe(initialTag);
+  expect(
+    (
+      await post({
+        id: first,
+        title: "Reemplazo",
+        category: "viajes",
+        links: [],
+      })
+    ).status,
+  ).toBe(200);
+  expect((await worker.fetch(req(path), local)).headers.get("ETag")).toBe(
+    firstTag,
+  );
+  expect(
+    (
+      await post(
+        {
+          id: second,
+          title: "Segunda",
+          category: "viajes",
+          links: [],
+        },
+        "b",
+      )
+    ).status,
+  ).toBe(201);
+  expect((await worker.fetch(req(path), local)).headers.get("ETag")).not.toBe(
+    firstTag,
+  );
+  await env.DB.prepare(
+    "UPDATE bucket_list_entries SET created_at = ? WHERE id IN (?, ?)",
+  )
+    .bind("2026-01-01T00:00:00.000Z", first, second)
+    .run();
+  const response = await worker.fetch(req(path), local);
+  expect(response.headers.get("Cache-Control")).toBe("no-store");
+  const data: unknown = await response.json();
+  expect(data).toMatchObject({
+    entries: [
+      { id: second, title: "Segunda" },
+      { id: first, title: "Primera" },
+    ],
+  });
 });

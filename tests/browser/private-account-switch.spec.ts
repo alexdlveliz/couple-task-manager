@@ -4,8 +4,8 @@ test("private snapshots stay isolated when switching partners on one device", as
   partnerA,
 }) => {
   const page = await partnerA.newPage();
-  const titleA = `Privada A ${Date.now()}`;
-  const titleB = `Privada B ${Date.now()}`;
+  const titleA = `Privada A ${String(Date.now())}`;
+  const titleB = `Privada B ${String(Date.now())}`;
   await page.goto("http://127.0.0.1:8787");
   async function login(email: string, password: string) {
     await page.getByLabel("Correo electrónico").fill(email);
@@ -48,7 +48,9 @@ test("private snapshots stay isolated when switching partners on one device", as
                   db.close();
                 };
               };
-              open.onerror = () => resolve(false);
+              open.onerror = () => {
+                resolve(false);
+              };
             }),
           title,
         ),

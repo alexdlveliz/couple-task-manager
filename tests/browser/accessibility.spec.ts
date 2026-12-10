@@ -76,3 +76,32 @@ test("deadline inputs can be reached and edited by keyboard", async ({
   await page.getByRole("button", { name: "Guardar", exact: true }).click();
   await expect(page.getByText("Cambios guardados.")).toBeVisible();
 });
+
+test("keyboard opens and cancels the deletion dialog", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
+  await page.getByLabel("Contraseña").fill("local-demo-password-a");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.getByRole("button", { name: "Nueva tarea" }).click();
+  const title = `Accesibilidad ${String(Date.now())}`;
+  await page.getByLabel("Título").fill(title);
+  await page
+    .getByLabel("Responsable", { exact: true })
+    .selectOption({ label: "Persona A" });
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
+  const actions = page.getByRole("button", {
+    name: `Acciones de tarea: ${title}`,
+  });
+  await actions.focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: `Eliminar tarea: ${title}` }).focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Eliminar tarea" });
+  await expect(dialog.getByRole("button", { name: "Cancelar" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(dialog).not.toBeVisible();
+  await expect(actions).toBeFocused();
+  await expect(
+    page.getByRole("heading", { name: title, exact: true }),
+  ).toBeVisible();
+});

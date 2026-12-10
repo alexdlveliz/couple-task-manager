@@ -343,7 +343,10 @@ export function App() {
     );
     try {
       const result = quickTask
-        ? await api.complete(quickTask.id, quickTask.status === "completed" ? "todo" : "completed")
+        ? await api.complete(
+            quickTask.id,
+            quickTask.status === "completed" ? "todo" : "completed",
+          )
         : target
           ? await api.replace(target.id, data as ReplaceTask)
           : await api.create(data);
@@ -366,7 +369,7 @@ export function App() {
     }
   }
   async function remove(task: Task) {
-    if (!user || busy || !online || reconciling) return;
+    if (!user || busy || !online || reconciling) return false;
     const generation = session.current;
     setBusy(true);
     setSaved("");
@@ -394,7 +397,7 @@ export function App() {
     );
     try {
       const result = await api.remove(task.id);
-      if (session.current !== generation) return;
+      if (session.current !== generation) return false;
       setBoard((current) =>
         current
           ? {
@@ -406,6 +409,7 @@ export function App() {
       setSaved("Tarea eliminada.");
       setReconciling(true);
       coordinator.current?.saved(result.revision);
+      return true;
     } catch {
       if (session.current === generation) {
         setSaved(
@@ -414,6 +418,7 @@ export function App() {
         setReconciling(true);
         void coordinator.current?.refresh();
       }
+      return false;
     } finally {
       if (session.current === generation) setBusy(false);
     }
@@ -549,9 +554,7 @@ export function App() {
               partners={partners}
               offline={!online}
               busy={busy || reconciling}
-              onDelete={(task) => {
-                void remove(task);
-              }}
+              onDelete={remove}
               onComplete={(task) => {
                 void save(
                   {

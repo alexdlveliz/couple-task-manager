@@ -65,15 +65,45 @@ it("completes the current row once, preserving concurrent edits and privacy", as
   await expect(
     completeTask(env.DB, "b", original.task.id),
   ).rejects.toMatchObject({ status: 404 });
+  await expect(
+    replaceTask(env.DB, "b", original.task.id, {
+      title: "Intento anterior",
+      assigneeUid: "a",
+      status: "todo",
+      deadline: null,
+    }),
+  ).rejects.toMatchObject({ status: 404 });
+  expect(
+    (await readBoard(env.DB, "a")).tasks.some(
+      (task) => task.id === original.task.id,
+    ),
+  ).toBe(false);
 });
 
 it("reopens a completed task without overwriting newer details and is idempotent", async () => {
-  await env.DB.prepare("INSERT INTO partners VALUES (1,'a','Ana',1),(2,'b','Bea',1)").run();
-  const created = await createTask(env.DB, "a", { title: "Original", assigneeUid: "a", deadline: null });
-  await replaceTask(env.DB, "b", created.task.id, { title: "Actualizada", assigneeUid: "b", deadline: null, status: "completed" });
+  await env.DB.prepare(
+    "INSERT INTO partners VALUES (1,'a','Ana',1),(2,'b','Bea',1)",
+  ).run();
+  const created = await createTask(env.DB, "a", {
+    title: "Original",
+    assigneeUid: "a",
+    deadline: null,
+  });
+  await replaceTask(env.DB, "b", created.task.id, {
+    title: "Actualizada",
+    assigneeUid: "b",
+    deadline: null,
+    status: "completed",
+  });
   const reopened = await completeTask(env.DB, "a", created.task.id, "todo");
-  expect(reopened.task).toMatchObject({ title: "Actualizada", assigneeUid: "b", status: "todo" });
-  expect(await completeTask(env.DB, "a", created.task.id, "todo")).toEqual(reopened);
+  expect(reopened.task).toMatchObject({
+    title: "Actualizada",
+    assigneeUid: "b",
+    status: "todo",
+  });
+  expect(await completeTask(env.DB, "a", created.task.id, "todo")).toEqual(
+    reopened,
+  );
 });
 
 it("classifies completion from the row current when the batch begins", async () => {

@@ -11,7 +11,7 @@ interface Props {
   busy: boolean;
   onCreate: () => void;
   onEdit: (task: Task) => void;
-  onDelete: (task: Task) => void;
+  onDelete: (task: Task) => Promise<boolean>;
   onComplete: (task: Task) => void;
 }
 export function Board({
@@ -33,6 +33,44 @@ export function Board({
   const [filter, setFilter] = useState<BoardFilter>("all");
   const heading = useRef<HTMLHeadingElement>(null);
   const [announcement, setAnnouncement] = useState("");
+  const [revealed, setRevealed] = useState<string | null>(null);
+  const [drag, setDrag] = useState<{ id: string; offset: number } | null>(null);
+  const [deleting, setDeleting] = useState<Task | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const [deleteFocus, setDeleteFocus] = useState<{
+    id: string;
+    next: string | null;
+    success: boolean;
+    group: string;
+  } | null>(null);
+  const handledDeleteFocus = useRef<typeof deleteFocus>(null);
+  useEffect(() => {
+    if (deleting && dialog.current && !dialog.current.open)
+      dialog.current.showModal();
+  }, [deleting]);
+  useEffect(() => {
+    if (busy || !deleteFocus || handledDeleteFocus.current === deleteFocus)
+      return;
+    const target = deleteFocus;
+    handledDeleteFocus.current = target;
+    const id = target.success ? target.next : target.id;
+    (id ? document.getElementById(`task-actions-${id}`) : null)?.focus();
+    if (!id || !document.getElementById(`task-actions-${id}`))
+      (
+        document.getElementById(`group-${target.group}`) ?? heading.current
+      )?.focus();
+  }, [busy, tasks, deleteFocus]);
+  function cancelDelete() {
+    dialog.current?.close();
+    const id = deleting?.id;
+    setDeleting(null);
+    if (id)
+      requestAnimationFrame(() =>
+        document.getElementById(`task-actions-${id}`)?.focus(),
+      );
+  }
+
   useEffect(() => {
     let timer: number;
     const update = () => {
@@ -82,7 +120,11 @@ export function Board({
         (task) => task.id === pendingAnnouncement.current,
       );
       if (moved)
-        setAnnouncement(moved.status === "completed" ? `Tarea ${moved.title} movida a Hechas.` : `Tarea ${moved.title} marcada como pendiente.`);
+        setAnnouncement(
+          moved.status === "completed"
+            ? `Tarea ${moved.title} movida a Hechas.`
+            : `Tarea ${moved.title} marcada como pendiente.`,
+        );
       if (pendingFocus.current) {
         const control = document.getElementById(
           `task-title-${pendingFocus.current}`,
@@ -162,7 +204,7 @@ export function Board({
             key={group.key}
             aria-labelledby={`group-${group.key}`}
           >
-            <h3 id={`group-${group.key}`}>
+            <h3 id={`group-${group.key}`} tabIndex={-1}>
               {group.label}{" "}
               <span>
                 {group.rows.length}{" "}
@@ -174,22 +216,92 @@ export function Board({
             ) : (
               <ul className="task-list">
                 {group.rows.map(({ task, overdue }) => (
-                  <li key={task.id}>
-                    <article className="task">
+                  <li key={task.id} className="task-swipe">
+                    {(revealed === task.id ||
+                      (drag?.id === task.id && drag.offset < 0)) && (
                       <button
-                          className="task-complete"
-                          aria-label={`${task.status === "completed" ? "Marcar como pendiente" : "Completar tarea"}: ${task.title}`}
-                          aria-pressed={task.status === "completed"}
-                          disabled={offline || busy}
-                          onClick={() => {
-                            pendingFocus.current = task.id;
-                            pendingAnnouncement.current = task.id;
-                            setAnnouncement("");
-                            onComplete(task);
-                          }}
+                        className="task-delete"
+                        aria-hidden={revealed !== task.id}
+                        tabIndex={revealed === task.id ? 0 : -1}
+                        disabled={offline || busy}
+                        aria-label={`Eliminar tarea: ${task.title}`}
+                        onClick={() => {
+                          setAnnouncement("");
+                          setDeleting(task);
+                        }}
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          aria-hidden="true"
+                          focusable="false"
                         >
-                          <span aria-hidden="true">✓</span>
-                        </button>
+                          <path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3" />
+                        </svg>
+                      </button>
+                    )}
+                    <article
+                      className="task"
+                      data-revealed={revealed === task.id}
+                      style={
+                        drag?.id === task.id
+                          ? {
+                              transform: `translateX(${String(drag.offset)}px)`,
+                              transition: "none",
+                            }
+                          : undefined
+                      }
+                      onTouchStart={(event) => {
+                        if (event.touches.length === 0) return;
+                        const point = event.touches[0];
+                        touch.current = { x: point.clientX, y: point.clientY };
+                      }}
+                      onTouchMove={(event) => {
+                        if (!touch.current || event.touches.length === 0)
+                          return;
+                        const point = event.touches[0];
+                        const dx = point.clientX - touch.current.x;
+                        const dy = point.clientY - touch.current.y;
+                        if (Math.abs(dx) > Math.abs(dy) * 1.5) {
+                          const start = revealed === task.id ? -100 : 0;
+                          setDrag({
+                            id: task.id,
+                            offset: Math.max(-100, Math.min(0, start + dx)),
+                          });
+                        }
+                      }}
+                      onTouchCancel={() => {
+                        touch.current = null;
+                        setDrag(null);
+                      }}
+                      onTouchEnd={(event) => {
+                        if (event.changedTouches.length === 0) return;
+                        const point = event.changedTouches[0];
+                        if (touch.current) {
+                          const dx = point.clientX - touch.current.x;
+                          const dy = point.clientY - touch.current.y;
+                          if (dx < -50 && Math.abs(dx) > Math.abs(dy) * 1.5)
+                            setRevealed(task.id);
+                          else if (dx > 50 && Math.abs(dx) > Math.abs(dy) * 1.5)
+                            setRevealed(null);
+                        }
+                        touch.current = null;
+                        setDrag(null);
+                      }}
+                    >
+                      <button
+                        className="task-complete"
+                        aria-label={`${task.status === "completed" ? "Marcar como pendiente" : "Completar tarea"}: ${task.title}`}
+                        aria-pressed={task.status === "completed"}
+                        disabled={offline || busy}
+                        onClick={() => {
+                          pendingFocus.current = task.id;
+                          pendingAnnouncement.current = task.id;
+                          setAnnouncement("");
+                          onComplete(task);
+                        }}
+                      >
+                        <span aria-hidden="true">✓</span>
+                      </button>
                       <div className="task-content">
                         <h4 id={`task-title-${task.id}`} tabIndex={-1}>
                           {task.title}
@@ -221,21 +333,16 @@ export function Board({
                           Editar
                         </button>
                         <button
+                          id={`task-actions-${task.id}`}
                           className="text-button"
                           disabled={offline || busy}
-                          aria-label={`Eliminar tarea: ${task.title}`}
+                          aria-label={`Acciones de tarea: ${task.title}`}
+                          aria-expanded={revealed === task.id}
                           onClick={() => {
-                            if (
-                              window.confirm(
-                                `¿Eliminar «${task.title}»? Esta acción es permanente.`,
-                              )
-                            ) {
-                              heading.current?.focus();
-                              onDelete(task);
-                            }
+                            setRevealed(revealed === task.id ? null : task.id);
                           }}
                         >
-                          Eliminar
+                          Acciones
                         </button>
                       </div>
                     </article>
@@ -246,6 +353,66 @@ export function Board({
           </section>
         ))}
       </div>
+      {deleting && (
+        <dialog
+          ref={dialog}
+          aria-labelledby="delete-dialog-title"
+          onKeyDown={(event) => {
+            if (event.key !== "Tab") return;
+            const buttons =
+              dialog.current?.querySelectorAll<HTMLButtonElement>("button");
+            if (!buttons || buttons.length !== 2) return;
+            const first = buttons.item(0);
+            const last = buttons.item(1);
+            event.preventDefault();
+            if (event.shiftKey) {
+              (document.activeElement === first ? last : first).focus();
+            } else {
+              (document.activeElement === last ? first : last).focus();
+            }
+          }}
+          onCancel={(event) => {
+            event.preventDefault();
+            cancelDelete();
+          }}
+        >
+          <h3 id="delete-dialog-title">Eliminar tarea</h3>
+          <p>¿Eliminar «{deleting.title}»? Esta acción es permanente.</p>
+          <div className="delete-dialog-actions">
+            <button className="secondary" autoFocus onClick={cancelDelete}>
+              Cancelar
+            </button>
+            <button
+              onClick={() => {
+                const task = deleting;
+                const rows = groups.flatMap((group) =>
+                  group.rows.map((row) => row.task.id),
+                );
+                const index = rows.indexOf(task.id);
+                const next =
+                  rows.at(index + 1) ??
+                  (index > 0 ? rows.at(index - 1) : undefined) ??
+                  null;
+                dialog.current?.close();
+                setDeleting(null);
+                void onDelete(task).then((success) => {
+                  const group = groups.find((item) =>
+                    item.rows.some((row) => row.task.id === task.id),
+                  );
+                  setDeleteFocus({
+                    id: task.id,
+                    next,
+                    success,
+                    group: group?.key ?? "future",
+                  });
+                });
+              }}
+            >
+              Eliminar
+            </button>
+          </div>
+        </dialog>
+      )}
       {offline && (
         <p className="offline-note">Necesitas conexión para guardar cambios.</p>
       )}

@@ -237,13 +237,40 @@ ul {
 .task-list li + li {
   border-top: 1px solid #e8ded5;
 }
+.task-swipe {
+  position: relative;
+  overflow: hidden;
+}
 .task {
+  position: relative;
+  background: #fffdfa;
+  touch-action: pan-y;
+  transition: transform 180ms ease-out;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
   padding: 0.65rem 0;
+}
+.task[data-revealed="true"] {
+  transform: translateX(-100px);
+}
+.task-swipe > .task-delete {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 100px;
+  border-radius: 0;
+  border: 0;
+  background: #9b332a;
+  color: white;
+}
+@media (prefers-reduced-motion: reduce) {
+  .task {
+    transition: none;
+  }
 }
 .task-content {
   min-width: 0;
@@ -748,4 +775,22 @@ button.task-new::before {
     bottom: max(1.5rem, env(safe-area-inset-bottom));
     right: max(1.5rem, calc((100vw - 80rem) / 2 + 2rem));
   }
+}
+
+.delete-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.task-swipe > .task-delete svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }

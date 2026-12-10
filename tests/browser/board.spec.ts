@@ -92,7 +92,9 @@ test("both partners can create, reassign and complete the same task", async ({
       .filter({ hasText: title })
       .getByText("Completada", { exact: true }),
   ).toBeVisible();
-  await expect(a.getByRole("heading", { name: title, exact: true })).toBeFocused();
+  await expect(
+    a.getByRole("heading", { name: title, exact: true }),
+  ).toBeFocused();
   await expect(a.getByText(`Tarea ${title} movida a Hechas.`)).toBeAttached();
   await a.reload();
   await expect(
@@ -519,16 +521,136 @@ test("confirms permanent deletion and synchronizes it to the other partner", asy
     .getByLabel("Responsable", { exact: true })
     .selectOption({ label: "Persona A" });
   await a.getByRole("button", { name: "Guardar", exact: true }).click();
-  await expect(a.getByText(title)).toBeVisible();
+  await expect(
+    a.getByRole("heading", { name: title, exact: true }),
+  ).toBeVisible();
   await b.getByRole("button", { name: "Actualizar" }).click();
   await expect(b.getByText(title)).toBeVisible();
-  a.once("dialog", (dialog) => void dialog.dismiss());
+  await a.getByRole("button", { name: `Completar tarea: ${title}` }).click();
+  await expect(
+    a.getByRole("button", { name: `Marcar como pendiente: ${title}` }),
+  ).toBeVisible();
+  const actions = a.getByRole("button", {
+    name: `Acciones de tarea: ${title}`,
+  });
+  await actions.click();
   await a.getByRole("button", { name: `Eliminar tarea: ${title}` }).click();
-  await expect(a.getByText(title)).toBeVisible();
-  a.once("dialog", (dialog) => void dialog.accept());
+  const dialog = a.getByRole("dialog", { name: "Eliminar tarea" });
+  await expect(dialog.getByText(title, { exact: false })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Cancelar" })).toBeFocused();
+  await a.keyboard.press("Tab");
+  await expect(
+    dialog.getByRole("button", { name: "Eliminar", exact: true }),
+  ).toBeFocused();
+  await a.keyboard.press("Tab");
+  await expect(dialog.getByRole("button", { name: "Cancelar" })).toBeFocused();
+  await a.keyboard.press("Escape");
+  await expect(actions).toBeFocused();
+  await expect(
+    a.getByRole("heading", { name: title, exact: true }),
+  ).toBeVisible();
   await a.getByRole("button", { name: `Eliminar tarea: ${title}` }).click();
+  await dialog.getByRole("button", { name: "Eliminar", exact: true }).click();
   await expect(a.getByText("Tarea eliminada.")).toBeVisible();
-  await expect(a.getByText(title)).toHaveCount(0);
+  await expect
+    .poll(() =>
+      a.evaluate(() => {
+        const active = document.activeElement;
+        return Boolean(
+          active?.id.startsWith("task-actions-") ||
+          active?.id.startsWith("group-"),
+        );
+      }),
+    )
+    .toBe(true);
+  await expect(
+    a.getByRole("heading", { name: title, exact: true }),
+  ).toHaveCount(0);
+  await a.reload();
+  await expect(
+    a.getByRole("heading", { name: title, exact: true }),
+  ).toHaveCount(0);
   await b.getByRole("button", { name: "Actualizar" }).click();
   await expect(b.getByText(title)).toHaveCount(0);
+});
+
+test("reveals deletion by touch and recovers focus after a failed request", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ serviceWorkers: "block" });
+  const page = await login(
+    context,
+    "partner-a@example.test",
+    "local-demo-password-a",
+  );
+  const title = `Gesto ${String(Date.now())}`;
+  await page.getByRole("button", { name: "Nueva tarea" }).click();
+  await page.getByLabel("Título").fill(title);
+  await page
+    .getByLabel("Responsable", { exact: true })
+    .selectOption({ label: "Persona A" });
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
+  const row = page.getByRole("article").filter({ hasText: title });
+  await row.scrollIntoViewIfNeeded();
+  const swipe = async (endX: number, endY: number) => {
+    await row.evaluate(
+      (element, end) => {
+        const fire = (type: string, x: number, y: number) => {
+          const point = { clientX: x, clientY: y };
+          const event = new Event(type, { bubbles: true });
+          Object.defineProperties(event, {
+            touches: { value: type === "touchend" ? [] : [point] },
+            changedTouches: { value: [point] },
+          });
+          element.dispatchEvent(event);
+        };
+        fire("touchstart", 200, 100);
+        fire("touchend", end.x, end.y);
+      },
+      { x: endX, y: endY },
+    );
+  };
+  await row.evaluate((element) => {
+    const fire = (type: string, x: number) => {
+      const point = { clientX: x, clientY: 100 };
+      const event = new Event(type, { bubbles: true });
+      Object.defineProperties(event, {
+        touches: { value: [point] },
+        changedTouches: { value: [point] },
+      });
+      element.dispatchEvent(event);
+    };
+    fire("touchstart", 200);
+    fire("touchmove", 150);
+  });
+  await expect
+    .poll(() => row.evaluate((element) => getComputedStyle(element).transform))
+    .not.toBe("none");
+  await row.dispatchEvent("touchcancel");
+  await swipe(190, 180);
+  await expect(
+    page.getByRole("button", { name: `Eliminar tarea: ${title}` }),
+  ).toHaveCount(0);
+  await swipe(100, 100);
+  await expect(row).toHaveAttribute("data-revealed", "true");
+  await expect
+    .poll(() => row.evaluate((element) => getComputedStyle(element).transform))
+    .not.toBe("none");
+  await page.getByRole("button", { name: `Eliminar tarea: ${title}` }).click();
+  const dialog = page.getByRole("dialog", { name: "Eliminar tarea" });
+  await page.route("**/api/tasks/*", async (route) => {
+    if (route.request().method() === "DELETE")
+      await route.fulfill({ status: 500, body: "error" });
+    else await route.continue();
+  });
+  await dialog.getByRole("button", { name: "Eliminar", exact: true }).click();
+  await expect(
+    page.getByText(/No se pudo confirmar la eliminación/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: `Acciones de tarea: ${title}` }),
+  ).toBeFocused();
+  await expect(
+    page.getByRole("heading", { name: title, exact: true }),
+  ).toBeVisible();
 });

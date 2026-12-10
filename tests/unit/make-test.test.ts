@@ -24,6 +24,9 @@ function fixture(fail = "") {
     writeFileSync(join(dir, "node_modules/.bin", file), "");
   const bin = join(dir, "bin");
   mkdirSync(bin);
+  writeFileSync(join(bin, "openssl"), '#!/bin/sh\n[ "$1" = version ]\n', {
+    mode: 0o755,
+  });
   writeFileSync(
     join(bin, "pnpm"),
     `#!/usr/bin/env node

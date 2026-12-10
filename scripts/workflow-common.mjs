@@ -57,8 +57,12 @@ export function validateLocalConfiguration() {
 }
 
 export function validatePrerequisites() {
-  for (const command of ["pnpm", "openssl"]) {
-    const result = spawnSync(command, ["--version"], { stdio: "ignore" });
+  const versionChecks = [
+    ["pnpm", "--version"],
+    ["openssl", "version"],
+  ];
+  for (const [command, argument] of versionChecks) {
+    const result = spawnSync(command, [argument], { stdio: "ignore" });
     if (result.error || result.status !== 0)
       throw new Error(
         `Missing or unusable prerequisite: ${command}. Install it and check PATH.`,

@@ -2,10 +2,11 @@
 // influence classification. Inputs are bound as one JSON value.
 export const eventSelectionSql = `
 WITH input AS (SELECT json_extract(value,'$.id') id, json_extract(value,'$.actor') actor,
- json_extract(value,'$.title') title, json_extract(value,'$.assigneeUid') assignee,
- json_extract(value,'$.status') status, json_extract(value,'$.deadline') deadline,
+ CASE WHEN json_extract(value,'$.quick') THEN (SELECT title FROM tasks WHERE id=json_extract(value,'$.id')) ELSE json_extract(value,'$.title') END title,
+ CASE WHEN json_extract(value,'$.quick') THEN (SELECT assignee_uid FROM tasks WHERE id=json_extract(value,'$.id')) ELSE json_extract(value,'$.assigneeUid') END assignee,
+ json_extract(value,'$.status') status, CASE WHEN json_extract(value,'$.quick') THEN (SELECT deadline FROM tasks WHERE id=json_extract(value,'$.id')) ELSE json_extract(value,'$.deadline') END deadline,
  json_extract(value,'$.now') now, json_extract(value,'$.eventId') event_id,
- json_extract(value,'$.creating') creating, json_extract(value,'$.visibility') visibility FROM (SELECT ? value)),
+ json_extract(value,'$.creating') creating, json_extract(value,'$.visibility') visibility, json_extract(value,'$.quick') quick FROM (SELECT ? value)),
  changes AS (
  SELECT i.*, CASE WHEN i.creating THEN COALESCE(i.visibility,'shared') ELSE t.visibility END AS task_visibility,
  t.title IS NOT i.title AS title_changed,
@@ -15,6 +16,7 @@ WITH input AS (SELECT json_extract(value,'$.id') id, json_extract(value,'$.actor
  (t.status <> 'completed' AND i.status = 'completed') AS completion
  FROM input i LEFT JOIN tasks t ON t.id=i.id
  WHERE (i.creating OR (t.id IS NOT NULL AND (t.visibility='shared' OR (t.creator_uid=i.actor AND t.assignee_uid=i.assignee))))
+ AND (NOT COALESCE(i.quick,0) OR t.status <> i.status)
  AND EXISTS (SELECT 1 FROM partners WHERE uid=i.actor AND enabled=1)
  AND EXISTS (SELECT 1 FROM partners WHERE uid=i.assignee AND enabled=1)
  AND (SELECT count(*) FROM partners)=2
@@ -49,6 +51,7 @@ export function taskEventStatements(
     now: string;
     creating: boolean;
     visibility?: "shared" | "private";
+    quick?: boolean;
   },
 ): D1PreparedStatement[] {
   const eventId = crypto.randomUUID();

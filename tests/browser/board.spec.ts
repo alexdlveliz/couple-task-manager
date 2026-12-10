@@ -83,12 +83,37 @@ test("both partners can create, reassign and complete the same task", async ({
   await b
     .getByLabel("Responsable", { exact: true })
     .selectOption({ label: "Persona A" });
-  await b.getByLabel("Estado", { exact: true }).selectOption("completed");
   await b.getByRole("button", { name: "Guardar", exact: true }).click();
   await a.getByRole("button", { name: "Actualizar" }).click();
-  await expect(a.getByLabel(`Cambiar estado: ${title}`)).toHaveValue(
-    "completed",
-  );
+  await a.getByRole("button", { name: `Completar tarea: ${title}` }).click();
+  await expect(
+    a
+      .getByRole("article")
+      .filter({ hasText: title })
+      .getByText("Completada", { exact: true }),
+  ).toBeVisible();
+  await expect(a.getByRole("heading", { name: title, exact: true })).toBeFocused();
+  await expect(a.getByText(`Tarea ${title} movida a Hechas.`)).toBeAttached();
+  await a.reload();
+  await expect(
+    a
+      .getByRole("article")
+      .filter({ hasText: title })
+      .getByText("Completada", { exact: true }),
+  ).toBeVisible();
+  await b.getByRole("button", { name: "Actualizar" }).click();
+  await expect(
+    b
+      .getByRole("article")
+      .filter({ hasText: title })
+      .getByText("Completada", { exact: true }),
+  ).toBeVisible();
+  await b.getByRole("button", { name: `Editar tarea: ${title}` }).click();
+  await b.getByLabel("Estado", { exact: true }).selectOption("todo");
+  await b.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(
+    b.getByRole("button", { name: `Completar tarea: ${title}` }),
+  ).toBeVisible();
 });
 
 test("preserves the draft and does not retry an uncertain save", async ({
@@ -175,10 +200,17 @@ test("either partner can reassign and move a task through every state", async ({
       .getByLabel("Responsable", { exact: true })
       .selectOption({ label: "Persona B" });
     await a.getByRole("button", { name: "Guardar", exact: true }).click();
-    await expect(a.getByLabel(`Cambiar estado: ${title}`)).toHaveValue(status);
+    await expect(
+      a
+        .getByRole("article")
+        .filter({ hasText: title })
+        .getByText("Completada", { exact: true }),
+    ).toHaveCount(status === "completed" ? 1 : 0);
   }
   await b.getByRole("button", { name: "Actualizar" }).click();
-  await expect(b.getByLabel(`Cambiar estado: ${title}`)).toHaveValue("todo");
+  await expect(
+    b.getByRole("button", { name: `Completar tarea: ${title}` }),
+  ).toBeVisible();
 });
 
 test("an uncertain direct status save keeps the authoritative value and requires refresh", async ({
@@ -197,10 +229,12 @@ test("an uncertain direct status save keeps the authoritative value and requires
     .getByLabel("Responsable", { exact: true })
     .selectOption({ label: "Persona A" });
   await page.getByRole("button", { name: "Guardar", exact: true }).click();
-  const control = page.getByLabel(`Cambiar estado: ${title}`);
+  const control = page.getByRole("button", {
+    name: `Completar tarea: ${title}`,
+  });
   await expect(control).toBeEnabled();
   await page.route("**/api/tasks/**", async (route) => {
-    if (route.request().method() === "PUT")
+    if (route.request().method() === "PATCH")
       await route.fulfill({
         status: 500,
         json: { error: { message: "Error" } },
@@ -215,13 +249,13 @@ test("an uncertain direct status save keeps the authoritative value and requires
       });
     else await route.continue();
   });
-  await control.selectOption("completed");
+  await control.click();
   await expect(
     page.getByText(
       "No se pudo confirmar el guardado. Actualiza el tablero antes de intentarlo de nuevo.",
     ),
   ).toBeVisible();
-  await expect(control).toHaveValue("todo");
+  await expect(control).toBeVisible();
   await expect(control).toBeDisabled();
 });
 
@@ -443,17 +477,19 @@ test("does not steal focus after a delayed status save", async ({
     .getByLabel("Responsable", { exact: true })
     .selectOption({ label: "Persona A" });
   await page.getByRole("button", { name: "Guardar", exact: true }).click();
-  const status = page.getByLabel(`Cambiar estado: ${title}`);
+  const status = page.getByRole("button", {
+    name: `Completar tarea: ${title}`,
+  });
   await expect(status).toBeEnabled();
   let release!: () => void;
   const hold = new Promise<void>((resolve) => {
     release = resolve;
   });
   await page.route("**/api/tasks/**", async (route) => {
-    if (route.request().method() === "PUT") await hold;
+    if (route.request().method() === "PATCH") await hold;
     await route.continue();
   });
-  await status.selectOption("completed");
+  await status.click();
   const filter = page.getByLabel("Visibilidad de tareas");
   await filter.focus();
   release();

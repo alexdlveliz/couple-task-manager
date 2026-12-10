@@ -1,6 +1,11 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, expect, it } from "vitest";
-import { createTask, replaceTask, readBoard } from "../../src/worker/tasks";
+import {
+  completeTask,
+  createTask,
+  replaceTask,
+  readBoard,
+} from "../../src/worker/tasks";
 
 beforeEach(async () => {
   await env.DB.batch([
@@ -33,6 +38,37 @@ async function events() {
     }>()
   ).results;
 }
+it("queues one completion per authorized recipient on concurrent retries", async () => {
+  const shared = await createTask(env.DB, "a", {
+    title: "Compartida",
+    assigneeUid: "b",
+    deadline: null,
+  });
+  const results = await Promise.all([
+    completeTask(env.DB, "a", shared.task.id),
+    completeTask(env.DB, "b", shared.task.id),
+  ]);
+  expect(results[0].revision).toBe(results[1].revision);
+  const privateTask = await createTask(env.DB, "a", {
+    title: "Privada",
+    visibility: "private",
+    deadline: null,
+  });
+  await completeTask(env.DB, "a", privateTask.task.id);
+  const completed = (await events()).filter(
+    (event) => event.type === "completed",
+  );
+  expect(completed.map((event) => event.recipient_uid)).toEqual([
+    "a",
+    "b",
+    "a",
+  ]);
+  expect(completed.every((event) => event.changed_fields === "")).toBe(true);
+  const deliveries = await env.DB.prepare(
+    "SELECT count(*) AS count FROM notification_deliveries d JOIN notification_events e ON e.id=d.event_id WHERE e.type='completed'",
+  ).first<{ count: number }>();
+  expect(deliveries?.count).toBe(3);
+});
 it("captures both recipients, mixed completion and device snapshots atomically", async () => {
   const created = await createTask(env.DB, "a", {
     title: "Comprar",

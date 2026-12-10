@@ -67,6 +67,7 @@ export function App() {
   const [notice, setNotice] = useState("Cargando tareas…");
   const [saved, setSaved] = useState("");
   const [busy, setBusy] = useState(false);
+  const saving = useRef(false);
   const [reconciling, setReconciling] = useState(false);
   const [rejection, setRejection] = useState("");
   const [storageError, setStorageError] = useState("");
@@ -303,8 +304,16 @@ export function App() {
     };
   }, [user]);
   async function save(data: CreateTask | ReplaceTask, quickTask?: Task) {
-    if (!user || (!editor && !quickTask) || busy || !online || reconciling)
+    if (
+      !user ||
+      (!editor && !quickTask) ||
+      busy ||
+      saving.current ||
+      !online ||
+      reconciling
+    )
       return;
+    saving.current = true;
     const target = quickTask ?? editor?.task;
     const generation = session.current;
     setBusy(true);
@@ -333,9 +342,11 @@ export function App() {
       requestController.current?.signal,
     );
     try {
-      const result = target
-        ? await api.replace(target.id, data as ReplaceTask)
-        : await api.create(data);
+      const result = quickTask
+        ? await api.complete(quickTask.id, quickTask.status === "completed" ? "todo" : "completed")
+        : target
+          ? await api.replace(target.id, data as ReplaceTask)
+          : await api.create(data);
       if (session.current !== generation) return;
       setSaved("Cambios guardados.");
       if (quickTask) setReconciling(true);
@@ -350,6 +361,7 @@ export function App() {
         void coordinator.current?.refresh();
       }
     } finally {
+      saving.current = false;
       if (session.current === generation) setBusy(false);
     }
   }
@@ -540,13 +552,13 @@ export function App() {
               onDelete={(task) => {
                 void remove(task);
               }}
-              onStatusChange={(task, status) => {
+              onComplete={(task) => {
                 void save(
                   {
                     title: task.title,
                     assigneeUid: task.assigneeUid,
                     deadline: task.deadline,
-                    status,
+                    status: "completed",
                   },
                   task,
                 );

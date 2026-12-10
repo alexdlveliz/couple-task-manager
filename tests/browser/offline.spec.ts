@@ -68,7 +68,9 @@ test("reopens a previously verified complete board offline and refreshes after r
     page.getByRole("button", { name: "Nueva tarea" }),
   ).toBeDisabled();
   await expect(page.getByText(title)).toBeVisible();
-  await expect(page.getByLabel(`Cambiar estado: ${title}`)).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: `Completar tarea: ${title}` }),
+  ).toBeDisabled();
   await expect(
     page.getByRole("button", { name: `Editar tarea: ${title}` }),
   ).toBeDisabled();
@@ -107,9 +109,12 @@ test("offline snapshot includes completed tasks and reconnect fetches the other 
   await a.getByLabel("Estado", { exact: true }).selectOption("completed");
   await a.getByRole("button", { name: "Guardar", exact: true }).click();
 
-  await expect(a.getByLabel(`Cambiar estado: ${oldTitle}`)).toHaveValue(
-    "completed",
-  );
+  await expect(
+    a
+      .getByRole("article")
+      .filter({ hasText: oldTitle })
+      .getByText("Completada", { exact: true }),
+  ).toBeVisible();
   await a.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
@@ -162,9 +167,12 @@ test("offline snapshot includes completed tasks and reconnect fetches the other 
 
   const oldCard = a.getByRole("article").filter({ hasText: oldTitle });
   await expect(oldCard).toBeVisible({ timeout: 20_000 });
-  await expect(a.getByLabel(`Cambiar estado: ${oldTitle}`)).toHaveValue(
-    "completed",
-  );
+  await expect(
+    a
+      .getByRole("article")
+      .filter({ hasText: oldTitle })
+      .getByText("Completada", { exact: true }),
+  ).toBeVisible();
   await expect(oldCard).not.toContainText("Sin fecha límite");
   await expect(a.getByText(/Última sincronización:/)).toBeVisible();
   await expect(a.getByRole("button", { name: "Nueva tarea" })).toBeDisabled();

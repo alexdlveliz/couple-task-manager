@@ -2,10 +2,119 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   createTask,
+  completeTask,
   deleteTask,
   replaceTask,
   readBoard,
 } from "../../src/worker/tasks";
+
+it("completes the current row once, preserving concurrent edits and privacy", async () => {
+  await env.DB.prepare(
+    "INSERT INTO partners VALUES (1,'a','Ana',1),(2,'b','Bea',1)",
+  ).run();
+  const original = await createTask(env.DB, "a", {
+    title: "Original",
+    assigneeUid: "a",
+    deadline: null,
+  });
+  await replaceTask(env.DB, "b", original.task.id, {
+    title: "Actualizada",
+    assigneeUid: "b",
+    status: "todo",
+    deadline: "2030-01-01T00:00:00Z",
+  });
+  const cycle = await env.DB.prepare(
+    "SELECT * FROM notification_deadlines WHERE task_id=?",
+  )
+    .bind(original.task.id)
+    .first();
+  const saved = await completeTask(env.DB, "a", original.task.id);
+  expect(saved.task).toMatchObject({
+    title: "Actualizada",
+    assigneeUid: "b",
+    deadline: "2030-01-01T00:00:00Z",
+    status: "completed",
+  });
+  expect(await completeTask(env.DB, "b", original.task.id)).toEqual(saved);
+  expect(
+    await env.DB.prepare("SELECT * FROM notification_deadlines WHERE task_id=?")
+      .bind(original.task.id)
+      .first(),
+  ).toEqual(cycle);
+  const events = await env.DB.prepare(
+    "SELECT recipient_uid FROM notification_events WHERE task_id=? AND type='completed' ORDER BY recipient_uid",
+  )
+    .bind(original.task.id)
+    .all();
+  expect(events.results).toEqual([
+    { recipient_uid: "a" },
+    { recipient_uid: "b" },
+  ]);
+  const privateTask = await createTask(env.DB, "a", {
+    title: "Privada",
+    visibility: "private",
+    deadline: null,
+  });
+  const before = await readBoard(env.DB, "b");
+  await expect(
+    completeTask(env.DB, "b", privateTask.task.id),
+  ).rejects.toMatchObject({ status: 404 });
+  await completeTask(env.DB, "a", privateTask.task.id);
+  expect(await readBoard(env.DB, "b")).toEqual(before);
+  await deleteTask(env.DB, "a", original.task.id);
+  await expect(
+    completeTask(env.DB, "b", original.task.id),
+  ).rejects.toMatchObject({ status: 404 });
+});
+
+it("reopens a completed task without overwriting newer details and is idempotent", async () => {
+  await env.DB.prepare("INSERT INTO partners VALUES (1,'a','Ana',1),(2,'b','Bea',1)").run();
+  const created = await createTask(env.DB, "a", { title: "Original", assigneeUid: "a", deadline: null });
+  await replaceTask(env.DB, "b", created.task.id, { title: "Actualizada", assigneeUid: "b", deadline: null, status: "completed" });
+  const reopened = await completeTask(env.DB, "a", created.task.id, "todo");
+  expect(reopened.task).toMatchObject({ title: "Actualizada", assigneeUid: "b", status: "todo" });
+  expect(await completeTask(env.DB, "a", created.task.id, "todo")).toEqual(reopened);
+});
+
+it("classifies completion from the row current when the batch begins", async () => {
+  await env.DB.prepare(
+    "INSERT INTO partners VALUES (1,'a','Ana',1),(2,'b','Bea',1)",
+  ).run();
+  const original = await createTask(env.DB, "a", {
+    title: "Antes",
+    assigneeUid: "a",
+    deadline: null,
+  });
+  const db = {
+    prepare: env.DB.prepare.bind(env.DB),
+    async batch(statements: D1PreparedStatement[]) {
+      await replaceTask(env.DB, "b", original.task.id, {
+        title: "Después",
+        assigneeUid: "b",
+        deadline: "2030-01-01T00:00:00Z",
+        status: "todo",
+      });
+      return env.DB.batch(statements);
+    },
+  } as unknown as D1Database;
+  const result = await completeTask(db, "a", original.task.id);
+  expect(result.task).toMatchObject({
+    title: "Después",
+    assigneeUid: "b",
+    deadline: "2030-01-01T00:00:00Z",
+    status: "completed",
+  });
+  const event = await env.DB.prepare(
+    "SELECT payload, changed_fields FROM notification_events WHERE task_id=? AND type='completed' AND recipient_uid='b'",
+  )
+    .bind(original.task.id)
+    .first<{ payload: string; changed_fields: string }>();
+  if (!event) throw new Error("Expected completion event");
+  expect(JSON.parse(event.payload)).toMatchObject({
+    body: "Se completó la tarea: Después",
+  });
+  expect(event.changed_fields).toBe("");
+});
 
 beforeEach(async () => {
   await env.DB.batch([

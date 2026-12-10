@@ -2,13 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Temporal } from "@js-temporal/polyfill";
 import { projectBoard, type BoardFilter } from "./board-view";
 import { currentZone, displayDeadline } from "./deadline";
-import {
-  STATUSES,
-  STATUS_LABELS,
-  type Partner,
-  type Task,
-  type TaskStatus,
-} from "../shared/contracts";
+import { type Partner, type Task } from "../shared/contracts";
 
 interface Props {
   tasks: Task[];
@@ -18,7 +12,7 @@ interface Props {
   onCreate: () => void;
   onEdit: (task: Task) => void;
   onDelete: (task: Task) => void;
-  onStatusChange: (task: Task, status: TaskStatus) => void;
+  onComplete: (task: Task) => void;
 }
 export function Board({
   tasks,
@@ -28,14 +22,14 @@ export function Board({
   onCreate,
   onEdit,
   onDelete,
-  onStatusChange,
+  onComplete,
 }: Props) {
   const [clock, setClock] = useState(() => ({
     now: new Date().toISOString(),
     zone: currentZone(),
   }));
   const pendingFocus = useRef<string | null>(null);
-  const pendingStatus = useRef<TaskStatus | null>(null);
+  const pendingAnnouncement = useRef<string | null>(null);
   const [filter, setFilter] = useState<BoardFilter>("all");
   const heading = useRef<HTMLHeadingElement>(null);
   const [announcement, setAnnouncement] = useState("");
@@ -83,13 +77,20 @@ export function Board({
     };
   }, []);
   useEffect(() => {
-    if (!busy && pendingFocus.current) {
-      const moved = tasks.find((task) => task.id === pendingFocus.current);
-      if (moved && moved.status === pendingStatus.current)
-        setAnnouncement(`Tarea movida a ${STATUS_LABELS[moved.status]}.`);
-      const control = document.getElementById(`status-${pendingFocus.current}`);
-      (control ?? heading.current)?.focus();
+    if (!busy && pendingAnnouncement.current) {
+      const moved = tasks.find(
+        (task) => task.id === pendingAnnouncement.current,
+      );
+      if (moved)
+        setAnnouncement(moved.status === "completed" ? `Tarea ${moved.title} movida a Hechas.` : `Tarea ${moved.title} marcada como pendiente.`);
+      if (pendingFocus.current) {
+        const control = document.getElementById(
+          `task-title-${pendingFocus.current}`,
+        );
+        (control ?? heading.current)?.focus();
+      }
       pendingFocus.current = null;
+      pendingAnnouncement.current = null;
     }
   }, [busy, tasks]);
   const { summary, groups } = projectBoard(
@@ -175,8 +176,24 @@ export function Board({
                 {group.rows.map(({ task, overdue }) => (
                   <li key={task.id}>
                     <article className="task">
+                      <button
+                          className="task-complete"
+                          aria-label={`${task.status === "completed" ? "Marcar como pendiente" : "Completar tarea"}: ${task.title}`}
+                          aria-pressed={task.status === "completed"}
+                          disabled={offline || busy}
+                          onClick={() => {
+                            pendingFocus.current = task.id;
+                            pendingAnnouncement.current = task.id;
+                            setAnnouncement("");
+                            onComplete(task);
+                          }}
+                        >
+                          <span aria-hidden="true">✓</span>
+                        </button>
                       <div className="task-content">
-                        <h4>{task.title}</h4>
+                        <h4 id={`task-title-${task.id}`} tabIndex={-1}>
+                          {task.title}
+                        </h4>
                         {task.visibility === "private" && <span>Privada</span>}
                         <p>
                           {partners.find(
@@ -193,29 +210,6 @@ export function Board({
                         )}
                       </div>
                       <div className="task-actions">
-                        <select
-                          className={`task-status status-${task.status}`}
-                          id={`status-${task.id}`}
-                          data-task-id={task.id}
-                          aria-label={`Cambiar estado: ${task.title}`}
-                          value={task.status}
-                          disabled={offline || busy}
-                          onChange={(event) => {
-                            pendingFocus.current = task.id;
-                            pendingStatus.current = event.target
-                              .value as TaskStatus;
-                            onStatusChange(
-                              task,
-                              event.target.value as TaskStatus,
-                            );
-                          }}
-                        >
-                          {STATUSES.map((item) => (
-                            <option key={item} value={item}>
-                              {STATUS_LABELS[item]}
-                            </option>
-                          ))}
-                        </select>
                         <button
                           className="text-button edit-button"
                           onClick={() => {

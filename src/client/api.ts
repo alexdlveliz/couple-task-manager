@@ -301,6 +301,14 @@ export function createApi(
       if (!isSave(result)) return invalid();
       return result;
     },
+    async complete(id: string, status: "todo" | "completed" = "completed"): Promise<SaveResult> {
+      const { data } = await call(`/api/tasks/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+      });
+      if (!isSave(data)) return invalid();
+      return data;
+    },
     async remove(id: string): Promise<{ revision: number }> {
       const { data } = await call(`/api/tasks/${encodeURIComponent(id)}`, {
         method: "DELETE",

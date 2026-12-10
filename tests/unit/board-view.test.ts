@@ -118,14 +118,23 @@ it("renders the visibility control and interim actions with the date groups", ()
       onCreate: vi.fn(),
       onEdit: vi.fn(),
       onDelete: vi.fn(),
-      onStatusChange: vi.fn(),
+      onComplete: vi.fn(),
     }),
   );
   expect(html).toContain("Visibilidad de tareas");
   expect(html).toContain("1 tarea activa");
   expect(html).toContain("Más adelante");
   expect(html).toContain("Sin fecha límite");
-  expect(html).toContain('aria-label="Cambiar estado: Comprar pan"');
+  expect(html).toContain('aria-label="Completar tarea: Comprar pan"');
   expect(html).toContain('aria-label="Editar tarea: Comprar pan"');
   expect(html).toContain('aria-label="Eliminar tarea: Comprar pan"');
+});
+
+ it("shows a reopen action on completed tasks", () => {
+  const html = renderToStaticMarkup(createElement(Board, {
+    tasks: [task("Terminar", null, "completed")],
+    partners: [{ uid: "a", displayName: "Ana" }], offline: false, busy: false,
+    onCreate: vi.fn(), onEdit: vi.fn(), onDelete: vi.fn(), onComplete: vi.fn(),
+  }));
+  expect(html).toContain('aria-label="Marcar como pendiente: Terminar"');
 });

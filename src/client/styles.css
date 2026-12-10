@@ -247,6 +247,28 @@ ul {
 }
 .task-content {
   min-width: 0;
+  flex: 1 1 12rem;
+}
+.task-complete {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  padding: 0;
+  flex: 0 0 20px;
+  font-size: 11px;
+  line-height: 11px;
+  border: 2px solid #315b47;
+  border-radius: 50%;
+  background: transparent;
+  color: #315b47;
+}
+.task-complete span {
+  opacity: 0;
+}
+.task-complete[aria-pressed="true"] span,
+.task-complete:hover span,
+.task-complete:focus-visible span {
+  opacity: 1;
 }
 .task p {
   color: #65574d;
@@ -355,8 +377,8 @@ select {
     font-size: 1.4rem;
   }
   .task {
-    align-items: stretch;
-    flex-direction: column;
+    align-items: center;
+    flex-direction: row;
     gap: 0.5rem;
   }
   .task-status {

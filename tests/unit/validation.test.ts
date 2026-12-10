@@ -1,5 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { parseCreateTask, parseReplaceTask } from "../../src/shared/validation";
+import {
+  parseCompleteTask,
+  parseCreateTask,
+  parseReplaceTask,
+} from "../../src/shared/validation";
+
+it("accepts only the exact quick completion payload", () => {
+  expect(parseCompleteTask({ status: "completed" })).toEqual({
+    status: "completed",
+  });
+  expect(parseCompleteTask({ status: "todo" })).toEqual({ status: "todo" });
+  for (const input of [
+    {},
+    { status: "in_progress" },
+    { status: "blocked" },
+    { status: "completed", title: "stale" },
+    null,
+    [],
+  ]) {
+    expect(() => parseCompleteTask(input)).toThrow();
+  }
+});
 
 describe("task request validation", () => {
   it("trims titles and defaults an omitted deadline to null", () => {

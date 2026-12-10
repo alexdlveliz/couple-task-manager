@@ -84,14 +84,17 @@ test("partners edit, complete, reopen and delete ideas", async ({
     completedTitles.findIndex((row) => row.includes(title)),
   );
   await b.getByRole("button", { name: new RegExp(second) }).click();
+  await b.getByRole("button", { name: "Editar", exact: true }).click();
   await b.getByRole("button", { name: "Eliminar", exact: true }).click();
   await b.getByRole("button", { name: "Cancelar" }).click();
+  await b.getByRole("button", { name: "Editar", exact: true }).click();
   await b.getByRole("button", { name: "Eliminar", exact: true }).click();
   await b.getByRole("button", { name: "Eliminar permanentemente" }).click();
   await expect(b.getByRole("button", { name: new RegExp(second) })).toHaveCount(
     0,
   );
   await b.getByRole("button", { name: new RegExp(title) }).click();
+  await b.getByRole("button", { name: "Editar", exact: true }).click();
   await b.getByRole("button", { name: "Eliminar", exact: true }).click();
   await expect(b.getByRole("dialog")).toContainText(title);
   await b.getByRole("button", { name: "Cancelar" }).click();
@@ -101,6 +104,7 @@ test("partners edit, complete, reopen and delete ideas", async ({
     b.getByRole("button", { name: "Planes", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await b.getByRole("button", { name: new RegExp(title) }).click();
+  await b.getByRole("button", { name: "Editar", exact: true }).click();
   await b.getByRole("button", { name: "Eliminar", exact: true }).click();
   await b.getByRole("button", { name: "Eliminar permanentemente" }).click();
   await expect(b.getByText("Idea eliminada.")).toBeVisible();
@@ -285,6 +289,7 @@ test("shares ideas and preserves a read-only copy offline", async ({
   await expect(row).toHaveCount(0);
   await b.getByRole("button", { name: "Completado", exact: true }).click();
   await row.click();
+  await b.getByRole("button", { name: "Editar", exact: true }).click();
   await b.getByRole("button", { name: "Eliminar", exact: true }).click();
   await b.getByRole("button", { name: "Cancelar" }).click();
   await expect(b.getByRole("heading", { name: title })).toBeVisible();
@@ -304,6 +309,7 @@ test("shares ideas and preserves a read-only copy offline", async ({
   await expect(b.getByText("Idea reabierta.")).toBeVisible();
   await b.getByRole("button", { name: "Pendientes" }).click();
   await row.click();
+  await b.getByRole("button", { name: "Editar", exact: true }).click();
   await b.getByRole("button", { name: "Eliminar", exact: true }).click();
   await b.getByRole("button", { name: "Eliminar permanentemente" }).click();
   await expect(b.getByText("Idea eliminada.")).toBeVisible();

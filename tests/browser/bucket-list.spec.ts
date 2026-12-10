@@ -1,3 +1,4 @@
+import { browserTestURL } from "./environment";
 import { test, expect } from "./fixtures";
 
 test.describe("controlled bucket-list responses", () => {
@@ -6,14 +7,19 @@ test.describe("controlled bucket-list responses", () => {
   test("partners edit, complete, reopen and delete ideas", async ({
     partnerA,
     partnerB,
+    browserName,
   }) => {
+    test.slow(
+      browserName === "webkit",
+      "WebKit can take longer to complete the two-partner flow.",
+    );
     const a = await partnerA.newPage();
     const b = await partnerB.newPage();
     for (const [page, partner] of [
       [a, "a"],
       [b, "b"],
     ] as const) {
-      await page.goto("http://127.0.0.1:8787");
+      await page.goto(browserTestURL);
       await page
         .getByLabel("Correo electrónico")
         .fill(`partner-${partner}@example.test`);
@@ -119,7 +125,7 @@ test.describe("controlled bucket-list responses", () => {
         headers: { ETag: '"bucket-r0"' },
       });
     });
-    await page.goto("http://127.0.0.1:8787");
+    await page.goto(browserTestURL);
     await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
     await page.getByLabel("Contraseña").fill("local-demo-password-a");
     await page.getByRole("button", { name: "Entrar" }).click();
@@ -159,7 +165,7 @@ test.describe("controlled bucket-list responses", () => {
         });
       await route.continue();
     });
-    await page.goto("http://127.0.0.1:8787");
+    await page.goto(browserTestURL);
     await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
     await page.getByLabel("Contraseña").fill("local-demo-password-a");
     await page.getByRole("button", { name: "Entrar" }).click();
@@ -175,14 +181,19 @@ test.describe("controlled bucket-list responses", () => {
 test("both partners create and browse ideas online", async ({
   partnerA,
   partnerB,
+  browserName,
 }) => {
+  test.slow(
+    browserName === "webkit",
+    "WebKit can take longer to complete the two-partner flow.",
+  );
   const a = await partnerA.newPage();
   const b = await partnerB.newPage();
   for (const [page, partner] of [
     [a, "a"],
     [b, "b"],
   ] as const) {
-    await page.goto("http://127.0.0.1:8787");
+    await page.goto(browserTestURL);
     await page
       .getByLabel("Correo electrónico")
       .fill(`partner-${partner}@example.test`);
@@ -255,7 +266,7 @@ test("shares ideas and preserves a read-only copy offline", async ({
     [a, "a"],
     [b, "b"],
   ] as const) {
-    await page.goto("http://127.0.0.1:8787");
+    await page.goto(browserTestURL);
     await page
       .getByLabel("Correo electrónico")
       .fill(`partner-${partner}@example.test`);
@@ -321,7 +332,7 @@ test("explains an unavailable first list and recovers after reconnecting", async
   partnerA,
 }) => {
   const page = await partnerA.newPage();
-  await page.goto("http://127.0.0.1:8787");
+  await page.goto(browserTestURL);
   await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
   await page.getByLabel("Contraseña").fill("local-demo-password-a");
   await page.getByRole("button", { name: "Entrar" }).click();
@@ -349,7 +360,7 @@ test("clears the saved list and another open tab on sign-out", async ({
   partnerA,
 }) => {
   const first = await partnerA.newPage();
-  await first.goto("http://127.0.0.1:8787");
+  await first.goto(browserTestURL);
   await first.getByLabel("Correo electrónico").fill("partner-a@example.test");
   await first.getByLabel("Contraseña").fill("local-demo-password-a");
   await first.getByRole("button", { name: "Entrar" }).click();
@@ -359,7 +370,7 @@ test("clears the saved list and another open tab on sign-out", async ({
     first.getByRole("button", { name: "+ Nueva idea" }),
   ).toBeEnabled();
   const second = await partnerA.newPage();
-  await second.goto("http://127.0.0.1:8787");
+  await second.goto(browserTestURL);
   await second.getByRole("button", { name: "Lista de deseos" }).click();
   await expect(
     second.getByRole("button", { name: "+ Nueva idea" }),
@@ -388,7 +399,7 @@ test.describe("failed refresh", () => {
       [a, "a"],
       [b, "b"],
     ] as const) {
-      await page.goto("http://127.0.0.1:8787");
+      await page.goto(browserTestURL);
       await page
         .getByLabel("Correo electrónico")
         .fill(`partner-${partner}@example.test`);

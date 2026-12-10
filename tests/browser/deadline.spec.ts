@@ -1,3 +1,4 @@
+import { browserTestURL } from "./environment";
 import { test, expect } from "@playwright/test";
 
 test("shows one saved instant in Guatemala and Madrid and permits removal", async ({
@@ -11,7 +12,7 @@ test("shows one saved instant in Guatemala and Madrid and permits removal", asyn
     const a = await guatemala.newPage();
     const b = await madrid.newPage();
     async function signIn(page: typeof a, email: string, password: string) {
-      await page.goto("http://127.0.0.1:8787");
+      await page.goto(browserTestURL);
       await page.getByLabel("Correo electrónico").fill(email);
       await page.getByLabel("Contraseña").fill(password);
       await page.getByRole("button", { name: "Entrar" }).click();
@@ -64,7 +65,7 @@ test("explains DST gaps and folds in the task editor", async ({ browser }) => {
   const context = await browser.newContext({ timezoneId: "America/New_York" });
   try {
     const page = await context.newPage();
-    await page.goto("http://127.0.0.1:8787");
+    await page.goto(browserTestURL);
     await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
     await page.getByLabel("Contraseña").fill("local-demo-password-a");
     await page.getByRole("button", { name: "Entrar" }).click();
@@ -104,7 +105,7 @@ test("requires review if the device zone changes while editing", async ({
   const context = await browser.newContext();
   try {
     const page = await context.newPage();
-    await page.goto("http://127.0.0.1:8787");
+    await page.goto(browserTestURL);
     await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
     await page.getByLabel("Contraseña").fill("local-demo-password-a");
     await page.getByRole("button", { name: "Entrar" }).click();
@@ -140,7 +141,7 @@ test("editing an unrelated field preserves the exact original deadline instant",
   });
   try {
     const page = await context.newPage();
-    await page.goto("http://127.0.0.1:8787");
+    await page.goto(browserTestURL);
     await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
     await page.getByLabel("Contraseña").fill("local-demo-password-a");
     await page.getByRole("button", { name: "Entrar" }).click();

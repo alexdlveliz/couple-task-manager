@@ -1,10 +1,11 @@
+import { browserTestURL } from "./environment";
 import { test, expect } from "./fixtures";
 
 test("creates and edits a private task through the Spanish form", async ({
   partnerA,
 }) => {
   const page = await partnerA.newPage();
-  await page.goto("http://127.0.0.1:8787");
+  await page.goto(browserTestURL);
   await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
   await page.getByLabel("Contraseña").fill("local-demo-password-a");
   await page.getByRole("button", { name: "Entrar" }).click();

@@ -1,16 +1,17 @@
+import { browserTestURL } from "./environment";
 import { test, expect } from "./fixtures";
 
 test("sign-out clears cached access across tabs before another partner signs in", async ({
   partnerA,
 }) => {
   const first = await partnerA.newPage();
-  await first.goto("http://127.0.0.1:8787");
+  await first.goto(browserTestURL);
   await first.getByLabel("Correo electrónico").fill("partner-a@example.test");
   await first.getByLabel("Contraseña").fill("local-demo-password-a");
   await first.getByRole("button", { name: "Entrar" }).click();
   await expect(first.getByText("Actualizado", { exact: true })).toBeVisible();
   const second = await partnerA.newPage();
-  await second.goto("http://127.0.0.1:8787");
+  await second.goto(browserTestURL);
   await expect(
     second.getByRole("button", { name: "Nueva tarea" }),
   ).toBeVisible();
@@ -27,7 +28,7 @@ test("sign-out clears cached access across tabs before another partner signs in"
 
 test("service worker caches only the public shell", async ({ partnerA }) => {
   const page = await partnerA.newPage();
-  await page.goto("http://127.0.0.1:8787");
+  await page.goto(browserTestURL);
   await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
   await page.getByLabel("Contraseña").fill("local-demo-password-a");
   await page.getByRole("button", { name: "Entrar" }).click();
@@ -65,7 +66,7 @@ test("keeps online viewing available when local board storage fails", async ({
     });
   });
   const page = await partnerA.newPage();
-  await page.goto("http://127.0.0.1:8787");
+  await page.goto(browserTestURL);
   await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
   await page.getByLabel("Contraseña").fill("local-demo-password-a");
   await page.getByRole("button", { name: "Entrar" }).click();
@@ -94,7 +95,7 @@ for (const status of [401, 403])
     });
     try {
       const first = await context.newPage();
-      await first.goto("http://127.0.0.1:8787");
+      await first.goto(browserTestURL);
       await first
         .getByLabel("Correo electrónico")
         .fill("partner-a@example.test");
@@ -104,7 +105,7 @@ for (const status of [401, 403])
         first.getByText("Actualizado", { exact: true }),
       ).toBeVisible();
       const second = await context.newPage();
-      await second.goto("http://127.0.0.1:8787");
+      await second.goto(browserTestURL);
       await expect(
         second.getByRole("button", { name: "Nueva tarea" }),
       ).toBeVisible();
@@ -153,7 +154,7 @@ test("failed private-cache cleanup blocks offline restoration until cleanup succ
     };
   });
   const page = await partnerA.newPage();
-  await page.goto("http://127.0.0.1:8787");
+  await page.goto(browserTestURL);
   async function signIn() {
     await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
     await page.getByLabel("Contraseña").fill("local-demo-password-a");
@@ -274,7 +275,7 @@ test("a delayed board response cannot reappear after switching accounts", async 
   });
   try {
     const page = await context.newPage();
-    await page.goto("http://127.0.0.1:8787");
+    await page.goto(browserTestURL);
     await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
     await page.getByLabel("Contraseña").fill("local-demo-password-a");
     await page.getByRole("button", { name: "Entrar" }).click();
@@ -340,7 +341,7 @@ test("sign-out completes when push subscription lookup stalls", async ({
     }
   });
   const page = await partnerA.newPage();
-  await page.goto("http://127.0.0.1:8787");
+  await page.goto(browserTestURL);
   await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
   await page.getByLabel("Contraseña").fill("local-demo-password-a");
   await page.getByRole("button", { name: "Entrar" }).click();

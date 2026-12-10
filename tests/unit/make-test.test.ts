@@ -58,6 +58,7 @@ if (name === 'auth' || name === 'preview') {
     dir,
     env: {
       ...env,
+      TEST_BROWSER_SERIAL: "1",
       PATH: `${bin}${delimiter}${String(process.env.PATH)}`,
       CALLS: join(dir, "calls"),
       PIDS: join(dir, "pids"),

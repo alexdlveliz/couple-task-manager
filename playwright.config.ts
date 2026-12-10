@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { browserTestURL } from "./tests/browser/environment";
 
 // Firefox on macOS 27 otherwise attempts to read a TCC-protected real profile.
 const firefoxData = join(tmpdir(), "shared-task-board-firefox");
@@ -12,7 +13,10 @@ export default defineConfig({
   fullyParallel: true,
   // WebKit may stall while closing competing contexts on macOS.
   workers: 1,
-  use: { baseURL: "http://127.0.0.1:8787", trace: "retain-on-failure" },
+  use: {
+    baseURL: browserTestURL,
+    trace: { mode: "retain-on-failure", screenshots: false },
+  },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
     {

@@ -32,7 +32,9 @@ Abre `http://127.0.0.1:5173`. Las cuentas de prueba y sus contraseñas locales e
 
 ## Pruebas
 
-Ejecuta `make test` con los requisitos y archivos de configuración locales descritos arriba. Comprueba tipos, pruebas unitarias y de integración, compilación y pruebas de navegador; prepara el emulador y D1 local para estas últimas y detiene los servicios que inicia. Requiere libres los puertos 9099, 4000 y 8787. Un fallo detiene la secuencia e identifica el paso fallido.
+Ejecuta `make test` con los requisitos y archivos de configuración locales descritos arriba. Comprueba tipos y ejecuta las pruebas unitarias y de integración. Después compila y ejecuta en paralelo los cinco proyectos de navegador, con un proceso de Playwright, un emulador de autenticación, un Worker y una base D1 temporal por proyecto. Los informes JSON y las trazas de cada proyecto quedan en `test-results/<proyecto>/`. El comando requiere libres los puertos 8787–8791, 9099–9103, 9400–9404 y 9500–9504.
+
+Para diagnosticar fallos en una sola ejecución de Playwright, usa `TEST_BROWSER_SERIAL=1 make test`. Este modo usa la configuración de desarrollo y requiere libres los puertos 9099, 4000 y 8787.
 
 También puedes ejecutar las comprobaciones manualmente con el emulador activo y la base local migrada y preparada:
 

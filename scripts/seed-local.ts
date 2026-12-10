@@ -4,7 +4,7 @@ const project = process.env.FIREBASE_PROJECT_ID ?? "demo-shared-task-board";
 const host = process.env.FIREBASE_AUTH_EMULATOR_HOST ?? "127.0.0.1:9099";
 if (
   project !== "demo-shared-task-board" ||
-  host !== "127.0.0.1:9099" ||
+  !/^127\.0\.0\.1:[1-9][0-9]{0,4}$/.test(host) ||
   process.argv.includes("--remote")
 ) {
   throw new Error(
@@ -28,6 +28,9 @@ const fixtures = [
     name: "Sin acceso",
   },
 ];
+const persistTo = process.env.TEST_D1_PERSIST_PATH
+  ? ["--persist-to", process.env.TEST_D1_PERSIST_PATH]
+  : [];
 const executable = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
 const output = execFileSync(
   executable,
@@ -38,6 +41,7 @@ const output = execFileSync(
     "execute",
     "shared-task-board",
     "--local",
+    ...persistTo,
     "--env",
     "local",
     "--json",
@@ -132,6 +136,7 @@ execFileSync(
     "execute",
     "shared-task-board",
     "--local",
+    ...persistTo,
     "--env",
     "local",
     "--command",

@@ -103,20 +103,21 @@ export async function checkPorts(ports) {
 export class Supervisor {
   #groups = new Set();
   #stopping = false;
-  start(name, args) {
+  start(name, args, { env, output = "ignore" } = {}) {
+    if (this.#stopping) throw new Error(`Cannot start ${name} during cleanup.`);
     console.log(`Starting ${name}...`);
     const child = spawn("pnpm", args, {
       detached: true,
-      stdio: "ignore",
-      env: process.env,
+      stdio: output,
+      env: { ...process.env, ...env },
     });
     if (child.pid) this.#groups.add(child.pid);
     child.on("error", () => {});
     return child;
   }
-  async step(name, args) {
+  async step(name, args, options) {
     console.log(`Running ${name}...`);
-    const child = this.start(name, args);
+    const child = this.start(name, args, options);
     const status = await new Promise((resolve) => {
       child.once("error", () => resolve(1));
       child.once("exit", (code) => resolve(code ?? 1));

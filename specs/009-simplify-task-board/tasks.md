@@ -54,8 +54,8 @@ description: "Implementation tasks for the simplified task board"
 
 **Independent test** Open a pending task by tapping its title and save a change. Tab to a completed task title and activate it with Enter or Space. Confirm the correct editor opens with visible focus, saving regroups a task when appropriate, and closing returns focus.
 
-- [ ] T018 [US4] After T015–T017 for the shared row files, replace the interim edit button with a native title button for pending and completed rows in `src/client/Board.tsx` and `src/client/styles.css`. Provide a Spanish accessible label, visible focus, and wrapping titles and assignee names, with metadata under the title and independent completion and delete controls.
-- [ ] T019 [US4] After T018, route title activation to the existing editor and preserve save and cancel behavior in `src/client/App.tsx` and `src/client/TaskForm.tsx`. Restore focus to the originating title after the editor closes or to the board heading if the row is unavailable. Verify touch, keyboard, and updated counts after saving in `tests/browser/board.spec.ts` and `tests/browser/accessibility.spec.ts`.
+- [X] T018 [US4] After T015–T017 for the shared row files, replace the interim edit button with a native title button for pending and completed rows in `src/client/Board.tsx` and `src/client/styles.css`. Provide a Spanish accessible label, visible focus, and wrapping titles and assignee names, with metadata under the title and independent completion and delete controls.
+- [X] T019 [US4] After T018, route title activation to the existing editor and preserve save and cancel behavior in `src/client/App.tsx` and `src/client/TaskForm.tsx`. Restore focus to the originating title after the editor closes or to the board heading if the row is unavailable. Verify touch, keyboard, and updated counts after saving in `tests/browser/board.spec.ts` and `tests/browser/accessibility.spec.ts`.
 
 ## Phase 7 — Polish and cross-cutting validation
 

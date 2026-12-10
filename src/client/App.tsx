@@ -64,11 +64,21 @@ export function App() {
   const [board, setBoard] = useState<BoardSnapshot | null>(null);
   const [partners, setPartners] = useState<Partner[]>([]);
   const [editor, setEditor] = useState<Editor>(null);
+  const editFocus = useRef<string | null>(null);
   const [notice, setNotice] = useState("Cargando tareas…");
   const [saved, setSaved] = useState("");
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
   const [reconciling, setReconciling] = useState(false);
+  useEffect(() => {
+    if (editor || busy || reconciling || !editFocus.current) return;
+    const id = editFocus.current;
+    editFocus.current = null;
+    (
+      document.getElementById(`task-title-${id}`) ??
+      document.getElementById("board-heading")
+    )?.focus();
+  }, [editor, busy, reconciling, board]);
   const [rejection, setRejection] = useState("");
   const [storageError, setStorageError] = useState("");
   const [lastSync, setLastSync] = useState("");
@@ -352,7 +362,7 @@ export function App() {
           : await api.create(data);
       if (session.current !== generation) return;
       setSaved("Cambios guardados.");
-      if (quickTask) setReconciling(true);
+      if (target) setReconciling(true);
       setEditor(null);
       coordinator.current?.saved(result.revision);
     } catch {
@@ -572,6 +582,7 @@ export function App() {
               }}
               onEdit={(task) => {
                 setSaved("");
+                editFocus.current = task.id;
                 setEditor({ task });
               }}
             />

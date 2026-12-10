@@ -1,5 +1,42 @@
 import { test, expect } from "@playwright/test";
 
+test("task titles open the editor and restore focus after regrouping", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
+  await page.getByLabel("Contraseña").fill("local-demo-password-a");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.getByRole("button", { name: "Nueva tarea" }).click();
+  const title = `Edición accesible ${String(Date.now())}`;
+  await page.getByLabel("Título", { exact: true }).fill(title);
+  await page
+    .getByLabel("Responsable", { exact: true })
+    .selectOption({ label: "Persona A" });
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
+  const titleButton = page
+    .getByRole("heading", { name: title, exact: true })
+    .getByRole("button", { name: `Editar tarea: ${title}` });
+  await page.getByRole("button", { name: `Completar tarea: ${title}` }).focus();
+  await page.keyboard.press("Tab");
+  await expect(titleButton).toBeFocused();
+  await expect(titleButton).toHaveCSS("outline-style", "solid");
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Título", { exact: true })).toHaveValue(title);
+  await page.keyboard.press("Escape");
+  await expect(titleButton).toBeFocused();
+  await page.getByRole("button", { name: `Completar tarea: ${title}` }).click();
+  await expect(titleButton).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(page.getByLabel("Título", { exact: true })).toHaveValue(title);
+  await page.getByLabel("Estado", { exact: true }).selectOption("todo");
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: `Completar tarea: ${title}` }),
+  ).toBeVisible();
+  await expect(titleButton).toBeFocused();
+});
+
 test("keyboard opens the editor, focuses validation and returns focus", async ({
   page,
 }) => {
@@ -10,10 +47,10 @@ test("keyboard opens the editor, focuses validation and returns focus", async ({
   const create = page.getByRole("button", { name: "Nueva tarea" });
   await create.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByLabel("Título")).toBeFocused();
+  await expect(page.getByLabel("Título", { exact: true })).toBeFocused();
   await page.getByRole("button", { name: "Guardar", exact: true }).click();
   await expect(page.getByRole("alert")).toHaveText("Escribe un título.");
-  await expect(page.getByLabel("Título")).toBeFocused();
+  await expect(page.getByLabel("Título", { exact: true })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).not.toBeVisible();
   await expect(create).toBeFocused();
@@ -45,7 +82,7 @@ test("board remains usable at 200% zoom", async ({ page }) => {
   });
   await expect(page.getByRole("button", { name: "Nueva tarea" })).toBeVisible();
   await page.getByRole("button", { name: "Nueva tarea" }).click();
-  await expect(page.getByLabel("Título")).toBeVisible();
+  await expect(page.getByLabel("Título", { exact: true })).toBeVisible();
 });
 
 test("deadline inputs can be reached and edited by keyboard", async ({
@@ -56,7 +93,7 @@ test("deadline inputs can be reached and edited by keyboard", async ({
   await page.getByLabel("Contraseña").fill("local-demo-password-a");
   await page.getByRole("button", { name: "Entrar" }).click();
   await page.getByRole("button", { name: "Nueva tarea" }).click();
-  await page.getByLabel("Título").fill("Revisión de fecha");
+  await page.getByLabel("Título", { exact: true }).fill("Revisión de fecha");
   await page
     .getByLabel("Responsable", { exact: true })
     .selectOption({ label: "Persona A" });
@@ -84,7 +121,7 @@ test("keyboard opens and cancels the deletion dialog", async ({ page }) => {
   await page.getByRole("button", { name: "Entrar" }).click();
   await page.getByRole("button", { name: "Nueva tarea" }).click();
   const title = `Accesibilidad ${String(Date.now())}`;
-  await page.getByLabel("Título").fill(title);
+  await page.getByLabel("Título", { exact: true }).fill(title);
   await page
     .getByLabel("Responsable", { exact: true })
     .selectOption({ label: "Persona A" });

@@ -323,8 +323,23 @@ ul {
 .status-completed {
   background-color: #e8e8df;
 }
-.edit-button {
-  min-width: 44px;
+.task-title {
+  display: block;
+  max-width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.task-title:hover:not(:disabled),
+.task-title:active:not(:disabled) {
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 .empty-state,
 .offline-note {

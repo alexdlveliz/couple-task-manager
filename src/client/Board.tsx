@@ -303,8 +303,18 @@ export function Board({
                         <span aria-hidden="true">✓</span>
                       </button>
                       <div className="task-content">
-                        <h4 id={`task-title-${task.id}`} tabIndex={-1}>
-                          {task.title}
+                        <h4 aria-label={task.title}>
+                          <button
+                            id={`task-title-${task.id}`}
+                            className="task-title"
+                            aria-label={`Editar tarea: ${task.title}`}
+                            disabled={offline || busy}
+                            onClick={() => {
+                              onEdit(task);
+                            }}
+                          >
+                            {task.title}
+                          </button>
                         </h4>
                         {task.visibility === "private" && <span>Privada</span>}
                         <p>
@@ -322,16 +332,6 @@ export function Board({
                         )}
                       </div>
                       <div className="task-actions">
-                        <button
-                          className="text-button edit-button"
-                          onClick={() => {
-                            onEdit(task);
-                          }}
-                          disabled={offline || busy}
-                          aria-label={`Editar tarea: ${task.title}`}
-                        >
-                          Editar
-                        </button>
                         <button
                           id={`task-actions-${task.id}`}
                           className="text-button"

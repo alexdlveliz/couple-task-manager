@@ -1,6 +1,41 @@
 import { test, expect } from "./fixtures";
 import type { BrowserContext } from "@playwright/test";
 
+test("tapping a task title edits and regroups it", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "Touch interaction requires a mobile project.");
+  await page.goto("/");
+  await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
+  await page.getByLabel("Contraseña").fill("local-demo-password-a");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.getByRole("button", { name: "Nueva tarea" }).click();
+  const title = `Edición táctil ${String(Date.now())}`;
+  await page.getByLabel("Título", { exact: true }).fill(title);
+  await page
+    .getByLabel("Responsable", { exact: true })
+    .selectOption({ label: "Persona A" });
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
+  const button = page.getByRole("button", { name: `Editar tarea: ${title}` });
+  await expect(button).toBeVisible();
+  const activeHeading = page.locator("#active-tasks");
+  const activeBefore = Number((await activeHeading.innerText()).split(" ")[0]);
+  await button.tap();
+  await expect(page.getByLabel("Título", { exact: true })).toHaveValue(title);
+  await page.getByLabel("Estado", { exact: true }).selectOption("completed");
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(
+    page
+      .getByRole("region", { name: /Hechas/ })
+      .getByRole("heading", { name: title, exact: true }),
+  ).toBeVisible();
+  await expect(button).toBeFocused();
+  await expect(activeHeading).toHaveText(
+    new RegExp(`^${String(activeBefore - 1)} tareas? activas?$`),
+  );
+});
+
 async function login(context: BrowserContext, email: string, password: string) {
   const page = await context.newPage();
   await page.goto("http://127.0.0.1:8787");
@@ -93,7 +128,7 @@ test("both partners can create, reassign and complete the same task", async ({
       .getByText("Completada", { exact: true }),
   ).toBeVisible();
   await expect(
-    a.getByRole("heading", { name: title, exact: true }),
+    a.getByRole("button", { name: `Editar tarea: ${title}` }),
   ).toBeFocused();
   await expect(a.getByText(`Tarea ${title} movida a Hechas.`)).toBeAttached();
   await a.reload();

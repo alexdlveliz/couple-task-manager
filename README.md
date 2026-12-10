@@ -99,6 +99,17 @@ La configuración de producción requiere un proyecto Firebase propio, exactamen
 
 Mantén las migraciones y `board_metadata.revision` al actualizar el servicio. Cambios administrativos a nombres o habilitación de integrantes incrementan la revisión mediante una migración; nunca registres contraseñas, tokens ni contenido de tareas. Antes de publicar, verifica con un token firmado real de una cuenta autorizada y otra no autorizada, revisa cuotas de Workers/D1 y comprueba el consumo real. El almacenamiento del navegador puede estar deshabilitado, lleno o ser eliminado por el sistema; en esos casos la copia sin conexión puede no estar disponible. Los fallos de cuota o red se muestran como errores de sincronización.
 
+### Publicación automática desde `develop`
+
+GitHub Actions ejecuta `make deploy ENV=dev` después de que `Checks` termine correctamente en cada push a `develop`, incluidos los merges de pull requests. Los eventos de pull request solo ejecutan los checks. Los runs de una misma referencia se procesan de uno en uno para que dos publicaciones a `dev` no se solapen.
+
+En **Settings → Environments**, crea el entorno `dev` y permite publicaciones desde la rama `develop`. Agrega estos valores al entorno antes del primer push que incluya el workflow:
+
+- **Environment secrets** — `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN`. Usa la plantilla **Edit Cloudflare Workers** y limita el token a la cuenta que aloja el Worker de desarrollo.
+- **Environment variables** — `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_API_KEY` y `VITE_FIREBASE_AUTH_DOMAIN`, con los valores de la aplicación web Firebase que usa `env.dev`.
+
+Las migraciones remotas de D1 se ejecutan por separado con `make migrate ENV=dev`.
+
 ### Comprobación controlada antes de publicar
 
 1. Revisa que la compilación de producción no active el emulador y que el Worker use el ID exacto del proyecto Firebase previsto. Aplica las migraciones al D1 correcto y verifica que existan exactamente las dos filas de integrantes con sus UID reales y habilitados.

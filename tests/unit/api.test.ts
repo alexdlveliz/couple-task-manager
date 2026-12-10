@@ -143,6 +143,37 @@ it("accepts weak ETags for a matching board and conditional response", async () 
   await expect(api.board()).resolves.toEqual({ tasks: [], revision: 2 });
   await expect(api.board(2)).resolves.toBeNull();
 });
+it("accepts weak ETags for a matching bucket snapshot and conditional response", async () => {
+  const snapshot = { revision: 1, entries: [] };
+  vi.spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(
+      Response.json(snapshot, { headers: { ETag: 'W/"bucket-r1"' } }),
+    )
+    .mockResolvedValueOnce(
+      new Response(null, { status: 304, headers: { ETag: 'W/"bucket-r1"' } }),
+    );
+  const api = createApi(user, () => {});
+  await expect(api.bucket()).resolves.toEqual(snapshot);
+  await expect(api.bucket(1)).resolves.toBeNull();
+});
+it.each([undefined, 'W/"bucket-r2"', 'w/"bucket-r1"', 'W/"bucket-r01"'])(
+  "rejects missing, mismatched, or malformed bucket ETag %s",
+  async (tag) => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json(
+        { revision: 1, entries: [] },
+        { headers: tag ? { ETag: tag } : {} },
+      ),
+    );
+    await expect(createApi(user, () => {}).bucket()).rejects.toThrow();
+  },
+);
+it("rejects a weak conditional bucket ETag for a different revision", async () => {
+  vi.spyOn(globalThis, "fetch").mockResolvedValue(
+    new Response(null, { status: 304, headers: { ETag: 'W/"bucket-r2"' } }),
+  );
+  await expect(createApi(user, () => {}).bucket(1)).rejects.toThrow();
+});
 it.each([undefined, 'W/"board-r1"', 'w/"board-r2"', 'W/"board-r02"'])(
   "rejects missing, mismatched, or malformed board ETag %s",
   async (tag) => {

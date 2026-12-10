@@ -31,6 +31,10 @@ const matchesBoardTag = (tag: string | null, revision: number): boolean => {
   const expected = `"board-r${String(revision)}"`;
   return tag === expected || tag === `W/${expected}`;
 };
+const matchesBucketTag = (tag: string | null, revision: number): boolean => {
+  const expected = bucketTag(revision);
+  return tag === expected || tag === `W/${expected}`;
+};
 function isTask(value: unknown): value is Task {
   return (
     isObject(value) &&
@@ -179,10 +183,10 @@ export function createApi(
       if (
         response.status === 304 &&
         revision !== undefined &&
-        tag === bucketTag(revision)
+        matchesBucketTag(tag, revision)
       )
         return null;
-      if (!isBucketSnapshot(data) || tag !== bucketTag(data.revision))
+      if (!isBucketSnapshot(data) || !matchesBucketTag(tag, data.revision))
         return invalid();
       return data;
     },

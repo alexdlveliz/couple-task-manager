@@ -37,7 +37,6 @@ function IdeaDialog({
   useEffect(() => {
     const node = dialog.current;
     if (!node) return;
-    const opener = document.activeElement;
     const viewport = form ? window.visualViewport : null;
     const fitViewport = () => {
       if (!viewport) return;
@@ -58,21 +57,19 @@ function IdeaDialog({
       viewport?.removeEventListener("resize", fitViewport);
       viewport?.removeEventListener("scroll", fitViewport);
       node.close();
-      window.requestAnimationFrame(() => {
-        if (
-          document.activeElement === document.body &&
-          opener instanceof HTMLElement &&
-          opener.isConnected
-        ) {
-          opener.focus();
-        }
-      });
     };
   }, [form]);
+  if (!form) {
+    return (
+      <section className="bucket-page" aria-labelledby="idea-dialog-title">
+        {children}
+      </section>
+    );
+  }
   return (
     <dialog
       ref={dialog}
-      className={form ? "bucket-dialog bucket-editor" : "bucket-dialog"}
+      className="bucket-dialog bucket-editor"
       aria-labelledby="idea-dialog-title"
       onCancel={(event) => {
         event.preventDefault();
@@ -90,12 +87,14 @@ function IdeaForm({
   busy,
   close,
   save,
+  remove,
 }: {
   entry?: BucketEntry;
   disabled: boolean;
   busy: boolean;
   close: () => void;
   save: (details: BucketDetails) => void;
+  remove?: () => void;
 }) {
   const [title, setTitle] = useState(entry?.title ?? "");
   const [category, setCategory] = useState<BucketCategory | "">(
@@ -138,34 +137,36 @@ function IdeaForm({
   return (
     <form className="bucket-form" noValidate onSubmit={submit}>
       <div className="bucket-fields">
-        <label>
-          Título
-          <input
-            required
-            value={title}
-            onChange={(event) => {
-              setTitle(event.target.value);
-            }}
-          />
-        </label>
-        <div>
-          <label htmlFor="idea-category">Categoría</label>
-          <select
-            id="idea-category"
-            required
-            value={category}
-            onChange={(event) => {
-              const next = event.target.value;
-              setCategory(isBucketCategory(next) ? next : "");
-            }}
-          >
-            <option value="">Selecciona una categoría</option>
-            {categories.map((key) => (
-              <option key={key} value={key}>
-                {BUCKET_CATEGORIES[key]}
-              </option>
-            ))}
-          </select>
+        <div className="bucket-identity">
+          <label>
+            Título
+            <input
+              required
+              value={title}
+              onChange={(event) => {
+                setTitle(event.target.value);
+              }}
+            />
+          </label>
+          <div>
+            <label htmlFor="idea-category">Categoría</label>
+            <select
+              id="idea-category"
+              required
+              value={category}
+              onChange={(event) => {
+                const next = event.target.value;
+                setCategory(isBucketCategory(next) ? next : "");
+              }}
+            >
+              <option value="">Selecciona una categoría</option>
+              {categories.map((key) => (
+                <option key={key} value={key}>
+                  {BUCKET_CATEGORIES[key]}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
         <label>
           Descripción (opcional)
@@ -185,10 +186,10 @@ function IdeaForm({
             }}
           />
         </label>
-        <fieldset>
+        <fieldset className="bucket-links-editor">
           <legend>Enlaces (opcional)</legend>
           {links.map((link, index) => (
-            <fieldset key={link.key}>
+            <fieldset className="bucket-link-fields" key={link.key}>
               <legend>Enlace {index + 1}</legend>
               <label>
                 Dirección
@@ -221,7 +222,7 @@ function IdeaForm({
               </label>
               <button
                 type="button"
-                className="secondary"
+                className="text-button"
                 aria-label={`Quitar enlace ${String(index + 1)}`}
                 onClick={() => {
                   setLinks((current) =>
@@ -235,7 +236,7 @@ function IdeaForm({
           ))}
           <button
             type="button"
-            className="secondary"
+            className="text-button"
             onClick={() => {
               setLinks([
                 ...links,
@@ -248,7 +249,17 @@ function IdeaForm({
         </fieldset>
       </div>
       {error && <p role="alert">{error}</p>}
-      <div className="bucket-actions">
+      <div className="bucket-actions bucket-footer">
+        {remove && (
+          <button
+            type="button"
+            className="text-button bucket-danger"
+            disabled={disabled}
+            onClick={remove}
+          >
+            Eliminar
+          </button>
+        )}
         <button
           type="button"
           className="secondary"
@@ -283,6 +294,7 @@ export function BucketList({
   const [failure, setFailure] = useState("");
   const pending = useRef(false);
   const newIdea = useRef<HTMLButtonElement>(null);
+  const panelOpener = useRef<HTMLButtonElement>(null);
   const disabled = !online || state !== "fresh" || busy;
   const entries = snapshot?.entries ?? [];
   const visible = entries
@@ -308,7 +320,16 @@ export function BucketList({
       : state === "loading"
         ? "Cargando ideas…"
         : "";
-  function open(next: Panel | null) {
+  function open(next: Panel | null, opener?: HTMLButtonElement) {
+    if (opener) panelOpener.current = opener;
+    if (!next) {
+      window.requestAnimationFrame(() => {
+        const target = panelOpener.current?.isConnected
+          ? panelOpener.current
+          : newIdea.current;
+        target?.focus();
+      });
+    }
     setFailure("");
     setPanel(next);
   }
@@ -329,11 +350,8 @@ export function BucketList({
         setCompleted(false);
         setFilter("all");
       }
-      setPanel(null);
+      open(null);
       setFeedback(message);
-      window.requestAnimationFrame(() => {
-        if (document.activeElement === document.body) newIdea.current?.focus();
-      });
     } catch (error) {
       setFailure(
         error instanceof ApiError && error.status > 0
@@ -348,148 +366,193 @@ export function BucketList({
 
   return (
     <section className="bucket-list" aria-labelledby="bucket-title">
-      <h2 id="bucket-title">Lista de deseos</h2>
-      <div
-        className="bucket-actions"
-        role="group"
-        aria-label="Estado de las ideas"
-      >
-        <button
-          type="button"
-          className="secondary"
-          aria-pressed={!completed}
-          onClick={() => {
-            setCompleted(false);
-          }}
-        >
-          Pendientes
-        </button>
-        <button
-          type="button"
-          className="secondary"
-          aria-pressed={completed}
-          onClick={() => {
-            setCompleted(true);
-          }}
-        >
-          Completado
-        </button>
-      </div>
-      {!completed && (
-        <div className="bucket-actions" role="group" aria-label="Categorías">
-          <button
-            type="button"
-            className="secondary"
-            aria-pressed={filter === "all"}
-            onClick={() => {
-              setFilter("all");
-            }}
+      <div hidden={!!panel}>
+        <header className="bucket-heading">
+          <h2 id="bucket-title">Lista de deseos</h2>
+          <div
+            className="bucket-switch"
+            role="group"
+            aria-label="Estado de las ideas"
           >
-            Todas
-          </button>
-          {categories.map((key) => (
             <button
               type="button"
               className="secondary"
-              key={key}
-              aria-pressed={filter === key}
+              aria-pressed={!completed}
               onClick={() => {
-                setFilter(key);
+                setCompleted(false);
               }}
             >
-              {BUCKET_CATEGORIES[key]}
+              Pendientes
             </button>
-          ))}
-        </div>
-      )}
-      <div className="bucket-sync">
-        <span role="status">{status}</span>
-        {state === "stale" && online && (
-          <button
-            type="button"
-            className="text-button"
-            onClick={() => void refresh()}
-          >
-            Actualizar lista
-          </button>
-        )}
-      </div>
-      {storageFailed && (
-        <p role="alert">
-          No se pudo acceder a la copia local. La consulta sin conexión puede no
-          estar disponible.
-        </p>
-      )}
-      <div role="status">{feedback}</div>
-      {snapshot &&
-        (visible.length ? (
-          <ul className="bucket-rows">
-            {visible.map((item) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  className="bucket-row"
-                  onClick={() => {
-                    open({ kind: "detail", entry: item });
-                  }}
-                >
-                  <strong>{item.title}</strong>
-                  <span>
-                    {BUCKET_CATEGORIES[item.category]}
-                    {item.budget && ` · ${item.budget}`}
-                  </span>
-                  {item.description && (
-                    <span className="bucket-preview">{item.description}</span>
-                  )}
-                  <span className="bucket-chevron" aria-hidden="true">
-                    ›
-                  </span>
-                </button>
-              </li>
+            <button
+              type="button"
+              className="secondary"
+              aria-pressed={completed}
+              onClick={() => {
+                setCompleted(true);
+              }}
+            >
+              Completados
+            </button>
+          </div>
+        </header>
+        {!completed && (
+          <div className="bucket-filters" role="group" aria-label="Categorías">
+            <button
+              type="button"
+              className="secondary"
+              aria-pressed={filter === "all"}
+              onClick={() => {
+                setFilter("all");
+              }}
+            >
+              Todas
+            </button>
+            {categories.map((key) => (
+              <button
+                type="button"
+                className="secondary"
+                key={key}
+                aria-pressed={filter === key}
+                onClick={() => {
+                  setFilter(key);
+                }}
+              >
+                {BUCKET_CATEGORIES[key]}
+              </button>
             ))}
-          </ul>
-        ) : (
-          <p>
-            {completed
-              ? "Todavía no hay ideas completadas."
-              : filter === "all"
-                ? "Todavía no hay ideas pendientes."
-                : "No hay ideas pendientes en esta categoría."}
+          </div>
+        )}
+        <div className="bucket-sync">
+          <span role="status">{status}</span>
+          {state === "stale" && online && (
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => void refresh()}
+            >
+              Actualizar lista
+            </button>
+          )}
+        </div>
+        {storageFailed && (
+          <p role="alert">
+            No se pudo acceder a la copia local. La consulta sin conexión puede
+            no estar disponible.
           </p>
-        ))}
-      <button
-        ref={newIdea}
-        className="bucket-new"
-        type="button"
-        disabled={disabled}
-        onClick={() => {
-          open({ kind: "create", id: crypto.randomUUID() });
-        }}
-      >
-        + Nueva idea
-      </button>
+        )}
+        <div role="status">{feedback}</div>
+        {snapshot &&
+          (visible.length ? (
+            <ul className="bucket-rows">
+              {visible.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className="bucket-row"
+                    onClick={(event) => {
+                      open(
+                        { kind: "detail", entry: item },
+                        event.currentTarget,
+                      );
+                    }}
+                  >
+                    <span className="bucket-row-meta">
+                      {BUCKET_CATEGORIES[item.category]}
+                    </span>
+                    <strong>{item.title}</strong>
+                    {item.description && (
+                      <span className="bucket-preview">{item.description}</span>
+                    )}
+                    {item.budget && (
+                      <span className="bucket-card-budget">{item.budget}</span>
+                    )}
+                    <span className="bucket-chevron" aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>
+              {completed
+                ? "Todavía no hay ideas completadas."
+                : filter === "all"
+                  ? "Todavía no hay ideas pendientes."
+                  : "No hay ideas pendientes en esta categoría."}
+            </p>
+          ))}
+        <button
+          ref={newIdea}
+          className="bucket-new"
+          type="button"
+          disabled={disabled}
+          onClick={(event) => {
+            open(
+              { kind: "create", id: crypto.randomUUID() },
+              event.currentTarget,
+            );
+          }}
+        >
+          + Nueva idea
+        </button>
+      </div>
       {panel && (
         <IdeaDialog
           key={panel.kind}
           busy={busy}
-          form={panel.kind === "create" || panel.kind === "edit"}
+          form={panel.kind !== "detail"}
           close={() => {
             open(
-              panel.kind === "delete" && original
+              panel.kind !== "create" && panel.kind !== "detail" && original
                 ? { kind: "detail", entry: original }
                 : null,
             );
           }}
         >
-          <h3 id="idea-dialog-title">
-            {panel.kind === "create"
-              ? "Nueva idea"
-              : panel.kind === "edit"
-                ? "Editar idea"
-                : panel.kind === "delete"
-                  ? "Eliminar idea"
-                  : (entry?.title ?? "Detalle de la idea")}
-          </h3>
+          {panel.kind === "detail" && (
+            <button
+              type="button"
+              className="text-button bucket-back"
+              disabled={busy}
+              onClick={() => {
+                open(null);
+              }}
+            >
+              ‹ Lista de deseos
+            </button>
+          )}
+          <header className="bucket-dialog-heading">
+            <div>
+              <h3 id="idea-dialog-title">
+                {panel.kind === "create"
+                  ? "Nueva idea"
+                  : panel.kind === "edit"
+                    ? "Editar idea"
+                    : panel.kind === "delete"
+                      ? "Eliminar idea"
+                      : (entry?.title ?? "Detalle de la idea")}
+              </h3>
+              {panel.kind === "detail" && entry && (
+                <p className="bucket-row-meta">
+                  {BUCKET_CATEGORIES[entry.category]}
+                </p>
+              )}
+            </div>
+            {panel.kind === "detail" && entry && (
+              <div className="bucket-header-actions">
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={disabled}
+                  onClick={() => {
+                    open({ kind: "edit", entry });
+                  }}
+                >
+                  Editar
+                </button>
+              </div>
+            )}
+          </header>
           {!!status && <p role="status">{status}</p>}
           {!entry && original && (
             <p role="status">La idea ya no está en la lista.</p>
@@ -502,8 +565,15 @@ export function BucketList({
               disabled={disabled || (panel.kind === "edit" && !entry)}
               busy={busy}
               close={() => {
-                open(null);
+                open(entry ? { kind: "detail", entry } : null);
               }}
+              remove={
+                panel.kind === "edit" && entry
+                  ? () => {
+                      open({ kind: "delete", entry });
+                    }
+                  : undefined
+              }
               save={(details) => {
                 if (panel.kind === "create")
                   void mutate(
@@ -532,43 +602,39 @@ export function BucketList({
           )}
           {panel.kind === "detail" && entry && (
             <>
-              <p>{BUCKET_CATEGORIES[entry.category]}</p>
-              {entry.description && (
-                <p className="bucket-description">{entry.description}</p>
-              )}
-              {entry.budget && <p>Presupuesto · {entry.budget}</p>}
-              {!!entry.links.length && (
-                <ul>
-                  {entry.links.map(({ url, label }, index) => (
-                    <li key={index}>
-                      <a href={url} target="_blank" rel="noopener noreferrer">
-                        {label || url}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <div className="bucket-actions">
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={busy}
-                  onClick={() => {
-                    open(null);
-                  }}
-                >
-                  Cerrar
-                </button>
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={disabled}
-                  onClick={() => {
-                    open({ kind: "edit", entry: entry });
-                  }}
-                >
-                  Editar
-                </button>
+              <div className="bucket-detail">
+                {entry.description && (
+                  <p className="bucket-description">{entry.description}</p>
+                )}
+                {entry.budget && (
+                  <dl className="bucket-budget">
+                    <dt>Presupuesto</dt>
+                    <dd>{entry.budget}</dd>
+                  </dl>
+                )}
+                {!!entry.links.length && (
+                  <section
+                    className="bucket-detail-links"
+                    aria-labelledby="idea-links-title"
+                  >
+                    <h4 id="idea-links-title">Enlaces</h4>
+                    <ul>
+                      {entry.links.map(({ url, label }, index) => (
+                        <li key={index}>
+                          <a
+                            href={url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {label || url}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
+              </div>
+              <div className="bucket-actions bucket-footer">
                 <button
                   type="button"
                   disabled={disabled}
@@ -586,23 +652,13 @@ export function BucketList({
                     ? "Marcar como completada"
                     : "Reabrir"}
                 </button>
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={disabled}
-                  onClick={() => {
-                    open({ kind: "delete", entry: entry });
-                  }}
-                >
-                  Eliminar
-                </button>
               </div>
             </>
           )}
           {panel.kind === "delete" && displayed && (
             <>
               <p>¿Quieres eliminar «{displayed.title}» permanentemente?</p>
-              <div className="bucket-actions">
+              <div className="bucket-actions bucket-footer">
                 <button
                   type="button"
                   className="secondary"

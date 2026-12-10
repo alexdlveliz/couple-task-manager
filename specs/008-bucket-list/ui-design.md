@@ -26,7 +26,7 @@ Give both partners a single-column list they can scan on a phone, with useful pr
 
 - Put **Tablero** and **Lista de deseos** in the shared signed-in navigation. Open the app on **Tablero**. First entry into **Lista de deseos** shows **Pendientes → Todas**, newest created first.
 - Let category chips wrap so every filter is reachable without sideways scrolling. **Completado** shows all completed ideas, newest completion first, with the category still visible. Preserve the active category selection when returning to **Pendientes**.
-- Give each idea one large tap target. Let its title wrap, then show the category, budget when present, and a one-line description preview when present. Open the full entry to read its details, follow labeled links or their displayed URLs, and use **Editar**, **Marcar como completada** or **Reabrir**, and **Eliminar**. Confirm permanent deletion in a separate dialog that names the idea.
+- Give each idea one large tap target. Let its title wrap, then show the category, budget when present, and a one-line description preview when present. In the entry detail, show the title and category together, then the description, a labeled budget note, and a group of links. Show each optional section only when it has content. Put **Editar** and **Cerrar** in the header and **Marcar como completada** or **Reabrir** in the footer. Put **Eliminar** in the editor and confirm permanent deletion in a separate dialog that names the idea.
 
 ## Capture and feedback
 

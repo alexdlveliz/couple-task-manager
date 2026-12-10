@@ -105,7 +105,8 @@ export function Board({
       if (
         target &&
         target !== document.body &&
-        target.dataset.taskId !== pendingFocus.current
+        target.closest<HTMLElement>("[data-task-id]")?.dataset.taskId !==
+          pendingFocus.current
       )
         pendingFocus.current = null;
     };
@@ -241,6 +242,7 @@ export function Board({
                     )}
                     <article
                       className="task"
+                      data-task-id={task.id}
                       data-revealed={revealed === task.id}
                       style={
                         drag?.id === task.id

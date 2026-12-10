@@ -584,8 +584,7 @@ button.secondary.notification-bell:active:not(:disabled) {
   min-height: 44px;
 }
 
-.app-areas [aria-current="page"],
-.bucket-actions [aria-pressed="true"] {
+.app-areas [aria-current="page"] {
   box-shadow: inset 0 0 0 1px currentColor;
   font-weight: 700;
 }
@@ -600,47 +599,136 @@ button.secondary.notification-bell:active:not(:disabled) {
   overflow-wrap: anywhere;
 }
 
-.bucket-list .bucket-actions + .bucket-actions {
-  margin-block-start: 0.75rem;
+.bucket-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
 }
 
-.bucket-sync {
+.bucket-list .bucket-heading h2 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  margin: 0;
+}
+
+.bucket-switch {
+  display: inline-flex;
+  max-width: 100%;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 0.85rem;
+  background: #e9e3d8;
+}
+
+.bucket-switch button.secondary {
+  flex: 1;
+  padding-inline: clamp(0.5rem, 2vw, 1rem);
+  background: transparent;
+  border-color: transparent;
+  color: #4f4941;
+}
+
+.bucket-switch button[aria-pressed="true"],
+.bucket-switch button[aria-pressed="true"]:hover {
+  background: #fffdfa;
+  border-color: #a7b5a6;
+  color: #234535;
+}
+
+.bucket-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-block: 1rem;
+}
+
+.bucket-filters button.secondary {
+  border: 1px solid transparent;
+  border-radius: 2rem;
+  background: transparent;
+  color: #4f4941;
+  padding-inline: 0.75rem;
+}
+
+.bucket-filters button[aria-pressed="true"],
+.bucket-filters button[aria-pressed="true"]:hover {
+  background: #e0e9dd;
+  border-color: #a7b5a6;
+  color: #234535;
+}
+
+.bucket-sync:not(:empty) {
   margin-block: 0.75rem;
+}
+
+.bucket-sync:has(> span:empty):not(:has(button)) {
+  margin: 0;
 }
 
 .bucket-rows {
   list-style: none;
-  margin: 0;
+  margin: 1rem 0 0;
   padding: 0;
+  border-radius: 0.85rem;
+  background: #fffdfa;
 }
 
-.bucket-rows li {
-  border-bottom: 1px solid #dcd4c5;
+.bucket-rows li + li {
+  border-top: 1px solid #ded6ca;
 }
 
 .bucket-list .bucket-row {
   background: transparent;
   border: 0;
-  border-radius: 0;
+  border-radius: inherit;
   color: inherit;
   display: grid;
-  gap: 0.25rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.125rem 1rem;
   overflow-wrap: anywhere;
-  padding: 0.85rem 2rem 0.85rem 0.25rem;
-  position: relative;
+  padding: 1rem clamp(0.875rem, 3vw, 1.5rem);
   text-align: left;
   width: 100%;
 }
 
+.bucket-list .bucket-row:hover {
+  background: #edf0e8;
+}
+
+.bucket-rows li:first-child {
+  border-radius: 0.85rem 0.85rem 0 0;
+}
+
+.bucket-rows li:last-child {
+  border-end-start-radius: 0.85rem;
+  border-end-end-radius: 0.85rem;
+}
+
 .bucket-row strong {
-  font-family: Georgia, serif;
-  font-size: 1.2rem;
+  font:
+    1.25rem/1.25 Georgia,
+    serif;
+}
+
+.bucket-row-meta,
+.bucket-preview {
+  grid-column: 1;
+  color: #62554c;
+  font-size: 0.875rem;
+  font-weight: 400;
 }
 
 .bucket-chevron {
-  position: absolute;
-  right: 0.5rem;
-  top: 0.85rem;
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: center;
+  color: #315b47;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-block-start: 2px solid;
+  border-inline-end: 2px solid;
+  transform: rotate(45deg);
 }
 
 .bucket-preview {
@@ -657,30 +745,185 @@ button.secondary.notification-bell:active:not(:disabled) {
 }
 
 .bucket-dialog {
+  width: min(40rem, calc(100% - 2rem));
+  padding: clamp(1rem, 4vw, 2rem);
   overflow-wrap: anywhere;
   max-height: 90dvh;
+}
+
+.bucket-dialog-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.bucket-dialog-heading > div:first-child {
+  flex: 1 1 13rem;
+  min-width: 0;
+}
+
+.bucket-dialog h3 {
+  font:
+    400 clamp(1.65rem, 4vw, 2.35rem)/1.15 Georgia,
+    serif;
+  letter-spacing: -0.02em;
+}
+
+.bucket-dialog-heading p {
+  margin: 0.375rem 0 0;
+}
+
+.bucket-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.bucket-dialog .text-button {
+  padding-inline: 0.5rem;
+}
+
+.bucket-detail {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.bucket-description {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.bucket-budget {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.65rem;
+  background: #edf0e8;
+}
+
+.bucket-budget dt,
+.bucket-detail-links h4 {
+  color: #414f43;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.bucket-budget dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.bucket-detail-links ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bucket-detail-links li + li {
+  border-top: 1px solid #ded6ca;
 }
 
 .bucket-dialog a {
   display: inline-flex;
   align-items: center;
+  color: #234535;
+  text-underline-offset: 0.2em;
 }
 
-.bucket-description {
-  white-space: pre-wrap;
+.bucket-footer {
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: 1.25rem;
+  padding-top: 0.875rem;
+  border-top: 1px solid #ded6ca;
 }
 
-.bucket-form,
+.bucket-footer .bucket-danger {
+  margin-inline-end: auto;
+  color: #853b32;
+}
+
+.bucket-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+  max-width: none;
+}
+
+.bucket-form > p {
+  margin: 0;
+}
+
+.bucket-form .bucket-footer {
+  margin-top: 0;
+  flex-shrink: 0;
+}
+
 .bucket-fields,
+.bucket-identity,
 .bucket-form fieldset {
   display: grid;
-  gap: 0.75rem;
+  gap: 1rem;
   min-width: 0;
 }
 
 .bucket-fields {
   overflow: auto;
-  padding: 3px;
+  padding: 4px;
+}
+
+.bucket-fields label {
+  display: block;
+  margin: 0;
+}
+
+.bucket-fields :is(input, select, textarea) {
+  display: block;
+  margin-top: 0.25rem;
+  font: inherit;
+  font-weight: 400;
+}
+
+.bucket-fields textarea {
+  width: 100%;
+  min-height: 6.5rem;
+  padding: 0.5rem;
+  border: 1px solid #9e8a7b;
+  border-radius: 0.5rem;
+  background: #fffdfa;
+  color: inherit;
+  resize: vertical;
+}
+
+.bucket-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.bucket-form legend {
+  padding: 0;
+  font-weight: 700;
+}
+
+.bucket-form .bucket-link-fields {
+  gap: 0.5rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid #ded6ca;
+  border-radius: 0.65rem;
+}
+
+.bucket-link-fields legend {
+  padding-inline: 0.25rem;
+  color: #62554c;
+  font-size: 0.875rem;
+}
+
+.bucket-links-editor button {
+  justify-self: start;
 }
 
 .bucket-editor[open] {
@@ -688,11 +931,10 @@ button.secondary.notification-bell:active:not(:disabled) {
   flex-direction: column;
 }
 
-.bucket-form {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
+@media (min-width: 520px) {
+  .bucket-identity {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
 }
 
 @media (max-width: 600px) {
@@ -742,9 +984,6 @@ button.secondary.notification-bell:active:not(:disabled) {
 
 .bucket-list {
   padding-top: 1.5rem;
-}
-.bucket-list h2 {
-  margin-bottom: 1rem;
 }
 
 button.task-new,
@@ -819,4 +1058,62 @@ button.task-new::before {
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* Bucket-list cards and full-page detail */
+.bucket-rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.8rem;
+  background: transparent;
+}
+.bucket-rows li,
+.bucket-rows li + li {
+  border: 0;
+}
+.bucket-list .bucket-row {
+  height: 100%;
+  min-height: 10rem;
+  align-content: start;
+  gap: 0.5rem 1rem;
+  padding: 1rem;
+  border: 1px solid #ded6ca;
+  border-radius: 0.85rem;
+  background: #fffdfa;
+}
+.bucket-row .bucket-row-meta {
+  grid-row: 1;
+  color: #315b47;
+  font-weight: 700;
+}
+.bucket-row strong {
+  grid-column: 1;
+  grid-row: 2;
+}
+.bucket-chevron {
+  grid-row: 2;
+}
+.bucket-preview {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.bucket-card-budget {
+  grid-column: 1;
+  color: #414f43;
+  font-size: 0.875rem;
+}
+.bucket-page {
+  max-width: 40rem;
+  margin: 0 auto;
+}
+.bucket-page .bucket-back {
+  margin: 0 0 1.5rem -0.5rem;
+}
+.bucket-page .bucket-dialog-heading {
+  margin-bottom: 1.5rem;
+}
+.bucket-page .bucket-detail {
+  gap: 1.5rem;
 }

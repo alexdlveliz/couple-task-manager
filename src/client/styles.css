@@ -311,6 +311,17 @@ ul {
   gap: 0.4rem;
   flex-shrink: 0;
 }
+@media (max-width: 560px) {
+  .task-actions:not(:focus-within) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 .task-status {
   width: auto;
   max-width: 100%;

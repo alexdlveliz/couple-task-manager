@@ -68,7 +68,9 @@ describe("API routes", () => {
     });
     const reopened = await patch({ status: "todo" });
     expect(reopened.status).toBe(200);
-    expect(await reopened.json()).toMatchObject({ task: { id: body.task.id, status: "todo" } });
+    expect(await reopened.json()).toMatchObject({
+      task: { id: body.task.id, status: "todo" },
+    });
     await env.DB.batch([
       env.DB.prepare("DELETE FROM notification_deliveries"),
       env.DB.prepare("DELETE FROM notification_events"),

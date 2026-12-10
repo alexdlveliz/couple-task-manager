@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test("task titles open the editor and restore focus after regrouping", async ({
   page,
+  browserName,
 }) => {
   await page.goto("/");
   await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
@@ -18,7 +19,7 @@ test("task titles open the editor and restore focus after regrouping", async ({
     .getByRole("heading", { name: title, exact: true })
     .getByRole("button", { name: `Editar tarea: ${title}` });
   await page.getByRole("button", { name: `Completar tarea: ${title}` }).focus();
-  await page.keyboard.press("Tab");
+  await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
   await expect(titleButton).toBeFocused();
   await expect(titleButton).toHaveCSS("outline-style", "solid");
   await page.keyboard.press("Enter");

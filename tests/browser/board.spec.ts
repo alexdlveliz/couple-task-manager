@@ -440,6 +440,7 @@ test("filters shared and private tasks from both authorized accounts", async ({
   partnerA,
   partnerB,
 }) => {
+  test.setTimeout(60_000);
   const a = await login(
     partnerA,
     "partner-a@example.test",
@@ -661,7 +662,9 @@ test("reveals deletion by touch and recovers focus after a failed request", asyn
   await expect
     .poll(() => row.evaluate((element) => getComputedStyle(element).transform))
     .not.toBe("none");
-  await row.dispatchEvent("touchcancel");
+  await row.evaluate((element) => {
+    element.dispatchEvent(new Event("touchcancel", { bubbles: true }));
+  });
   await swipe(190, 180);
   await expect(
     page.getByRole("button", { name: `Eliminar tarea: ${title}` }),

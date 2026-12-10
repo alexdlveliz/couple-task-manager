@@ -4,7 +4,7 @@ This run guide describes local demo setup and the acceptance scenarios. See vali
 
 ## Prerequisites and configuration
 
-Use Node.js 22.12+ and pnpm, OpenSSL on PATH for ephemeral test certificates, Java supported by the installed Firebase Emulator release, Firebase CLI via a pinned `firebase-tools` development dependency, Wrangler, and Playwright browser dependencies. Keep exact dependency versions in the future lockfile. Use the same local demo project ID everywhere: `demo-shared-task-board`. No production credentials or deployment are needed for local acceptance.
+Use Node.js 22.12+ and pnpm, OpenSSL on PATH for ephemeral test certificates, Firebase CLI via a pinned `firebase-tools` development dependency, Wrangler, and Playwright browser dependencies. Keep exact dependency versions in the future lockfile. Use the same local demo project ID everywhere: `demo-shared-task-board`. No production credentials or deployment are needed for local acceptance.
 
 Implementation must provide `firebase.json` with Auth on `127.0.0.1:9099` and Emulator UI on port 4000; `wrangler.jsonc` with `DB` binding, local database name `shared-task-board`, migrations directory `migrations`, assets directory `dist`, API-first routing, and separate local/production auth configuration. Vite dev runs port 5173 and proxies `/api` to Wrangler on 8787. Production acceptance runs the built shell served by Wrangler on 8787 so the service worker is tested.
 

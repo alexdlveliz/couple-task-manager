@@ -1,6 +1,6 @@
 # Validate Lista de deseos
 
-Follow the [README](../../README.md) for Node, pnpm, Java, Playwright, and local environment files. Run `make lint` and `make test`. For a manual walkthrough use `make serve` and the two fixture accounts in [scripts/README.md](../../scripts/README.md). Use separate browser contexts.
+Follow the [README](../../README.md) for Node, pnpm, Playwright, and local environment files. Run `make lint` and `make test`. For a manual walkthrough use `make serve` and the two fixture accounts in [scripts/README.md](../../scripts/README.md). Use separate browser contexts.
 
 1. Sign in as each partner. Verify **Tablero** initially and create one idea each in **Lista de deseos** in under one minute without assistance. Enter a description, free-form budget, and labeled and unlabeled HTTPS links. Reject a blank title, missing category, and unsupported link.
 2. Verify both accounts see matching entries. Check **Todas**, each category, and creation ordering. Edit the other partner's idea and links. Complete and reopen ideas and check completion ordering and category retention. Cancel a deletion, then confirm it and verify it disappears for both partners.

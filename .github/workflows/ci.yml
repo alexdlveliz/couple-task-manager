@@ -42,7 +42,6 @@ jobs:
 
       - name: Prepare demo configuration
         run: |
-          java -version
           openssl version
           cp .env.example .env.local
           cp .dev.vars.example .dev.vars.local

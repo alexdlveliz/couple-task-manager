@@ -4,7 +4,7 @@ These scenarios describe the planned implementation; run them after implementati
 
 ## Prerequisites
 
-Install make, compatible Node.js (22.12+), pnpm 12.16.1, Java for the Firebase emulator, OpenSSL and Playwright browser/system dependencies. From the repository root run `pnpm install --frozen-lockfile`, copy `.env.example` to `.env.local` and `.dev.vars.example` to `.dev.vars.local`, and run `pnpm exec playwright install`. The demo Firebase emulator, local D1, and ports 9099, 4000, 8787 and 5173 must be available unless the implementation explicitly disables the emulator UI. Do not use production services or credentials for local workflows.
+Install make, compatible Node.js (22.12+), pnpm 12.16.1, OpenSSL and Playwright browser/system dependencies. From the repository root run `pnpm install --frozen-lockfile`, copy `.env.example` to `.env.local` and `.dev.vars.example` to `.dev.vars.local`, and run `pnpm exec playwright install`. The demo Firebase emulator, local D1, and ports 9099, 4000, 8787 and 5173 must be available unless the implementation explicitly disables the emulator UI. Do not use production services or credentials for local workflows.
 
 ## Serve
 

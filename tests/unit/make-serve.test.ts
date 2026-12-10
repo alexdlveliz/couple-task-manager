@@ -63,7 +63,7 @@ describe("make serve", () => {
     }
   });
 
-  it("reports a missing prerequisite before starting services", () => {
+  it("checks OpenSSL before starting services when Java is absent", () => {
     const dir = mkdtempSync(join(tmpdir(), "serve-prerequisite-"));
     try {
       for (const file of ["firebase.json", "wrangler.jsonc"])
@@ -92,7 +92,7 @@ describe("make serve", () => {
         },
       );
       expect(result.status).not.toBe(0);
-      expect(result.stderr).toMatch(/prerequisite: java/i);
+      expect(result.stderr).toMatch(/prerequisite: openssl/i);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

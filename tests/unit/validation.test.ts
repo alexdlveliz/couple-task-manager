@@ -22,19 +22,16 @@ describe("task request validation", () => {
   ])("rejects invalid create input %#", (input) => {
     expect(() => parseCreateTask(input)).toThrow();
   });
-  it.each(["todo", "in_progress", "blocked", "completed"])(
-    "accepts editable status %s",
-    (status) => {
-      expect(
-        parseReplaceTask({
-          title: "x",
-          assigneeUid: "a",
-          status,
-          deadline: null,
-        }).status,
-      ).toBe(status);
-    },
-  );
+  it.each(["todo", "completed"])("accepts editable status %s", (status) => {
+    expect(
+      parseReplaceTask({
+        title: "x",
+        assigneeUid: "a",
+        status,
+        deadline: null,
+      }).status,
+    ).toBe(status);
+  });
   it("requires all editable PUT fields and rejects extras", () => {
     expect(() =>
       parseReplaceTask({ title: "x", assigneeUid: "a", status: "todo" }),
@@ -132,4 +129,10 @@ it("rejects null visibility and immutable replacement fields", () => {
   expect(
     parseCreateTask({ title: "x", visibility: "private" }),
   ).not.toHaveProperty("assigneeUid");
+});
+
+it.each(["in_progress", "blocked"])("rejects retired status %s", (status) => {
+  expect(() =>
+    parseReplaceTask({ title: "x", assigneeUid: "a", status, deadline: null }),
+  ).toThrow();
 });

@@ -8,8 +8,6 @@ async function login(context: BrowserContext, email: string, password: string) {
   await page.getByLabel("Contraseña").fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByRole("button", { name: "Nueva tarea" })).toBeVisible();
-  const pending = page.getByRole("button", { name: /^Pendientes/ });
-  if (await pending.count()) await pending.click();
   return page;
 }
 
@@ -51,7 +49,6 @@ test("displays and refreshes a board served with weak ETags", async ({
   await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
   await page.getByLabel("Contraseña").fill("local-demo-password-a");
   await page.getByRole("button", { name: "Entrar" }).click();
-  await page.getByRole("button", { name: /^Pendientes/ }).click();
   await expect(page.getByText("Tarea con ETag débil")).toBeVisible();
   await page.getByRole("button", { name: "Actualizar" }).click();
   await expect(page.getByText("Actualizado", { exact: true })).toBeVisible();
@@ -89,7 +86,6 @@ test("both partners can create, reassign and complete the same task", async ({
   await b.getByLabel("Estado", { exact: true }).selectOption("completed");
   await b.getByRole("button", { name: "Guardar", exact: true }).click();
   await a.getByRole("button", { name: "Actualizar" }).click();
-  await a.getByRole("button", { name: /^Completadas/ }).click();
   await expect(a.getByLabel(`Cambiar estado: ${title}`)).toHaveValue(
     "completed",
   );
@@ -172,57 +168,17 @@ test("either partner can reassign and move a task through every state", async ({
   await expect(b.getByText("Cambios guardados.")).toBeVisible();
   await a.getByRole("button", { name: "Actualizar" }).click();
   await expect(a.getByText(title)).toBeVisible();
-  for (const [status] of [
-    ["in_progress", "En progreso"],
-    ["blocked", "Bloqueada"],
-    ["completed", "Completada"],
-    ["todo", "Por hacer"],
-  ] as const) {
+  for (const status of ["completed", "todo"] as const) {
     await a.getByRole("button", { name: `Editar tarea: ${title}` }).click();
     await a.getByLabel("Estado", { exact: true }).selectOption(status);
     await a
       .getByLabel("Responsable", { exact: true })
       .selectOption({ label: "Persona B" });
     await a.getByRole("button", { name: "Guardar", exact: true }).click();
-    const section = a.getByRole("button", {
-      name: new RegExp(
-        `^${({ todo: "Pendientes", in_progress: "En progreso", blocked: "Bloqueadas", completed: "Completadas" } as const)[status]}`,
-      ),
-    });
-    if ((await section.getAttribute("aria-expanded")) === "false")
-      await section.click();
     await expect(a.getByLabel(`Cambiar estado: ${title}`)).toHaveValue(status);
   }
   await b.getByRole("button", { name: "Actualizar" }).click();
   await expect(b.getByLabel(`Cambiar estado: ${title}`)).toHaveValue("todo");
-});
-
-test("filters the list and changes status directly", async ({ partnerA }) => {
-  const page = await login(
-    partnerA,
-    "partner-a@example.test",
-    "local-demo-password-a",
-  );
-  const title = `Lista ${String(Date.now())}`;
-  await page.getByRole("button", { name: "Nueva tarea" }).click();
-  await page.getByLabel("Título").fill(title);
-  await page
-    .getByLabel("Responsable", { exact: true })
-    .selectOption({ label: "Persona A" });
-  await page.getByRole("button", { name: "Guardar", exact: true }).click();
-  await expect(page.getByLabel(`Cambiar estado: ${title}`)).toBeEnabled();
-  await page.getByLabel(`Cambiar estado: ${title}`).selectOption("blocked");
-  await expect(page.getByLabel(`Cambiar estado: ${title}`)).toHaveValue(
-    "blocked",
-  );
-  await page.getByRole("button", { name: /^Bloqueadas/ }).click();
-  await expect(page.getByText(title)).toHaveCount(0);
-  await page.getByRole("button", { name: /^Bloqueadas/ }).click();
-  await page
-    .getByRole("group", { name: "Responsable" })
-    .getByRole("button", { name: "Persona A" })
-    .click();
-  await expect(page.getByText(title)).toBeVisible();
 });
 
 test("an uncertain direct status save keeps the authoritative value and requires refresh", async ({
@@ -269,96 +225,207 @@ test("an uncertain direct status save keeps the authoritative value and requires
   await expect(control).toBeDisabled();
 });
 
-test("groups the board and combines and resets filters", async ({
+test("shows the midweek summary and stacked groups at narrow and wide widths", async ({
   browser,
 }) => {
   const context = await browser.newContext({
     serviceWorkers: "block",
-    timezoneId: "UTC",
+    timezoneId: "America/Guatemala",
+    viewport: { width: 390, height: 844 },
   });
-  const page = await context.newPage();
-  const now = new Date();
-  const date = (offset: number) =>
-    new Date(now.getTime() + offset * 86400000).toISOString();
-  const makeTask = (
-    id: string,
-    deadline: string | null,
-    status: string,
-    assigneeUid: string,
-  ) => ({
-    visibility: "shared",
-    id,
-    title: id,
-    deadline,
-    status,
-    assigneeUid,
-    createdAt: date(-10),
-    updatedAt: date(-10),
-  });
-  const tasks = [
-    makeTask("Vencida ejemplo", date(-2), "blocked", "a"),
-    makeTask("Hoy ejemplo", date(0), "todo", "b"),
-    makeTask("Próxima ejemplo", date(2), "in_progress", "a"),
-    makeTask("Sin fecha ejemplo", null, "todo", "a"),
-    makeTask("Completada ejemplo", date(-2), "completed", "b"),
-  ];
-  await page.route("**/api/partners", (route) =>
-    route.fulfill({
-      json: {
-        partners: [
-          { uid: "a", displayName: "Persona A" },
-          { uid: "b", displayName: "Persona B" },
-        ],
-      },
-    }),
+  try {
+    const page = await context.newPage();
+    const date = "2026-12-09T15:00:00Z";
+    await page.clock.setFixedTime(new Date(date));
+    const makeTask = (
+      title: string,
+      deadline: string | null,
+      status = "todo",
+      visibility = "shared",
+    ) => ({
+      visibility,
+      id: title,
+      title,
+      deadline,
+      status,
+      assigneeUid: "a",
+      createdAt: date,
+      updatedAt: date,
+    });
+    const tasks = [
+      makeTask("Vencida anterior", "2026-12-07T05:59:00Z"),
+      makeTask("Vencida de ayer", "2026-12-08T16:00:00Z"),
+      makeTask("Hoy temprano", "2026-12-09T14:00:00Z"),
+      makeTask("Hoy tarde", "2026-12-09T19:00:00Z"),
+      makeTask("Domingo", "2026-12-14T05:59:00Z"),
+      makeTask("Lunes siguiente", "2026-12-14T06:00:00Z"),
+      makeTask("Sin fecha ejemplo", null),
+      makeTask("Completada ejemplo", "2026-12-09T14:00:00Z", "completed"),
+    ];
+    await page.route("**/api/partners", (route) =>
+      route.fulfill({
+        json: {
+          partners: [
+            { uid: "a", displayName: "Persona A" },
+            { uid: "b", displayName: "Persona B" },
+          ],
+        },
+      }),
+    );
+    await page.route("**/api/tasks", (route) =>
+      route.fulfill({
+        json: { revision: 1, tasks },
+        headers: { ETag: '"board-r1"' },
+      }),
+    );
+    await page.goto("/");
+    await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
+    await page.getByLabel("Contraseña").fill("local-demo-password-a");
+    await page.getByRole("button", { name: "Entrar" }).click();
+
+    const filter = page.getByLabel("Visibilidad de tareas");
+    const summary = page.getByRole("region", { name: "7 tareas activas" });
+    const firstRow = page
+      .getByRole("article")
+      .filter({ hasText: "Vencida anterior" });
+    const nav = page.getByRole("navigation", { name: "Secciones" });
+    const create = page.getByRole("button", { name: "Nueva tarea" });
+    const assertBoard = async (columns: number) => {
+      await expect(summary.locator("dd")).toHaveText(["2", "4", "1", "3"]);
+      await expect(page.locator(".task-group h3")).toHaveText([
+        "Vencidas 1 tarea",
+        "Esta semana 4 tareas",
+        "Más adelante 2 tareas",
+        "Hechas 1 tarea",
+      ]);
+      await expect(
+        firstRow.getByText("Vencida", { exact: true }),
+      ).toBeVisible();
+      await expect(firstRow).toContainText("Persona A");
+      await expect(firstRow.getByRole("heading")).toBeInViewport();
+      const [filterBox, summaryBox, rowBox] = await Promise.all([
+        filter.boundingBox(),
+        summary.boundingBox(),
+        firstRow.boundingBox(),
+      ]);
+      if (!filterBox || !summaryBox || !rowBox)
+        throw new Error("Falta el tablero");
+      expect(filterBox.y).toBeLessThan(summaryBox.y);
+      expect(summaryBox.y + summaryBox.height).toBeLessThan(rowBox.y);
+      expect(
+        await summary
+          .locator("dl")
+          .evaluate(
+            (grid) =>
+              getComputedStyle(grid).gridTemplateColumns.split(" ").length,
+          ),
+      ).toBe(columns);
+    };
+    await expect(filter).toHaveValue("all");
+    await assertBoard(2);
+    const [navBox, createBox] = await Promise.all([
+      nav.boundingBox(),
+      create.boundingBox(),
+    ]);
+    if (!navBox || !createBox)
+      throw new Error("Faltan los controles del tablero");
+    expect(createBox.y + createBox.height).toBeLessThan(navBox.y);
+    await page.evaluate(() => {
+      window.scrollTo(0, document.body.scrollHeight);
+    });
+    const done = page
+      .getByRole("article")
+      .filter({ hasText: "Completada ejemplo" });
+    const doneBox = await done.boundingBox();
+    if (!doneBox) throw new Error("Falta la tarea completada");
+    expect(doneBox.y + doneBox.height).toBeLessThan(createBox.y);
+
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+    });
+    await assertBoard(4);
+    await filter.selectOption("private");
+    await expect(
+      page.getByRole("region", { name: "0 tareas activas" }).locator("dd"),
+    ).toHaveText(["0", "0", "0", "0"]);
+    await expect(page.locator(".task-group h3")).toHaveText([
+      "Vencidas 0 tareas",
+      "Esta semana 0 tareas",
+      "Más adelante 0 tareas",
+      "Hechas 0 tareas",
+    ]);
+    await expect(page.locator(".task-group .empty-state")).toHaveCount(4);
+    await filter.selectOption("shared");
+    await expect(summary).toBeVisible();
+    await page.reload();
+    await expect(filter).toHaveValue("all");
+  } finally {
+    await context.close();
+  }
+});
+
+test("filters shared and private tasks from both authorized accounts", async ({
+  partnerA,
+  partnerB,
+}) => {
+  const a = await login(
+    partnerA,
+    "partner-a@example.test",
+    "local-demo-password-a",
   );
-  let revision = 1;
-  await page.route("**/api/tasks/**", async (route) => {
-    if (route.request().method() !== "PUT") return route.continue();
-    const changed = tasks[0];
-    changed.status = "completed";
-    revision++;
-    await route.fulfill({ json: { task: changed, revision } });
-  });
-  await page.route("**/api/tasks", (route) =>
-    route.fulfill({
-      json: { revision, tasks },
-      headers: { ETag: `"board-r${String(revision)}"` },
-    }),
+  const suffix = `${String(Date.now())} ${Math.random().toString(36).slice(2)}`;
+  const ownA = `Privada A ${suffix}`;
+  const ownB = `Privada B ${suffix}`;
+  const shared = `Compartida ${suffix}`;
+  async function createTask(
+    page: typeof a,
+    title: string,
+    privateTask: boolean,
+  ) {
+    await page.getByRole("button", { name: "Nueva tarea" }).click();
+    await page.getByLabel("Título").fill(title);
+    if (privateTask) {
+      await page.getByRole("radio", { name: "Privada" }).check();
+    } else {
+      await page
+        .getByLabel("Responsable", { exact: true })
+        .selectOption({ label: "Persona A" });
+    }
+    await page.getByRole("button", { name: "Guardar", exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: title, exact: true }),
+    ).toBeVisible();
+  }
+  await createTask(a, ownA, true);
+  await createTask(a, shared, false);
+  const b = await login(
+    partnerB,
+    "partner-b@example.test",
+    "local-demo-password-b",
   );
-  await page.goto("/");
-  await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
-  await page.getByLabel("Contraseña").fill("local-demo-password-a");
-  await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByText("5 tareas", { exact: true })).toBeVisible();
-  await expect(page.locator(".task-groups h3")).toHaveText([
-    "Pendientes 2",
-    "En progreso 1",
-    "Bloqueadas 1",
-    "Completadas 1",
-  ]);
-  await expect(
-    page.getByRole("button", { name: /^En progreso/ }),
-  ).toHaveAttribute("aria-expanded", "true");
-  await expect(
-    page.getByRole("button", { name: /^Pendientes/ }),
-  ).toHaveAttribute("aria-expanded", "false");
-  await page
-    .getByRole("group", { name: "Responsable" })
-    .getByRole("button", { name: "Persona B" })
-    .click();
-  await expect(page.getByText("2 tareas", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Limpiar filtros" }).click();
-  await page.getByRole("button", { name: /^Bloqueadas/ }).click();
-  await page
-    .getByLabel("Cambiar estado: Vencida ejemplo")
-    .selectOption("completed");
-  await expect(
-    page
-      .getByRole("region", { name: /Completadas/ })
-      .getByText("Vencida ejemplo"),
-  ).toBeVisible();
-  await context.close();
+  await createTask(b, ownB, true);
+
+  for (const [page, own, other] of [
+    [a, ownA, ownB],
+    [b, ownB, ownA],
+  ] as const) {
+    const filter = page.getByLabel("Visibilidad de tareas");
+    const heading = (name: string) =>
+      page.getByRole("heading", { name, exact: true });
+    await expect(filter).toHaveValue("all");
+    await expect(heading(shared)).toBeVisible();
+    await expect(heading(own)).toBeVisible();
+    await expect(heading(other)).toHaveCount(0);
+    await filter.selectOption("private");
+    await expect(heading(own)).toBeVisible();
+    await expect(heading(shared)).toHaveCount(0);
+    await expect(heading(other)).toHaveCount(0);
+    await filter.selectOption("shared");
+    await expect(heading(shared)).toBeVisible();
+    await expect(heading(own)).toHaveCount(0);
+    await expect(heading(other)).toHaveCount(0);
+  }
 });
 
 test("does not steal focus after a delayed status save", async ({
@@ -387,102 +454,11 @@ test("does not steal focus after a delayed status save", async ({
     await route.continue();
   });
   await status.selectOption("completed");
-  const reset = page.getByRole("button", { name: "Limpiar filtros" });
-  await reset.focus();
+  const filter = page.getByLabel("Visibilidad de tareas");
+  await filter.focus();
   release();
   await expect(page.getByText("Cambios guardados.")).toBeVisible();
-  await expect(reset).toBeFocused();
-});
-
-test("switches views with the keyboard and preserves the responsible filter", async ({
-  partnerA,
-}) => {
-  const page = await login(
-    partnerA,
-    "partner-a@example.test",
-    "local-demo-password-a",
-  );
-  const filter = page
-    .getByRole("group", { name: "Responsable" })
-    .getByRole("button", { name: "Persona A" });
-  await filter.click();
-  const list = page.getByRole("tab", { name: "Lista" });
-  await expect(list).toHaveAttribute("aria-selected", "true");
-  await list.focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("tab", { name: "Kanban" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
-  await expect(filter).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("tabpanel")).toBeVisible();
-  await expect(page.locator(".kanban-column")).toHaveCount(4);
-  await page.reload();
-  await expect(page.getByRole("tab", { name: "Lista" })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
-});
-
-test("moves a Kanban card by dragging and by its status control", async ({
-  partnerA,
-}) => {
-  test.setTimeout(60_000);
-  const page = await login(
-    partnerA,
-    "partner-a@example.test",
-    "local-demo-password-a",
-  );
-  const title = `Kanban ${String(Date.now())}`;
-  await page.getByRole("button", { name: "Nueva tarea" }).click();
-  await page.getByLabel("Título").fill(title);
-  await page
-    .getByLabel("Responsable", { exact: true })
-    .selectOption({ label: "Persona A" });
-  await page.getByRole("button", { name: "Guardar", exact: true }).click();
-  await page.getByRole("tab", { name: "Kanban" }).click();
-  const card = page.locator(".kanban-card").filter({ hasText: title });
-  const target = page.locator("#column-blocked");
-  await expect(
-    card.getByRole("button", { name: /Arrastrar tarea|Mover/ }),
-  ).toHaveCount(0);
-  await card.scrollIntoViewIfNeeded();
-  const from = await card.getByRole("heading", { name: title }).boundingBox();
-  let to = await target.boundingBox();
-  if (!from || !to) throw new Error("Missing drag bounds");
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
-  await page.mouse.down();
-  if (to.x + to.width / 2 > (page.viewportSize()?.width ?? 1280)) {
-    await page.mouse.move(
-      (page.viewportSize()?.width ?? 400) - 25,
-      from.y + from.height / 2,
-    );
-    await expect
-      .poll(async () => (await target.boundingBox())?.x ?? 9999)
-      .toBeLessThan((page.viewportSize()?.width ?? 400) - 100);
-    to = await target.boundingBox();
-    if (!to) throw new Error("Missing target bounds");
-  }
-  await page.mouse.move(to.x + to.width / 2, Math.max(10, to.y + 30), {
-    steps: 8,
-  });
-  await page.mouse.up();
-  await expect(
-    target.locator(".kanban-card").filter({ hasText: title }),
-  ).toBeVisible();
-  await expect(card.getByLabel(`Cambiar estado: ${title}`)).toHaveValue(
-    "blocked",
-  );
-  await card.getByLabel(`Cambiar estado: ${title}`).selectOption("completed");
-  await expect(
-    page
-      .locator("#column-completed")
-      .locator(".kanban-card")
-      .filter({ hasText: title }),
-  ).toBeVisible();
-  await expect(
-    page.locator('[aria-live="polite"]').filter({ hasText: "Tarea movida" }),
-  ).toContainText("Completada");
+  await expect(filter).toBeFocused();
 });
 
 test("confirms permanent deletion and synchronizes it to the other partner", async ({

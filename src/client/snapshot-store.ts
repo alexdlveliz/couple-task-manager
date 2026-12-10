@@ -8,10 +8,16 @@ export interface StoredSnapshot {
   revision: number;
   lastSyncAt: string;
 }
+type CachedTask = Omit<Task, "status" | "visibility"> & {
+  status: Task["status"] | "in_progress" | "blocked";
+  visibility?: Task["visibility"];
+};
+type CachedSnapshot = Omit<StoredSnapshot, "tasks"> & { tasks: CachedTask[] };
+
 interface RecordValue {
   generation: number;
   blocked: boolean;
-  snapshot?: StoredSnapshot;
+  snapshot?: CachedSnapshot;
   bucket?: BucketSnapshot;
 }
 const storeName = "snapshots";
@@ -22,7 +28,8 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 function isCompleteSnapshot(
   value: unknown,
   uid: string,
-): value is StoredSnapshot {
+  allowLegacy: boolean,
+): value is CachedSnapshot {
   if (
     !isObject(value) ||
     value.uid !== uid ||
@@ -55,7 +62,9 @@ function isCompleteSnapshot(
         typeof task.title === "string" &&
         typeof task.assigneeUid === "string" &&
         typeof task.status === "string" &&
-        STATUSES.includes(task.status as Task["status"]) &&
+        (STATUSES.includes(task.status as Task["status"]) ||
+          (allowLegacy &&
+            (task.status === "in_progress" || task.status === "blocked"))) &&
         (task.deadline === null || typeof task.deadline === "string") &&
         typeof task.createdAt === "string" &&
         typeof task.updatedAt === "string",
@@ -131,14 +140,14 @@ export function readSnapshot(
 ): Promise<StoredSnapshot | null> {
   return transact(project, uid, "readonly", (value) => {
     if (value.blocked || !value.snapshot) return null;
-    if (!isCompleteSnapshot(value.snapshot, uid))
+    if (!isCompleteSnapshot(value.snapshot, uid, true))
       throw new Error("Incomplete stored snapshot");
     return {
       ...value.snapshot,
       tasks: value.snapshot.tasks.map((task) => ({
         ...task,
         // Older persisted tasks predate the visibility field.
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+        status: task.status === "completed" ? "completed" : "todo",
         visibility: task.visibility ?? "shared",
       })),
     };
@@ -167,14 +176,14 @@ export function writeSnapshot(
   generation?: number,
 ): Promise<void> {
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- Async cleanup or external input can invalidate static assumptions.
-  if (!snapshot || !isCompleteSnapshot(snapshot, snapshot.uid))
+  if (!snapshot || !isCompleteSnapshot(snapshot, snapshot.uid, false))
     return Promise.reject(new Error("Incomplete snapshot"));
   return transact(project, snapshot.uid, "readwrite", (value, store, key) => {
     if (
       !value.blocked &&
       (generation === undefined || value.generation === generation) &&
       (!value.snapshot ||
-        !isCompleteSnapshot(value.snapshot, snapshot.uid) ||
+        !isCompleteSnapshot(value.snapshot, snapshot.uid, true) ||
         value.snapshot.revision < snapshot.revision ||
         (value.snapshot.revision === snapshot.revision &&
           value.snapshot.lastSyncAt <= snapshot.lastSyncAt))

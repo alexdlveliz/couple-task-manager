@@ -115,13 +115,13 @@ it("serializes concurrent full replacements and increments even for same values"
     replaceTask(env.DB, "a2", initial.task.id, {
       title: "Primero",
       assigneeUid: "a2",
-      status: "in_progress",
+      status: "todo",
       deadline: null,
     }),
     replaceTask(env.DB, "b2", initial.task.id, {
       title: "Segundo",
       assigneeUid: "b2",
-      status: "blocked",
+      status: "completed",
       deadline: null,
     }),
   ]);
@@ -233,12 +233,7 @@ it("permits every status transition including reopening a completed task", async
     assigneeUid: "b7",
     deadline: null,
   });
-  for (const status of [
-    "in_progress",
-    "blocked",
-    "completed",
-    "todo",
-  ] as const) {
+  for (const status of ["completed", "todo"] as const) {
     const result = await replaceTask(env.DB, "b7", created.task.id, {
       title: "Tarea",
       assigneeUid: "a7",
@@ -247,7 +242,7 @@ it("permits every status transition including reopening a completed task", async
     });
     expect(result.task.status).toBe(status);
   }
-  expect((await readBoard(env.DB, "a7")).revision).toBe(5);
+  expect((await readBoard(env.DB, "a7")).revision).toBe(3);
 });
 
 it("rejects a mutation if the caller is disabled immediately before its batch", async () => {
@@ -282,7 +277,7 @@ it("returns all statuses ordered by creation time and ID", async () => {
       "INSERT INTO tasks (id,title,assignee_uid,status,deadline,created_at,updated_at) VALUES ('z','Última','a9','completed',NULL,'2026-01-02T00:00:00Z','2026-01-02T00:00:00Z')",
     ),
     env.DB.prepare(
-      "INSERT INTO tasks (id,title,assignee_uid,status,deadline,created_at,updated_at) VALUES ('b','Segunda','a9','blocked',NULL,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')",
+      "INSERT INTO tasks (id,title,assignee_uid,status,deadline,created_at,updated_at) VALUES ('b','Segunda','a9','todo',NULL,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')",
     ),
     env.DB.prepare(
       "INSERT INTO tasks (id,title,assignee_uid,status,deadline,created_at,updated_at) VALUES ('a','Primera','b9','todo',NULL,'2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')",

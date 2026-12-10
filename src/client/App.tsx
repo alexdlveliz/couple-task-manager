@@ -64,10 +64,21 @@ export function App() {
   const [board, setBoard] = useState<BoardSnapshot | null>(null);
   const [partners, setPartners] = useState<Partner[]>([]);
   const [editor, setEditor] = useState<Editor>(null);
+  const editFocus = useRef<string | null>(null);
   const [notice, setNotice] = useState("Cargando tareas…");
   const [saved, setSaved] = useState("");
   const [busy, setBusy] = useState(false);
+  const saving = useRef(false);
   const [reconciling, setReconciling] = useState(false);
+  useEffect(() => {
+    if (editor || busy || reconciling || !editFocus.current) return;
+    const id = editFocus.current;
+    editFocus.current = null;
+    (
+      document.getElementById(`task-title-${id}`) ??
+      document.getElementById("board-heading")
+    )?.focus();
+  }, [editor, busy, reconciling, board]);
   const [rejection, setRejection] = useState("");
   const [storageError, setStorageError] = useState("");
   const [lastSync, setLastSync] = useState("");
@@ -303,8 +314,16 @@ export function App() {
     };
   }, [user]);
   async function save(data: CreateTask | ReplaceTask, quickTask?: Task) {
-    if (!user || (!editor && !quickTask) || busy || !online || reconciling)
+    if (
+      !user ||
+      (!editor && !quickTask) ||
+      busy ||
+      saving.current ||
+      !online ||
+      reconciling
+    )
       return;
+    saving.current = true;
     const target = quickTask ?? editor?.task;
     const generation = session.current;
     setBusy(true);
@@ -333,12 +352,17 @@ export function App() {
       requestController.current?.signal,
     );
     try {
-      const result = target
-        ? await api.replace(target.id, data as ReplaceTask)
-        : await api.create(data);
+      const result = quickTask
+        ? await api.complete(
+            quickTask.id,
+            quickTask.status === "completed" ? "todo" : "completed",
+          )
+        : target
+          ? await api.replace(target.id, data as ReplaceTask)
+          : await api.create(data);
       if (session.current !== generation) return;
       setSaved("Cambios guardados.");
-      if (quickTask) setReconciling(true);
+      if (target) setReconciling(true);
       setEditor(null);
       coordinator.current?.saved(result.revision);
     } catch {
@@ -350,11 +374,12 @@ export function App() {
         void coordinator.current?.refresh();
       }
     } finally {
+      saving.current = false;
       if (session.current === generation) setBusy(false);
     }
   }
   async function remove(task: Task) {
-    if (!user || busy || !online || reconciling) return;
+    if (!user || busy || !online || reconciling) return false;
     const generation = session.current;
     setBusy(true);
     setSaved("");
@@ -382,7 +407,7 @@ export function App() {
     );
     try {
       const result = await api.remove(task.id);
-      if (session.current !== generation) return;
+      if (session.current !== generation) return false;
       setBoard((current) =>
         current
           ? {
@@ -394,6 +419,7 @@ export function App() {
       setSaved("Tarea eliminada.");
       setReconciling(true);
       coordinator.current?.saved(result.revision);
+      return true;
     } catch {
       if (session.current === generation) {
         setSaved(
@@ -402,6 +428,7 @@ export function App() {
         setReconciling(true);
         void coordinator.current?.refresh();
       }
+      return false;
     } finally {
       if (session.current === generation) setBusy(false);
     }
@@ -537,16 +564,14 @@ export function App() {
               partners={partners}
               offline={!online}
               busy={busy || reconciling}
-              onDelete={(task) => {
-                void remove(task);
-              }}
-              onStatusChange={(task, status) => {
+              onDelete={remove}
+              onComplete={(task) => {
                 void save(
                   {
                     title: task.title,
                     assigneeUid: task.assigneeUid,
                     deadline: task.deadline,
-                    status,
+                    status: "completed",
                   },
                   task,
                 );
@@ -557,6 +582,7 @@ export function App() {
               }}
               onEdit={(task) => {
                 setSaved("");
+                editFocus.current = task.id;
                 setEditor({ task });
               }}
             />

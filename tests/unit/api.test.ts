@@ -2,6 +2,30 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { User } from "firebase/auth";
 import { createApi } from "../../src/client/api";
 const user = { getIdToken: () => Promise.resolve("token") } as User;
+it("sends status-only completion and validates the saved response", async () => {
+  const task = {
+    id: "task/id",
+    title: "x",
+    assigneeUid: "a",
+    status: "completed",
+    deadline: null,
+    createdAt: "2026-01-01T00:00:00Z",
+    updatedAt: "2026-01-01T00:00:00Z",
+    visibility: "shared",
+  };
+  const fetcher = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValueOnce(Response.json({ task, revision: 2 }))
+    .mockResolvedValueOnce(Response.json({ task, revision: -1 }));
+  const api = createApi(user, () => {});
+  await expect(api.complete(task.id)).resolves.toEqual({ task, revision: 2 });
+  expect(fetcher.mock.calls[0][0]).toBe("/api/tasks/task%2Fid");
+  expect(fetcher.mock.calls[0][1]?.method).toBe("PATCH");
+  expect(fetcher.mock.calls[0][1]?.body).toBe(
+    JSON.stringify({ status: "completed" }),
+  );
+  await expect(api.complete(task.id)).rejects.toThrow();
+});
 it("deletes a task and validates its revision response", async () => {
   const fetcher = vi
     .spyOn(globalThis, "fetch")

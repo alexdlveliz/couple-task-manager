@@ -19,7 +19,7 @@ test("creates and edits a private task through the Spanish form", async ({
   const title = `Personal ${String(Date.now())}`;
   await page.getByLabel("Título").fill(title);
   await page.getByRole("button", { name: "Guardar", exact: true }).click();
-  await page.getByRole("button", { name: /^Pendientes/ }).click();
+
   const card = page.getByRole("article").filter({ hasText: title });
   await expect(card.getByText("Privada", { exact: true })).toBeVisible();
   await card.getByRole("button", { name: `Editar tarea: ${title}` }).click();
@@ -29,9 +29,6 @@ test("creates and edits a private task through the Spanish form", async ({
   await expect(
     page.getByText(`${title} editada`, { exact: true }),
   ).toBeVisible();
-  await page.getByRole("tab", { name: "Kanban" }).click();
-  const kanbanCard = page
-    .getByRole("article")
-    .filter({ hasText: `${title} editada` });
-  await expect(kanbanCard.getByText("Privada", { exact: true })).toBeVisible();
+  await page.getByLabel("Visibilidad de tareas").selectOption("private");
+  await expect(card.getByText("Privada", { exact: true })).toBeVisible();
 });

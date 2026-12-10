@@ -2,7 +2,22 @@ import { test, expect } from "./fixtures";
 
 test("private snapshots stay isolated when switching partners on one device", async ({
   partnerA,
+  browserName,
 }) => {
+  if (browserName === "firefox") {
+    await partnerA.addInitScript(() => {
+      const fetchOnline = globalThis.fetch.bind(globalThis);
+      globalThis.fetch = async (input, init) => {
+        const url = input instanceof Request ? input.url : String(input);
+        // Firefox can leave the emulator lookup pending instead of reporting
+        // an offline network error to Firebase during auth restoration.
+        if (!navigator.onLine && url.startsWith("http://127.0.0.1:9099/")) {
+          throw new TypeError("Network is offline");
+        }
+        return fetchOnline(input, init);
+      };
+    });
+  }
   const page = await partnerA.newPage();
   const titleA = `Privada A ${String(Date.now())}`;
   const titleB = `Privada B ${String(Date.now())}`;
@@ -18,7 +33,7 @@ test("private snapshots stay isolated when switching partners on one device", as
     await page.getByLabel("Título").fill(title);
     await page.getByRole("radio", { name: "Privada" }).check();
     await page.getByRole("button", { name: "Guardar", exact: true }).click();
-    await page.getByRole("button", { name: /^Pendientes/ }).click();
+
     await expect(page.getByText(title, { exact: true })).toBeVisible();
     await expect
       .poll(() =>
@@ -64,7 +79,6 @@ test("private snapshots stay isolated when switching partners on one device", as
   });
   await partnerA.setOffline(true);
   await page.reload();
-  await page.getByRole("button", { name: /^Pendientes/ }).click();
   await expect(page.getByText(titleA, { exact: true })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Nueva tarea" }),
@@ -77,7 +91,6 @@ test("private snapshots stay isolated when switching partners on one device", as
   await expect(page.getByText(titleA, { exact: true })).toHaveCount(0);
   await partnerA.setOffline(true);
   await page.reload();
-  await page.getByRole("button", { name: /^Pendientes/ }).click();
   await expect(page.getByText(titleB, { exact: true })).toBeVisible();
   await expect(page.getByText(titleA, { exact: true })).toHaveCount(0);
   await expect(

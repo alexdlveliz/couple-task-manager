@@ -225,6 +225,60 @@ export function replaceTask(
 ): Promise<SaveResult> {
   return save(db, uid, data, id, false);
 }
+export async function completeTask(
+  db: D1Database,
+  uid: string,
+  id: string,
+  status: "todo" | "completed" = "completed",
+): Promise<SaveResult> {
+  const now = new Date().toISOString();
+  const result = await db.batch([
+    ...taskEventStatements(db, {
+      id,
+      actor: uid,
+      title: "",
+      assigneeUid: "",
+      status,
+      deadline: null,
+      now,
+      creating: false,
+      quick: true,
+    }),
+    db
+      .prepare(
+        `UPDATE tasks SET status=?, updated_at=? WHERE id=? AND status<>? AND (visibility='shared' OR creator_uid=?) AND EXISTS (SELECT 1 FROM partners WHERE uid=? AND enabled=1) AND EXISTS (SELECT 1 FROM partners WHERE uid=tasks.assignee_uid AND enabled=1) AND (SELECT count(*) FROM partners)=2 AND EXISTS (SELECT 1 FROM board_metadata WHERE id=1 AND revision < ${String(maxRevision)})`,
+      )
+      .bind(status, now, id, status, uid, uid),
+    db
+      .prepare(
+        `UPDATE board_metadata SET revision=revision+1, slot_1_revision=slot_1_revision + CASE WHEN (SELECT visibility FROM tasks WHERE id=?)='shared' OR (SELECT slot FROM partners WHERE uid=?)=1 THEN 1 ELSE 0 END, slot_2_revision=slot_2_revision + CASE WHEN (SELECT visibility FROM tasks WHERE id=?)='shared' OR (SELECT slot FROM partners WHERE uid=?)=2 THEN 1 ELSE 0 END WHERE id=1 AND changes()=1`,
+      )
+      .bind(id, uid, id, uid),
+    db
+      .prepare(
+        `SELECT ${columns}, (SELECT ${callerRevision} FROM board_metadata m JOIN partners p ON p.uid=? WHERE m.id=1) AS revision FROM tasks WHERE id=? AND (visibility='shared' OR creator_uid=?) AND EXISTS (SELECT 1 FROM partners WHERE uid=? AND enabled=1) AND (SELECT count(*) FROM partners)=2`,
+      )
+      .bind(uid, id, uid, uid),
+    db
+      .prepare(
+        "SELECT (SELECT COUNT(*) FROM partners) AS partnerCount, EXISTS(SELECT 1 FROM partners WHERE uid=? AND enabled=1) AS callerEnabled, 1 AS assigneeEnabled, EXISTS(SELECT 1 FROM tasks WHERE id=? AND (visibility='shared' OR creator_uid=?)) AS taskExists, 0 AS privateReassignment",
+      )
+      .bind(uid, id, uid),
+  ]);
+  const row = result[4].results[0] as (Task & { revision: number }) | undefined;
+  if (!row)
+    return failMutation(
+      result[5].results[0] as MutationState | undefined,
+      false,
+    );
+  if (result[2].meta.changes !== 1 && row.status !== status)
+    return failMutation(
+      result[5].results[0] as MutationState | undefined,
+      false,
+    );
+  const { revision, ...task } = row;
+  return { task, revision };
+}
 export async function deleteTask(
   db: D1Database,
   uid: string,

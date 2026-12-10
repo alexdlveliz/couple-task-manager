@@ -34,7 +34,6 @@ it("classifies creation, covered edits, completion and mixed saves for both acto
     for (const change of [
       { title: "Después" },
       { assigneeUid: "b" },
-      { status: "blocked" },
       { deadline: "2027-01-01T00:00:00Z" },
     ]) {
       const rows = run(actor, { ...base, ...change });
@@ -42,6 +41,9 @@ it("classifies creation, covered edits, completion and mixed saves for both acto
         ["changed", actor === "a" ? "b" : "a"],
       ]);
     }
+    db.exec("UPDATE tasks SET status='completed'");
+    expect(run(actor, base).map((row) => row.type)).toEqual(["changed"]);
+    db.exec("UPDATE tasks SET status='todo'");
     const rows = run(actor, { ...base, status: "completed", title: "Después" });
     expect(rows.map((r) => r.type)).toEqual(["completed", "completed"]);
     expect(

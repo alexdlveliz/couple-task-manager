@@ -70,6 +70,12 @@ Antes de habilitar tareas privadas, respalda la base D1 y aplica en orden las mi
 
 Una vez creada una tarea privada, utiliza únicamente una versión del Worker compatible con tareas privadas para una reversión. Si no hay una versión compatible disponible, detén el tráfico de tareas mientras restauras el servicio. Un Worker anterior a esta función puede mostrar tareas privadas a la otra cuenta.
 
+### Despliegue y reversión del tablero simplificado
+
+Antes de desplegar el tablero simplificado, respalda la base D1 y aplica la migración `0007_simplify_task_status.sql` junto con la publicación coordinada del Worker compatible (`PATCH /api/tasks/:id` y validación de dos estados: `todo` / **Pendiente** y `completed` / **Completada**) y su interfaz (**Todas / Compartidas / Privadas**, grupos **Vencidas**, **Esta semana**, **Más adelante** y **Hechas**, control circular de estado, edición desde el título y eliminación con confirmación). La migración convierte los estados anteriores `in_progress` y `blocked` a `todo`, conserva identidades, fechas límite y ciclos de notificación, y exige los dos estados canónicos en escrituras futuras.
+
+No publiques un Worker o cliente anterior al esquema de dos estados contra una base migrada con `0007_simplify_task_status.sql`, ya que las escrituras con estados retirados serán rechazadas por la base de datos. En el cliente, las copias locales sin conexión con estados anteriores se normalizan automáticamente a `todo` (**Pendiente**) al leerse. Comprueba el flujo completo conforme a [quickstart.md](specs/009-simplify-task-board/quickstart.md).
+
 ## Publicación en desarrollo
 
 `make deploy ENV=dev` compila en modo de producción y publica únicamente en el entorno `dev` de Wrangler. Antes de ejecutarlo, revisa el Worker, la carpeta de activos `dist`, la base D1 y el proyecto Firebase de `env.dev` en `wrangler.jsonc`; proporciona autorización de Cloudflare por los medios habituales de Wrangler. Configura `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN` y `VITE_USE_AUTH_EMULATOR=false` en el entorno o en `.env.dev`. El proyecto del cliente debe coincidir con `FIREBASE_PROJECT_ID` del Worker. Vite también carga `.env.local`; los valores de `.env.dev` tienen prioridad sobre `.env.local`; `.env.dev.local` y las variables del entorno tienen prioridad sobre `.env.dev`, así que comprueba que no queden valores del emulador en la configuración efectiva.

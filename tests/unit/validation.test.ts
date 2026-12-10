@@ -1,5 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { parseCreateTask, parseReplaceTask } from "../../src/shared/validation";
+import {
+  parseCompleteTask,
+  parseCreateTask,
+  parseReplaceTask,
+} from "../../src/shared/validation";
+
+it("accepts only the exact quick completion payload", () => {
+  expect(parseCompleteTask({ status: "completed" })).toEqual({
+    status: "completed",
+  });
+  expect(parseCompleteTask({ status: "todo" })).toEqual({ status: "todo" });
+  for (const input of [
+    {},
+    { status: "in_progress" },
+    { status: "blocked" },
+    { status: "completed", title: "stale" },
+    null,
+    [],
+  ]) {
+    expect(() => parseCompleteTask(input)).toThrow();
+  }
+});
 
 describe("task request validation", () => {
   it("trims titles and defaults an omitted deadline to null", () => {
@@ -22,19 +43,16 @@ describe("task request validation", () => {
   ])("rejects invalid create input %#", (input) => {
     expect(() => parseCreateTask(input)).toThrow();
   });
-  it.each(["todo", "in_progress", "blocked", "completed"])(
-    "accepts editable status %s",
-    (status) => {
-      expect(
-        parseReplaceTask({
-          title: "x",
-          assigneeUid: "a",
-          status,
-          deadline: null,
-        }).status,
-      ).toBe(status);
-    },
-  );
+  it.each(["todo", "completed"])("accepts editable status %s", (status) => {
+    expect(
+      parseReplaceTask({
+        title: "x",
+        assigneeUid: "a",
+        status,
+        deadline: null,
+      }).status,
+    ).toBe(status);
+  });
   it("requires all editable PUT fields and rejects extras", () => {
     expect(() =>
       parseReplaceTask({ title: "x", assigneeUid: "a", status: "todo" }),
@@ -132,4 +150,10 @@ it("rejects null visibility and immutable replacement fields", () => {
   expect(
     parseCreateTask({ title: "x", visibility: "private" }),
   ).not.toHaveProperty("assigneeUid");
+});
+
+it.each(["in_progress", "blocked"])("rejects retired status %s", (status) => {
+  expect(() =>
+    parseReplaceTask({ title: "x", assigneeUid: "a", status, deadline: null }),
+  ).toThrow();
 });

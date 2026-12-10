@@ -17,13 +17,18 @@ import { ApiFailure, errorResponse } from "./errors";
 import { authorizePartner, listPartners } from "./partners";
 import {
   createTask,
+  completeTask,
   deleteTask,
   readBoard,
   readRevision,
   replaceTask,
 } from "./tasks";
 import { validateEnvironment, type Env } from "./env";
-import { parseCreateTask, parseReplaceTask } from "../shared/validation";
+import {
+  parseCompleteTask,
+  parseCreateTask,
+  parseReplaceTask,
+} from "../shared/validation";
 
 const noStore = { "Cache-Control": "no-store" };
 async function jsonBody(request: Request, limit?: number): Promise<unknown> {
@@ -179,7 +184,7 @@ export function createWorker(
                   : path === "/api/tasks"
                     ? "GET, POST"
                     : taskMatch
-                      ? "PUT, DELETE"
+                      ? "PUT, PATCH, DELETE"
                       : null;
         if (!allow)
           throw new ApiFailure(
@@ -261,6 +266,17 @@ export function createWorker(
             await deleteTask(env.DB, uid, decodeURIComponent(taskMatch[1])),
             { headers: noStore },
           );
+        if (request.method === "PATCH") {
+          const { status } = parseCompleteTask(await jsonBody(request));
+          const saved = await completeTask(
+            env.DB,
+            uid,
+            decodeURIComponent(taskMatch[1]),
+            status,
+          );
+          dispatch();
+          return Response.json(saved, { headers: noStore });
+        }
         const saved = await replaceTask(
           env.DB,
           uid,

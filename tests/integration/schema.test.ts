@@ -21,4 +21,27 @@ describe("D1 schema", () => {
       ).run(),
     ).rejects.toThrow();
   });
+  it.each(["in_progress", "blocked"])(
+    "rejects retired status %s on insert and change",
+    async (status) => {
+      await env.DB.prepare(
+        "INSERT OR IGNORE INTO partners VALUES (1,'a','Ana',1)",
+      ).run();
+      const insert = env.DB.prepare(
+        "INSERT INTO tasks (id,title,assignee_uid,status,created_at,updated_at) VALUES (?,'Task','a',?,'created','updated')",
+      );
+      await expect(insert.bind(status, status).run()).rejects.toThrow(
+        "invalid task status",
+      );
+      await insert.bind(status, "todo").run();
+      await expect(
+        env.DB.prepare("UPDATE tasks SET status=? WHERE id=?")
+          .bind(status, status)
+          .run(),
+      ).rejects.toThrow("invalid task status");
+      await env.DB.prepare("UPDATE tasks SET status='completed' WHERE id=?")
+        .bind(status)
+        .run();
+    },
+  );
 });

@@ -93,3 +93,11 @@ export function parseReplaceTask(input: unknown): ReplaceTask {
     throw new ValidationError({ status: "Selecciona un estado válido." });
   return { ...parsed, status: data.status as TaskStatus };
 }
+export function parseCompleteTask(input: unknown): {
+  status: "todo" | "completed";
+} {
+  const data = objectInput(input, ["status"], ["status"]);
+  if (data.status !== "completed" && data.status !== "todo")
+    throw new ValidationError({ status: "Selecciona un estado válido." });
+  return { status: data.status };
+}

@@ -27,6 +27,60 @@ const req = (path: string, init: RequestInit = {}) => {
 };
 
 describe("API routes", () => {
+  it("validates and handles status-only PATCH on task items", async () => {
+    await env.DB.prepare(
+      "INSERT OR IGNORE INTO partners VALUES (1,'a','Ana',1),(2,'b','Bea',1)",
+    ).run();
+    const created = await worker.fetch(
+      req("/api/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: "Completar", assigneeUid: "b" }),
+      }),
+      local,
+    );
+    const body: { task: { id: string } } = await created.json();
+    const path = `/api/tasks/${body.task.id}`;
+    const patch = (data: unknown) =>
+      worker.fetch(
+        req(path, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        }),
+        local,
+      );
+    expect(
+      (await worker.fetch(req(path, { method: "GET" }), local)).headers.get(
+        "Allow",
+      ),
+    ).toBe("PUT, PATCH, DELETE");
+    for (const data of [
+      {},
+      { status: "in_progress" },
+      { status: "completed", title: "stale" },
+    ])
+      expect((await patch(data)).status).toBe(400);
+    const response = await patch({ status: "completed" });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      task: { id: body.task.id, status: "completed", title: "Completar" },
+    });
+    const reopened = await patch({ status: "todo" });
+    expect(reopened.status).toBe(200);
+    expect(await reopened.json()).toMatchObject({
+      task: { id: body.task.id, status: "todo" },
+    });
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM notification_deliveries"),
+      env.DB.prepare("DELETE FROM notification_events"),
+      env.DB.prepare("DELETE FROM tasks"),
+      env.DB.prepare("DELETE FROM partners"),
+      env.DB.prepare(
+        "UPDATE board_metadata SET revision=0,slot_1_revision=0,slot_2_revision=0 WHERE id=1",
+      ),
+    ]);
+  });
   it("authenticates, validates writes, saves and supports conditional snapshots", async () => {
     await env.DB.prepare(
       "INSERT INTO partners VALUES (1,'a','Ana',1),(2,'b','Bea',1)",

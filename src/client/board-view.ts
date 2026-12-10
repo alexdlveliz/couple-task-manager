@@ -1,47 +1,79 @@
 import { Temporal } from "@js-temporal/polyfill";
-import type { Task } from "../shared/contracts";
+import type { Task, TaskVisibility } from "../shared/contracts";
 
-const dateInZone = (instant: string, zone: string) =>
-  Temporal.Instant.from(instant).toZonedDateTimeISO(zone).toPlainDate();
+export type BoardFilter = "all" | TaskVisibility;
 
-export function groupTasks(tasks: Task[], now: string, zone: string) {
-  const today = dateInZone(now, zone);
-  const groups = [
-    { key: "overdue", label: "Vencidas", tasks: [] as Task[] },
-    { key: "today", label: "Hoy", tasks: [] as Task[] },
-    { key: "upcoming", label: "Próximas", tasks: [] as Task[] },
-    { key: "undated", label: "Sin fecha", tasks: [] as Task[] },
-    { key: "completed", label: "Completadas", tasks: [] as Task[] },
-  ];
-  for (const task of tasks) {
-    const comparison = task.deadline
-      ? Temporal.PlainDate.compare(dateInZone(task.deadline, zone), today)
-      : 0;
-    const index =
-      task.status === "completed"
-        ? 4
-        : !task.deadline
-          ? 3
-          : comparison < 0
-            ? 0
-            : comparison === 0
-              ? 1
-              : 2;
-    groups[index].tasks.push(task);
-  }
-  return groups.filter((group) => group.tasks.length > 0);
+interface BoardRow {
+  task: Task;
+  overdue: boolean;
 }
 
-export function summarizeTasks(tasks: Task[], now: string, zone: string) {
-  const today = dateInZone(now, zone);
-  return {
-    today: tasks.filter(
-      (task) =>
-        task.status !== "completed" &&
-        task.deadline &&
-        Temporal.PlainDate.compare(dateInZone(task.deadline, zone), today) ===
-          0,
-    ).length,
-    inProgress: tasks.filter((task) => task.status === "in_progress").length,
+export function projectBoard(
+  tasks: Task[],
+  filter: BoardFilter,
+  now: string,
+  zone: string,
+) {
+  const instant = Temporal.Instant.from(now);
+  const today = instant.toZonedDateTimeISO(zone).toPlainDate();
+  const monday = today.subtract({ days: today.dayOfWeek - 1 });
+  const nextMonday = monday.add({ weeks: 1 });
+  const overdue = {
+    key: "overdue",
+    label: "Vencidas",
+    empty: "No hay tareas de semanas anteriores.",
+    rows: [] as BoardRow[],
   };
+  const week = {
+    key: "week",
+    label: "Esta semana",
+    empty: "No hay tareas para esta semana.",
+    rows: [] as BoardRow[],
+  };
+  const future = {
+    key: "future",
+    label: "Más adelante",
+    empty: "No hay tareas futuras ni sin fecha.",
+    rows: [] as BoardRow[],
+  };
+  const done = {
+    key: "done",
+    label: "Hechas",
+    empty: "Todavía no hay tareas hechas.",
+    rows: [] as BoardRow[],
+  };
+  const summary = { active: 0, today: 0, week: 0, future: 0, overdue: 0 };
+
+  for (const task of tasks) {
+    if (filter !== "all" && task.visibility !== filter) continue;
+    if (task.status === "completed") {
+      done.rows.push({ task, overdue: false });
+      continue;
+    }
+
+    summary.active++;
+    if (!task.deadline) {
+      future.rows.push({ task, overdue: false });
+      continue;
+    }
+
+    const deadline = Temporal.Instant.from(task.deadline);
+    const date = deadline.toZonedDateTimeISO(zone).toPlainDate();
+    const missed = Temporal.Instant.compare(deadline, instant) <= 0;
+    const row = { task, overdue: missed };
+    if (missed) summary.overdue++;
+    if (date.equals(today)) summary.today++;
+
+    if (Temporal.PlainDate.compare(date, monday) < 0) {
+      overdue.rows.push(row);
+    } else if (Temporal.PlainDate.compare(date, nextMonday) < 0) {
+      summary.week++;
+      week.rows.push(row);
+    } else {
+      summary.future++;
+      future.rows.push(row);
+    }
+  }
+
+  return { summary, groups: [overdue, week, future, done] };
 }

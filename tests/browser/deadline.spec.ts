@@ -20,7 +20,6 @@ test("shows one saved instant in Guatemala and Madrid and permits removal", asyn
       ).toBeVisible();
     }
     await signIn(a, "partner-a@example.test", "local-demo-password-a");
-    await signIn(b, "partner-b@example.test", "local-demo-password-b");
     const title = `Fecha ${String(Date.now())} ${Math.random().toString(36).slice(2)}`;
     await a.getByRole("button", { name: "Nueva tarea" }).click();
     await a.getByLabel("Título").fill(title);
@@ -33,17 +32,28 @@ test("shows one saved instant in Guatemala and Madrid and permits removal", asyn
       "America/Guatemala (UTC−06:00)",
     );
     await a.getByRole("button", { name: "Guardar", exact: true }).click();
-    await a.getByRole("button", { name: /^Pendientes/ }).click();
+
     await expect(a.getByText(title)).toBeVisible();
-    await b.getByRole("button", { name: "Actualizar" }).click();
-    await b.getByRole("button", { name: /^Pendientes/ }).click();
+    await signIn(b, "partner-b@example.test", "local-demo-password-b");
+
     const card = b.getByRole("article").filter({ hasText: title });
+    await expect(
+      b
+        .getByRole("region", { name: /^Vencidas/ })
+        .getByRole("article")
+        .filter({ hasText: title }),
+    ).toBeVisible();
     await expect(card).toContainText("16:00");
     await expect(card).toContainText("Europe/Madrid (UTC+01:00)");
     await card.getByRole("button", { name: `Editar tarea: ${title}` }).click();
     await b.getByRole("button", { name: "Quitar fecha límite" }).click();
     await b.getByRole("button", { name: "Guardar", exact: true }).click();
-    await expect(card).toContainText("Sin fecha límite");
+    await expect(
+      b
+        .getByRole("region", { name: /^Más adelante/ })
+        .getByRole("article")
+        .filter({ hasText: title }),
+    ).toContainText("Sin fecha límite");
   } finally {
     await guatemala.close();
     await madrid.close();
@@ -160,7 +170,7 @@ test("editing an unrelated field preserves the exact original deadline instant",
       .getByLabel("Responsable", { exact: true })
       .selectOption({ label: "Persona A" });
     await page.getByRole("button", { name: "Guardar", exact: true }).click();
-    await page.getByRole("button", { name: /^Pendientes/ }).click();
+
     await expect(page.getByText(title)).toBeVisible();
     await page.getByRole("button", { name: `Editar tarea: ${title}` }).click();
     await page.getByLabel("Título").fill(`${title} editada`);

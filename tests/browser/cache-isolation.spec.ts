@@ -121,7 +121,9 @@ for (const status of [401, 403])
           }),
         }),
       );
-      await first.getByRole("button", { name: "Actualizar" }).click();
+      // A background refresh can sign out before the refresh button is clickable.
+      await first.bringToFront();
+      await first.evaluate(() => window.dispatchEvent(new Event("focus")));
       await expect(
         first.getByRole("heading", { name: "Iniciar sesión" }),
       ).toBeVisible();

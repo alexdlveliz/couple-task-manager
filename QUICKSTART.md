@@ -8,7 +8,6 @@ The current local configuration is ready for Android over USB. It is not ready f
 
 - Node.js 22.12 or later in a supported release line
 - pnpm 12.16.1
-- Java supported by the installed Firebase Emulator version
 - Android SDK Platform Tools (`adb`) and a data-capable USB cable
 - One or more Android phones with USB debugging enabled
 
@@ -17,7 +16,6 @@ From the repository root, confirm the tools are available:
 ```sh
 node --version
 pnpm --version
-java -version
 adb version
 ```
 

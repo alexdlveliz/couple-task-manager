@@ -120,8 +120,27 @@ test("both partners can create, reassign and complete the same task", async ({
     .getByLabel("Responsable", { exact: true })
     .selectOption({ label: "Persona A" });
   await b.getByRole("button", { name: "Guardar", exact: true }).click();
+  await a.bringToFront();
   await a.getByRole("button", { name: "Actualizar" }).click();
-  await a.getByRole("button", { name: `Completar tarea: ${title}` }).click();
+  const completeTask = a.getByRole("button", {
+    name: `Completar tarea: ${title}`,
+  });
+  await expect(completeTask).toBeEnabled();
+  await completeTask.focus();
+  await expect(completeTask).toBeFocused();
+  await completeTask.evaluate((button) => {
+    document.addEventListener(
+      "click",
+      () => {
+        // Model the browser reporting focus on the initiating control again.
+        queueMicrotask(() =>
+          button.dispatchEvent(new FocusEvent("focusin", { bubbles: true })),
+        );
+      },
+      { once: true },
+    );
+  });
+  await a.keyboard.press("Enter");
   await expect(
     a
       .getByRole("article")

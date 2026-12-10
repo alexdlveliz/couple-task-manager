@@ -2,7 +2,7 @@
 
 ## Local prerequisites
 
-Follow the [README](../../README.md) and [fixture account guide](../../scripts/README.md). Install the repository-supported Node.js version and pnpm 12.16.1, Java, OpenSSL and Playwright browsers. Prepare the example environment files and use the `demo-shared-task-board` Firebase emulator and local D1.
+Follow the [README](../../README.md) and [fixture account guide](../../scripts/README.md). Install the repository-supported Node.js version and pnpm 12.16.1, OpenSSL and Playwright browsers. Prepare the example environment files and use the `demo-shared-task-board` Firebase emulator and local D1.
 
 ```sh
 pnpm install --frozen-lockfile

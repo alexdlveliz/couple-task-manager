@@ -4,7 +4,7 @@ Aplicación privada en español para dos personas. Utiliza React, Cloudflare Wor
 
 ## Desarrollo local
 
-Requisitos: make, `ps`, Node.js 22.12 o superior compatible con las dependencias fijadas, pnpm 12.16.1, Java para el emulador de Firebase, OpenSSL en el PATH y las dependencias de Playwright. Las pruebas generan certificados temporales; no se almacenan claves privadas en el repositorio. Todo el siguiente flujo usa el proyecto de demostración `demo-shared-task-board` y D1 local:
+Requisitos: make, `ps`, Node.js 22.12 o superior compatible con las dependencias fijadas, pnpm 12.16.1, OpenSSL en el PATH y las dependencias de Playwright. Las pruebas generan certificados temporales; no se almacenan claves privadas en el repositorio. Todo el siguiente flujo usa el proyecto de demostración `demo-shared-task-board` y D1 local:
 
 ```sh
 pnpm install --frozen-lockfile

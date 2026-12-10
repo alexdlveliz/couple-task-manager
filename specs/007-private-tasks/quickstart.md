@@ -2,7 +2,7 @@
 
 ## Local setup
 
-Follow the [README](../../README.md) and [local fixture guide](../../scripts/README.md). Use Node.js 22.12+, pnpm 12.16.1, Java, OpenSSL, Playwright browsers, and the Firebase demo project. Use only local D1 and demo identities.
+Follow the [README](../../README.md) and [local fixture guide](../../scripts/README.md). Use Node.js 22.12+, pnpm 12.16.1, OpenSSL, Playwright browsers, and the Firebase demo project. Use only local D1 and demo identities.
 
 ```sh
 pnpm install --frozen-lockfile

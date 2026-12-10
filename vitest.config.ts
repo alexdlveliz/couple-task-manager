@@ -7,14 +7,29 @@ const signingFixture = createEphemeralCertificate();
 process.env.TEST_SIGNING_PRIVATE_KEY = signingFixture.privateKey;
 process.env.TEST_SIGNING_CERTIFICATE = signingFixture.certificate;
 
+// Both workflow tests bind the same demo service ports.
+const portBindingTests = [
+  "tests/unit/make-serve.test.ts",
+  "tests/unit/make-test.test.ts",
+];
+
 export default defineConfig({
   test: {
     projects: [
       {
         test: {
           name: "unit",
-          fileParallelism: false,
           include: ["tests/unit/**/*.test.ts"],
+          exclude: portBindingTests,
+          maxWorkers: 4,
+          environment: "node",
+        },
+      },
+      {
+        test: {
+          name: "unit-workflows",
+          include: portBindingTests,
+          fileParallelism: false,
           environment: "node",
         },
       },

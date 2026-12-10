@@ -1,10 +1,11 @@
+import { browserTestURL } from "./environment";
 import { test, expect } from "./fixtures";
 
 test("reopens a previously verified complete board offline and refreshes after reconnect", async ({
   partnerA,
 }) => {
   let page = await partnerA.newPage();
-  await page.goto("http://127.0.0.1:8787");
+  await page.goto(browserTestURL);
   await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
   await page.getByLabel("Contraseña").fill("local-demo-password-a");
   await page.getByRole("button", { name: "Entrar" }).click();
@@ -58,7 +59,7 @@ test("reopens a previously verified complete board offline and refreshes after r
   await partnerA.setOffline(true);
   await page.close();
   page = await partnerA.newPage();
-  await page.goto("http://127.0.0.1:8787");
+  await page.goto(browserTestURL);
 
   await expect(page.getByText(title)).toBeVisible({ timeout: 20_000 });
   await expect(
@@ -86,7 +87,7 @@ test("offline snapshot includes completed tasks and reconnect fetches the other 
   const a = await partnerA.newPage();
   const b = await partnerB.newPage();
   async function login(page: typeof a, email: string, password: string) {
-    await page.goto("http://127.0.0.1:8787");
+    await page.goto(browserTestURL);
     await page.getByLabel("Correo electrónico").fill(email);
     await page.getByLabel("Contraseña").fill(password);
     await page.getByRole("button", { name: "Entrar" }).click();
@@ -202,7 +203,7 @@ test("a signed-in session with no saved snapshot explains first offline use", as
     };
   });
   const page = await partnerA.newPage();
-  await page.goto("http://127.0.0.1:8787");
+  await page.goto(browserTestURL);
   await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
   await page.getByLabel("Contraseña").fill("local-demo-password-a");
   await page.getByRole("button", { name: "Entrar" }).click();
@@ -227,7 +228,7 @@ test("storage eviction shows a clear no-snapshot message when reopened offline",
   partnerA,
 }) => {
   const page = await partnerA.newPage();
-  await page.goto("http://127.0.0.1:8787");
+  await page.goto(browserTestURL);
   await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
   await page.getByLabel("Contraseña").fill("local-demo-password-a");
   await page.getByRole("button", { name: "Entrar" }).click();

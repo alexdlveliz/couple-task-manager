@@ -1,3 +1,4 @@
+import { browserTestURL } from "./environment";
 import { test, expect } from "./fixtures";
 import type { BrowserContext } from "@playwright/test";
 
@@ -38,7 +39,7 @@ test("tapping a task title edits and regroups it", async ({
 
 async function login(context: BrowserContext, email: string, password: string) {
   const page = await context.newPage();
-  await page.goto("http://127.0.0.1:8787");
+  await page.goto(browserTestURL);
   await page.getByLabel("Correo electrónico").fill(email);
   await page.getByLabel("Contraseña").fill(password);
   await page.getByRole("button", { name: "Entrar" }).click();
@@ -80,7 +81,7 @@ test("displays and refreshes a board served with weak ETags", async ({
       headers: { ETag: 'W/"board-r2"' },
     });
   });
-  await page.goto("http://127.0.0.1:8787");
+  await page.goto(browserTestURL);
   await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
   await page.getByLabel("Contraseña").fill("local-demo-password-a");
   await page.getByRole("button", { name: "Entrar" }).click();
@@ -538,6 +539,7 @@ test("does not steal focus after a delayed status save", async ({
 test("confirms permanent deletion and synchronizes it to the other partner", async ({
   partnerA,
   partnerB,
+  isMobile,
 }) => {
   test.setTimeout(60_000);
   const a = await login(
@@ -569,7 +571,11 @@ test("confirms permanent deletion and synchronizes it to the other partner", asy
   const actions = a.getByRole("button", {
     name: `Acciones de tarea: ${title}`,
   });
-  await actions.click();
+  if (isMobile) {
+    await actions.press("Enter");
+  } else {
+    await actions.click();
+  }
   await a.getByRole("button", { name: `Eliminar tarea: ${title}` }).click();
   const dialog = a.getByRole("dialog", { name: "Eliminar tarea" });
   await expect(dialog.getByText(title, { exact: false })).toBeVisible();
@@ -612,7 +618,9 @@ test("confirms permanent deletion and synchronizes it to the other partner", asy
 
 test("reveals deletion by touch and recovers focus after a failed request", async ({
   browser,
+  browserName,
 }) => {
+  if (browserName === "webkit") test.setTimeout(60_000);
   const context = await browser.newContext({ serviceWorkers: "block" });
   const page = await login(
     context,

@@ -21,7 +21,11 @@ if (import.meta.env.VITE_USE_AUTH_EMULATOR === "true") {
     throw new Error("Emulator mode is forbidden in production builds");
   if (projectId !== "demo-shared-task-board")
     throw new Error("Emulator mode requires the demo project");
-  connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+  const host =
+    import.meta.env.VITE_FIREBASE_AUTH_EMULATOR_HOST || "127.0.0.1:9099";
+  if (!/^127\.0\.0\.1:[1-9][0-9]{0,4}$/.test(host))
+    throw new Error("Emulator mode requires a loopback host");
+  connectAuthEmulator(auth, `http://${host}`, { disableWarnings: true });
 }
 export const authReady = setPersistence(auth, browserLocalPersistence);
 let generation = 0;

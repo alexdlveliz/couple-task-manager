@@ -1,3 +1,4 @@
+import { browserAuthURL, browserTestURL } from "./environment";
 import { test, expect } from "./fixtures";
 
 test("private snapshots stay isolated when switching partners on one device", async ({
@@ -5,23 +6,23 @@ test("private snapshots stay isolated when switching partners on one device", as
   browserName,
 }) => {
   if (browserName === "firefox") {
-    await partnerA.addInitScript(() => {
+    await partnerA.addInitScript((authURL) => {
       const fetchOnline = globalThis.fetch.bind(globalThis);
       globalThis.fetch = async (input, init) => {
         const url = input instanceof Request ? input.url : String(input);
         // Firefox can leave the emulator lookup pending instead of reporting
         // an offline network error to Firebase during auth restoration.
-        if (!navigator.onLine && url.startsWith("http://127.0.0.1:9099/")) {
+        if (!navigator.onLine && url.startsWith(`${authURL}/`)) {
           throw new TypeError("Network is offline");
         }
         return fetchOnline(input, init);
       };
-    });
+    }, browserAuthURL);
   }
   const page = await partnerA.newPage();
   const titleA = `Privada A ${String(Date.now())}`;
   const titleB = `Privada B ${String(Date.now())}`;
-  await page.goto("http://127.0.0.1:8787");
+  await page.goto(browserTestURL);
   async function login(email: string, password: string) {
     await page.getByLabel("Correo electrónico").fill(email);
     await page.getByLabel("Contraseña").fill(password);

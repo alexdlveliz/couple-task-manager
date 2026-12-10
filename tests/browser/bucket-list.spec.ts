@@ -1,168 +1,175 @@
 import { test, expect } from "./fixtures";
 
-test("partners edit, complete, reopen and delete ideas", async ({
-  partnerA,
-  partnerB,
-}) => {
-  const a = await partnerA.newPage();
-  const b = await partnerB.newPage();
-  for (const [page, partner] of [
-    [a, "a"],
-    [b, "b"],
-  ] as const) {
+test.describe("controlled bucket-list responses", () => {
+  test.use({ serviceWorkers: "block" });
+
+  test("partners edit, complete, reopen and delete ideas", async ({
+    partnerA,
+    partnerB,
+  }) => {
+    const a = await partnerA.newPage();
+    const b = await partnerB.newPage();
+    for (const [page, partner] of [
+      [a, "a"],
+      [b, "b"],
+    ] as const) {
+      await page.goto("http://127.0.0.1:8787");
+      await page
+        .getByLabel("Correo electrónico")
+        .fill(`partner-${partner}@example.test`);
+      await page
+        .getByLabel("Contraseña")
+        .fill(`local-demo-password-${partner}`);
+      await page.getByRole("button", { name: "Entrar" }).click();
+      await page.getByRole("button", { name: "Lista de deseos" }).click();
+    }
+    const title = `Plan ${crypto.randomUUID()}`;
+    await a.getByRole("button", { name: "+ Nueva idea" }).click();
+    await a.getByLabel("Título").fill(title);
+    await a.getByLabel("Categoría", { exact: true }).selectOption("planes");
+    await a.getByRole("button", { name: "Guardar", exact: true }).click();
+    await expect(
+      a.getByRole("button", { name: new RegExp(title) }),
+    ).toBeVisible();
+    await b.getByRole("button", { name: "Tablero", exact: true }).click();
+    await b.getByRole("button", { name: "Lista de deseos" }).click();
+    await b.getByRole("button", { name: new RegExp(title) }).click();
+    await b.getByRole("button", { name: "Editar", exact: true }).click();
+    await b.getByLabel("Descripción (opcional)").fill("Un plan compartido");
+    await b.getByRole("button", { name: "Añadir enlace" }).click();
+    await b.getByLabel("Dirección").fill("https://example.org/plan");
+    await b.getByLabel("Etiqueta (opcional)").fill("Detalles");
+    await b.route(
+      "**/api/bucket-list/*",
+      async (route) => {
+        if (route.request().method() === "PUT") {
+          await route.fulfill({
+            status: 500,
+            json: { error: { message: "Inténtalo de nuevo." } },
+          });
+        } else await route.continue();
+      },
+      { times: 1 },
+    );
+    await b.getByRole("button", { name: "Guardar", exact: true }).click();
+    await expect(b.getByRole("alert")).toContainText("Inténtalo de nuevo.");
+    await expect(b.getByLabel("Descripción (opcional)")).toHaveValue(
+      "Un plan compartido",
+    );
+    await expect(b.getByLabel("Dirección")).toHaveValue(
+      "https://example.org/plan",
+    );
+    await b.getByRole("button", { name: "Guardar", exact: true }).click();
+    await expect(b.getByText("Cambios guardados.")).toBeVisible();
+    await b.getByRole("button", { name: "Planes", exact: true }).click();
+    await b.getByRole("button", { name: new RegExp(title) }).click();
+    await expect(b.getByRole("link", { name: "Detalles" })).toHaveAttribute(
+      "href",
+      "https://example.org/plan",
+    );
+    await b.getByRole("button", { name: "Marcar como completada" }).click();
+    const second = `Otra idea ${crypto.randomUUID()}`;
+    await b.getByRole("button", { name: "+ Nueva idea" }).click();
+    await b.getByLabel("Título").fill(second);
+    await b.getByLabel("Categoría", { exact: true }).selectOption("comida");
+    await b.getByRole("button", { name: "Guardar", exact: true }).click();
+    await b.getByRole("button", { name: new RegExp(second) }).click();
+    await b.getByRole("button", { name: "Marcar como completada" }).click();
+    await b.getByRole("button", { name: "Planes", exact: true }).click();
+    await b.getByRole("button", { name: "Completado", exact: true }).click();
+    const rows = b.locator(".bucket-row");
+    await expect(
+      b.getByRole("button", { name: new RegExp(title) }),
+    ).toBeVisible();
+    await expect(
+      b.getByRole("button", { name: new RegExp(second) }),
+    ).toBeVisible();
+    const completedTitles = await rows.allTextContents();
+    expect(
+      completedTitles.findIndex((row) => row.includes(second)),
+    ).toBeLessThan(completedTitles.findIndex((row) => row.includes(title)));
+    await b.getByRole("button", { name: new RegExp(second) }).click();
+    await b.getByRole("button", { name: "Eliminar", exact: true }).click();
+    await b.getByRole("button", { name: "Cancelar" }).click();
+    await b.getByRole("button", { name: "Eliminar", exact: true }).click();
+    await b.getByRole("button", { name: "Eliminar permanentemente" }).click();
+    await expect(
+      b.getByRole("button", { name: new RegExp(second) }),
+    ).toHaveCount(0);
+    await b.getByRole("button", { name: new RegExp(title) }).click();
+    await b.getByRole("button", { name: "Eliminar", exact: true }).click();
+    await expect(b.getByRole("dialog")).toContainText(title);
+    await b.getByRole("button", { name: "Cancelar" }).click();
+    await b.getByRole("button", { name: "Reabrir" }).click();
+    await b.getByRole("button", { name: "Pendientes", exact: true }).click();
+    await expect(
+      b.getByRole("button", { name: "Planes", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await b.getByRole("button", { name: new RegExp(title) }).click();
+    await b.getByRole("button", { name: "Eliminar", exact: true }).click();
+    await b.getByRole("button", { name: "Eliminar permanentemente" }).click();
+    await expect(b.getByText("Idea eliminada.")).toBeVisible();
+  });
+
+  test("shows Spanish empty and validation states", async ({ partnerA }) => {
+    const page = await partnerA.newPage();
+    await page.route("**/api/bucket-list", async (route) => {
+      await route.fulfill({
+        json: { revision: 0, entries: [] },
+        headers: { ETag: '"bucket-r0"' },
+      });
+    });
     await page.goto("http://127.0.0.1:8787");
-    await page
-      .getByLabel("Correo electrónico")
-      .fill(`partner-${partner}@example.test`);
-    await page.getByLabel("Contraseña").fill(`local-demo-password-${partner}`);
+    await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
+    await page.getByLabel("Contraseña").fill("local-demo-password-a");
     await page.getByRole("button", { name: "Entrar" }).click();
     await page.getByRole("button", { name: "Lista de deseos" }).click();
-  }
-  const title = `Plan ${crypto.randomUUID()}`;
-  await a.getByRole("button", { name: "+ Nueva idea" }).click();
-  await a.getByLabel("Título").fill(title);
-  await a.getByLabel("Categoría", { exact: true }).selectOption("planes");
-  await a.getByRole("button", { name: "Guardar", exact: true }).click();
-  await expect(
-    a.getByRole("button", { name: new RegExp(title) }),
-  ).toBeVisible();
-  await b.getByRole("button", { name: "Tablero", exact: true }).click();
-  await b.getByRole("button", { name: "Lista de deseos" }).click();
-  await b.getByRole("button", { name: new RegExp(title) }).click();
-  await b.getByRole("button", { name: "Editar", exact: true }).click();
-  await b.getByLabel("Descripción (opcional)").fill("Un plan compartido");
-  await b.getByRole("button", { name: "Añadir enlace" }).click();
-  await b.getByLabel("Dirección").fill("https://example.org/plan");
-  await b.getByLabel("Etiqueta (opcional)").fill("Detalles");
-  await b.route(
-    "**/api/bucket-list/*",
-    async (route) => {
-      if (route.request().method() === "PUT") {
-        await route.fulfill({
-          status: 500,
-          json: { error: { message: "Inténtalo de nuevo." } },
+    await expect(
+      page.getByText("Todavía no hay ideas pendientes."),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Compras", exact: true }).click();
+    await expect(
+      page.getByText("No hay ideas pendientes en esta categoría."),
+    ).toBeVisible();
+    const newIdea = page.getByRole("button", { name: "+ Nueva idea" });
+    await newIdea.press("Enter");
+    await page.getByRole("button", { name: "Guardar", exact: true }).click();
+    await expect(page.getByRole("alert")).toHaveText("Escribe un título.");
+    await page.getByLabel("Título").fill("Idea");
+    await page.getByRole("button", { name: "Guardar", exact: true }).click();
+    await expect(page.getByRole("alert")).toHaveText(
+      "Selecciona una categoría.",
+    );
+    await page.getByRole("button", { name: "Cancelar" }).click();
+    await expect(newIdea).toBeFocused();
+  });
+
+  test("refreshes again when focus returns during an in-flight read", async ({
+    partnerA,
+  }) => {
+    const page = await partnerA.newPage();
+    let release: (() => void) | undefined;
+    let reads = 0;
+    await page.route("**/api/bucket-list", async (route) => {
+      if (route.request().method() !== "GET") return route.continue();
+      reads += 1;
+      if (reads === 1)
+        await new Promise<void>((resolve) => {
+          release = resolve;
         });
-      } else await route.continue();
-    },
-    { times: 1 },
-  );
-  await b.getByRole("button", { name: "Guardar", exact: true }).click();
-  await expect(b.getByRole("alert")).toContainText("Inténtalo de nuevo.");
-  await expect(b.getByLabel("Descripción (opcional)")).toHaveValue(
-    "Un plan compartido",
-  );
-  await expect(b.getByLabel("Dirección")).toHaveValue(
-    "https://example.org/plan",
-  );
-  await b.getByRole("button", { name: "Guardar", exact: true }).click();
-  await expect(b.getByText("Cambios guardados.")).toBeVisible();
-  await b.getByRole("button", { name: "Planes", exact: true }).click();
-  await b.getByRole("button", { name: new RegExp(title) }).click();
-  await expect(b.getByRole("link", { name: "Detalles" })).toHaveAttribute(
-    "href",
-    "https://example.org/plan",
-  );
-  await b.getByRole("button", { name: "Marcar como completada" }).click();
-  const second = `Otra idea ${crypto.randomUUID()}`;
-  await b.getByRole("button", { name: "+ Nueva idea" }).click();
-  await b.getByLabel("Título").fill(second);
-  await b.getByLabel("Categoría", { exact: true }).selectOption("comida");
-  await b.getByRole("button", { name: "Guardar", exact: true }).click();
-  await b.getByRole("button", { name: new RegExp(second) }).click();
-  await b.getByRole("button", { name: "Marcar como completada" }).click();
-  await b.getByRole("button", { name: "Planes", exact: true }).click();
-  await b.getByRole("button", { name: "Completado", exact: true }).click();
-  const rows = b.locator(".bucket-row");
-  await expect(
-    b.getByRole("button", { name: new RegExp(title) }),
-  ).toBeVisible();
-  await expect(
-    b.getByRole("button", { name: new RegExp(second) }),
-  ).toBeVisible();
-  const completedTitles = await rows.allTextContents();
-  expect(completedTitles.findIndex((row) => row.includes(second))).toBeLessThan(
-    completedTitles.findIndex((row) => row.includes(title)),
-  );
-  await b.getByRole("button", { name: new RegExp(second) }).click();
-  await b.getByRole("button", { name: "Eliminar", exact: true }).click();
-  await b.getByRole("button", { name: "Cancelar" }).click();
-  await b.getByRole("button", { name: "Eliminar", exact: true }).click();
-  await b.getByRole("button", { name: "Eliminar permanentemente" }).click();
-  await expect(b.getByRole("button", { name: new RegExp(second) })).toHaveCount(
-    0,
-  );
-  await b.getByRole("button", { name: new RegExp(title) }).click();
-  await b.getByRole("button", { name: "Eliminar", exact: true }).click();
-  await expect(b.getByRole("dialog")).toContainText(title);
-  await b.getByRole("button", { name: "Cancelar" }).click();
-  await b.getByRole("button", { name: "Reabrir" }).click();
-  await b.getByRole("button", { name: "Pendientes", exact: true }).click();
-  await expect(
-    b.getByRole("button", { name: "Planes", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await b.getByRole("button", { name: new RegExp(title) }).click();
-  await b.getByRole("button", { name: "Eliminar", exact: true }).click();
-  await b.getByRole("button", { name: "Eliminar permanentemente" }).click();
-  await expect(b.getByText("Idea eliminada.")).toBeVisible();
-});
-
-test("shows Spanish empty and validation states", async ({ partnerA }) => {
-  const page = await partnerA.newPage();
-  await page.route("**/api/bucket-list", async (route) => {
-    await route.fulfill({
-      json: { revision: 0, entries: [] },
-      headers: { ETag: '"bucket-r0"' },
+      await route.continue();
     });
+    await page.goto("http://127.0.0.1:8787");
+    await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
+    await page.getByLabel("Contraseña").fill("local-demo-password-a");
+    await page.getByRole("button", { name: "Entrar" }).click();
+    await page.getByRole("button", { name: "Lista de deseos" }).click();
+    await expect.poll(() => reads).toBe(1);
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    if (!release) throw new Error("Expected a pending read");
+    release();
+    await expect.poll(() => reads).toBeGreaterThan(1);
   });
-  await page.goto("http://127.0.0.1:8787");
-  await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
-  await page.getByLabel("Contraseña").fill("local-demo-password-a");
-  await page.getByRole("button", { name: "Entrar" }).click();
-  await page.getByRole("button", { name: "Lista de deseos" }).click();
-  await expect(
-    page.getByText("Todavía no hay ideas pendientes."),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Compras", exact: true }).click();
-  await expect(
-    page.getByText("No hay ideas pendientes en esta categoría."),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "+ Nueva idea" }).click();
-  await page.getByRole("button", { name: "Guardar", exact: true }).click();
-  await expect(page.getByRole("alert")).toHaveText("Escribe un título.");
-  await page.getByLabel("Título").fill("Idea");
-  await page.getByRole("button", { name: "Guardar", exact: true }).click();
-  await expect(page.getByRole("alert")).toHaveText("Selecciona una categoría.");
-  await page.getByRole("button", { name: "Cancelar" }).click();
-  await expect(
-    page.getByRole("button", { name: "+ Nueva idea" }),
-  ).toBeFocused();
-});
-
-test("refreshes again when focus returns during an in-flight read", async ({
-  partnerA,
-}) => {
-  const page = await partnerA.newPage();
-  let release: (() => void) | undefined;
-  let reads = 0;
-  await page.route("**/api/bucket-list", async (route) => {
-    if (route.request().method() !== "GET") return route.continue();
-    reads += 1;
-    if (reads === 1)
-      await new Promise<void>((resolve) => {
-        release = resolve;
-      });
-    await route.continue();
-  });
-  await page.goto("http://127.0.0.1:8787");
-  await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
-  await page.getByLabel("Contraseña").fill("local-demo-password-a");
-  await page.getByRole("button", { name: "Entrar" }).click();
-  await page.getByRole("button", { name: "Lista de deseos" }).click();
-  await expect.poll(() => reads).toBe(1);
-  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  if (!release) throw new Error("Expected a pending read");
-  release();
-  await expect.poll(() => reads).toBeGreaterThan(1);
 });
 
 test("both partners create and browse ideas online", async ({

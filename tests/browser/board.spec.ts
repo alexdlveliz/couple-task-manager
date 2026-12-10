@@ -538,6 +538,7 @@ test("does not steal focus after a delayed status save", async ({
 test("confirms permanent deletion and synchronizes it to the other partner", async ({
   partnerA,
   partnerB,
+  isMobile,
 }) => {
   test.setTimeout(60_000);
   const a = await login(
@@ -569,7 +570,11 @@ test("confirms permanent deletion and synchronizes it to the other partner", asy
   const actions = a.getByRole("button", {
     name: `Acciones de tarea: ${title}`,
   });
-  await actions.click();
+  if (isMobile) {
+    await actions.press("Enter");
+  } else {
+    await actions.click();
+  }
   await a.getByRole("button", { name: `Eliminar tarea: ${title}` }).click();
   const dialog = a.getByRole("dialog", { name: "Eliminar tarea" });
   await expect(dialog.getByText(title, { exact: false })).toBeVisible();

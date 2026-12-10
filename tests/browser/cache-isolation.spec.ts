@@ -152,7 +152,7 @@ test("failed private-cache cleanup blocks offline restoration until cleanup succ
       return original.call(this, storeNames, mode, options);
     };
   });
-  let page = await partnerA.newPage();
+  const page = await partnerA.newPage();
   await page.goto("http://127.0.0.1:8787");
   async function signIn() {
     await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
@@ -236,8 +236,7 @@ test("failed private-cache cleanup blocks offline restoration until cleanup succ
   await page.evaluate(() => {
     localStorage.removeItem("test-fail-cleanup");
   });
-  page = await partnerA.newPage();
-  await page.goto("http://127.0.0.1:8787");
+  await page.reload({ waitUntil: "commit", timeout: 10_000 });
   await expect(page.getByText("Actualizado", { exact: true })).toBeVisible();
   await expect
     .poll(() =>

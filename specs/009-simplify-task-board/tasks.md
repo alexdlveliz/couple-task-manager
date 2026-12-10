@@ -59,9 +59,9 @@ description: "Implementation tasks for the simplified task board"
 
 ## Phase 7 — Polish and cross-cutting validation
 
-- [ ] T020 [P] Review active guidance in `README.md` and `specs/009-simplify-task-board/quickstart.md` for the final board controls, status terms and coordinated rollout. Preserve historical feature requirements as records of their original scope.
-- [ ] T021 After all story checkpoints, run `make test` and the two-account, migration, offline and manual assistive-technology scenarios in `specs/009-simplify-task-board/quickstart.md`. Inspect the rendered first viewport on mobile and desktop, including long titles, the narrow metric grid, and spacing above fixed controls. Record commands, observed results, and any gaps in `specs/009-simplify-task-board/quickstart.md` after T020.
-- [ ] T022 After T021, review the final diffs against `specs/009-simplify-task-board/spec.md`, `specs/009-simplify-task-board/ui-brief.md` and `.specify/memory/constitution.md`. Check the task changes against FR-001–FR-012 and SC-001–SC-005. Keep commits, pushes and PR creation subject to `AGENTS.md`.
+- [X] T020 [P] Review active guidance in `README.md` and `specs/009-simplify-task-board/quickstart.md` for the final board controls, status terms and coordinated rollout. Preserve historical feature requirements as records of their original scope.
+- [X] T021 After all story checkpoints, run `make test` and the two-account, migration, offline and manual assistive-technology scenarios in `specs/009-simplify-task-board/quickstart.md`. Inspect the rendered first viewport on mobile and desktop, including long titles, the narrow metric grid, and spacing above fixed controls. Record commands, observed results, and any gaps in `specs/009-simplify-task-board/quickstart.md` after T020.
+- [X] T022 After T021, review the final diffs against `specs/009-simplify-task-board/spec.md`, `specs/009-simplify-task-board/ui-brief.md` and `.specify/memory/constitution.md`. Check the task changes against FR-001–FR-012 and SC-001–SC-005. Keep commits, pushes and PR creation subject to `AGENTS.md`.
 
 ## Dependencies and execution order
 

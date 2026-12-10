@@ -28,3 +28,20 @@ pnpm run test:browser -- tests/browser/board.spec.ts tests/browser/accessibility
 6. **Accessibility and visual layout**. On a narrow touch screen and with keyboard and a screen reader, verify the dropdown, card order, row labels, completed and overdue states, and dialog choices. Check focus after edit, completion, cancellation and deletion.
 
 Compare outcomes with the [board contract](contracts/board-ui.md), [API contract](contracts/task-api.md) and [data model](data-model.md). Record each command run and distinguish manual checks from automated results.
+
+## Final controls, status terms, and rollout
+
+- **Visibility filter**: **Todas / Compartidas / Privadas** dropdown (`Todas` default).
+- **Summary & groups**: Active total (**tareas activas**) with **Hoy**, **Esta semana**, **Más adelante**, **Vencidas** metrics, above **Vencidas**, **Esta semana**, **Más adelante**, and **Hechas** cards.
+- **Canonical statuses**: `todo` (**Pendiente**) and `completed` (**Completada**); `0007_simplify_task_status.sql` maps legacy `in_progress` and `blocked` to `todo` in place and must roll out together with the compatible Worker and client.
+- **Row & dialog actions**: Circular status button (`Completar tarea` / `Marcar como pendiente`), title button (`Editar tarea`), **Acciones** / left-swipe **Eliminar** reveal, and confirmation dialog (**Eliminar tarea** with **Cancelar** and **Eliminar**).
+
+## Recorded validation (2026-12-10)
+
+- **Code quality (`make lint` after `make format`)**: Passed (`eslint . --max-warnings 0`, `prettier --check .`, `tsc --noEmit`).
+- **Unit tests (`pnpm run test:unit`)**: Passed — 20/20 files, 172/172 tests (including `board-view.test.ts`, `validation.test.ts`, `api.test.ts`, `snapshot-store.test.ts`, `private-tasks-migration.test.ts`).
+- **Integration tests (`pnpm run test:integration`)**: Passed — 15/15 files, 72/72 tests (including `schema.test.ts`, `routes.test.ts`, `tasks.test.ts`, `task-notifications.test.ts`, `overdue-notifications.test.ts`, `snapshot-race.test.ts`).
+- **Full workflow (`make test`)**: `typecheck`, `test:unit`, `test:integration`, `build`, local D1 migrations (`0001`–`0007`), and `seed:local` passed. In `test:browser` (11 specs × 5 projects), `chromium` and `firefox` passed all specs; `mobile-chrome`, `webkit`, and `mobile-safari` hit timeouts/failures (4 `board.spec.ts` cases on mobile/WebKit projects plus `bucket-list.spec.ts`, `cache-isolation.spec.ts`, and `notifications.spec.ts` cases).
+- **Viewport inspection (Playwright Chromium at `390x844` mobile and `1280x800` desktop)**: Verified zero horizontal overflow, 2×2 mobile metric grid and 1-row desktop metric grid, first group heading (`Vencidas`) and first row visible in the mobile first viewport, `+ Nueva tarea` clear of the mobile bottom navigation, and single-column desktop card layout.
+- **Manual assistive-technology check (screen reader)**: Not run in this automated environment; remains an outstanding manual check.
+

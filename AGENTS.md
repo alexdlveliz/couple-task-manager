@@ -37,3 +37,14 @@ Available checks are `pnpm run typecheck`, `pnpm run test:unit`, `pnpm run test:
 - `specs/001-shared-task-board/validation.md`: recorded checks and outstanding validation.
 - `specs/002-task-change-notifications/spec.md` and `specs/003-scheduled-reminders/spec.md`: separately specified extensions.
 - `scripts/README.md`: local test identities and helper details.
+
+## Opencode Delegation
+
+- Codex may delegate a task to opencode only when the task has clear aceptance criteria in an approved spec, contract or tasks list.
+- Keep each delegation bounded to one task or a small, explicitly named set of files. Include relevant specs, contracts, tests, and project instructions.
+- Opencode MUST inspect callers and relevant tests before changing a function.
+- It MUST preserve the constitution, security, synchronization, spanish UI, and accessibility requirements.
+- Opencode MUST report files changed, checks run and their results, and any unresolved ambiguity.
+- Opencode MUST NOT make product or architecture decisions where requirements are unclear. It MUST surface the ambiguity to Codex before coding.
+- Opencode MUST NOT commit, push, create pull requests, accss production services, or handle secrets.
+- Codex reviews delegated changes against the spec and project instructions, handles integration and validation, and presents the diff for user review. Commits remain subject to user review; pull requests require the user's explicit confirmation under the rules above.

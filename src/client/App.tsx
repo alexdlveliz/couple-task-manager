@@ -30,6 +30,15 @@ import type {
 } from "../shared/contracts";
 
 type Editor = { task?: Task } | null;
+function focusableCandidate(id: string): HTMLElement | null {
+  const element = document.getElementById(id);
+  if (!(element instanceof HTMLElement) || !element.isConnected) return null;
+  if (element.hasAttribute("disabled") || element.matches(":disabled"))
+    return null;
+  if (element.getClientRects().length === 0) return null;
+  if (getComputedStyle(element).visibility === "hidden") return null;
+  return element;
+}
 export function App() {
   const [user, setUser] = useState<User | null | undefined>();
   const [headerDate, setHeaderDate] = useState(() => new Date());
@@ -64,7 +73,7 @@ export function App() {
   const [board, setBoard] = useState<BoardSnapshot | null>(null);
   const [partners, setPartners] = useState<Partner[]>([]);
   const [editor, setEditor] = useState<Editor>(null);
-  const editFocus = useRef<string | null>(null);
+  const editFocus = useRef<string[] | null>(null);
   const [notice, setNotice] = useState("Cargando tareas…");
   const [saved, setSaved] = useState("");
   const [busy, setBusy] = useState(false);
@@ -72,12 +81,12 @@ export function App() {
   const [reconciling, setReconciling] = useState(false);
   useEffect(() => {
     if (editor || busy || reconciling || !editFocus.current) return;
-    const id = editFocus.current;
+    const candidates = editFocus.current;
     editFocus.current = null;
-    (
-      document.getElementById(`task-title-${id}`) ??
-      document.getElementById("board-heading")
-    )?.focus();
+    const target = candidates
+      .map(focusableCandidate)
+      .find((element): element is HTMLElement => element !== null);
+    (target ?? document.getElementById("board-heading"))?.focus();
   }, [editor, busy, reconciling, board]);
   const [rejection, setRejection] = useState("");
   const [storageError, setStorageError] = useState("");
@@ -116,6 +125,7 @@ export function App() {
           setBoard(null);
           setPartners([]);
           setEditor(null);
+          editFocus.current = null;
           setSaved("");
           setLastSync("");
           setBusy(false);
@@ -134,6 +144,7 @@ export function App() {
         setBoard(null);
         setPartners([]);
         setEditor(null);
+        editFocus.current = null;
         void invalidatePrivateData(uid, false).catch(() => {
           setStorageError(
             "No se pudieron borrar los datos locales. No se mostrará la copia guardada.",
@@ -180,6 +191,7 @@ export function App() {
           setBoard(null);
           setPartners([]);
           setEditor(null);
+          editFocus.current = null;
           setRejection(
             status === 403
               ? "Esta cuenta no tiene acceso al tablero."
@@ -341,6 +353,7 @@ export function App() {
           setBoard(null);
           setPartners([]);
           setEditor(null);
+          editFocus.current = null;
           setRejection(
             status === 403
               ? "Esta cuenta no tiene acceso al tablero."
@@ -395,6 +408,7 @@ export function App() {
           setBoard(null);
           setPartners([]);
           setEditor(null);
+          editFocus.current = null;
           setRejection(
             status === 403
               ? "Esta cuenta no tiene acceso al tablero."
@@ -560,6 +574,7 @@ export function App() {
           )}
           {board ? (
             <Board
+              key={user.uid}
               tasks={board.tasks}
               partners={partners}
               offline={!online}
@@ -580,9 +595,11 @@ export function App() {
                 setSaved("");
                 setEditor({});
               }}
-              onEdit={(task) => {
+              onEdit={(task, focusCandidates) => {
                 setSaved("");
-                editFocus.current = task.id;
+                editFocus.current = focusCandidates ?? [
+                  `task-title-${task.id}`,
+                ];
                 setEditor({ task });
               }}
             />

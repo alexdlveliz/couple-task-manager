@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { Temporal } from "@js-temporal/polyfill";
 import { projectBoard, type BoardFilter } from "./board-view";
+import { monthForInstant } from "./calendar-view";
+import { BoardCalendar } from "./BoardCalendar";
 import { currentZone, displayDeadline } from "./deadline";
 import { type Partner, type Task } from "../shared/contracts";
 
@@ -10,10 +12,31 @@ interface Props {
   offline: boolean;
   busy: boolean;
   onCreate: () => void;
-  onEdit: (task: Task) => void;
+  onEdit: (task: Task, focusCandidates?: string[]) => void;
   onDelete: (task: Task) => Promise<boolean>;
   onComplete: (task: Task) => void;
 }
+
+interface Clock {
+  now: string;
+  zone: string;
+}
+
+type BoardView = "list" | "calendar";
+
+interface BoardListProps {
+  tasks: Task[];
+  partners: Partner[];
+  offline: boolean;
+  busy: boolean;
+  clock: Clock;
+  filter: BoardFilter;
+  heading: RefObject<HTMLHeadingElement | null>;
+  onEdit: (task: Task, focusCandidates?: string[]) => void;
+  onDelete: (task: Task) => Promise<boolean>;
+  onComplete: (task: Task) => void;
+}
+
 export function Board({
   tasks,
   partners,
@@ -24,52 +47,15 @@ export function Board({
   onDelete,
   onComplete,
 }: Props) {
-  const [clock, setClock] = useState(() => ({
+  const [clock, setClock] = useState<Clock>(() => ({
     now: new Date().toISOString(),
     zone: currentZone(),
   }));
-  const pendingFocus = useRef<string | null>(null);
-  const pendingAnnouncement = useRef<string | null>(null);
   const [filter, setFilter] = useState<BoardFilter>("all");
+  const [view, setView] = useState<BoardView>("list");
+  const [calendarMonth, setCalendarMonth] =
+    useState<Temporal.PlainYearMonth | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const [announcement, setAnnouncement] = useState("");
-  const [revealed, setRevealed] = useState<string | null>(null);
-  const [drag, setDrag] = useState<{ id: string; offset: number } | null>(null);
-  const [deleting, setDeleting] = useState<Task | null>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const touch = useRef<{ x: number; y: number } | null>(null);
-  const [deleteFocus, setDeleteFocus] = useState<{
-    id: string;
-    next: string | null;
-    success: boolean;
-    group: string;
-  } | null>(null);
-  const handledDeleteFocus = useRef<typeof deleteFocus>(null);
-  useEffect(() => {
-    if (deleting && dialog.current && !dialog.current.open)
-      dialog.current.showModal();
-  }, [deleting]);
-  useEffect(() => {
-    if (busy || !deleteFocus || handledDeleteFocus.current === deleteFocus)
-      return;
-    const target = deleteFocus;
-    handledDeleteFocus.current = target;
-    const id = target.success ? target.next : target.id;
-    (id ? document.getElementById(`task-actions-${id}`) : null)?.focus();
-    if (!id || !document.getElementById(`task-actions-${id}`))
-      (
-        document.getElementById(`group-${target.group}`) ?? heading.current
-      )?.focus();
-  }, [busy, tasks, deleteFocus]);
-  function cancelDelete() {
-    dialog.current?.close();
-    const id = deleting?.id;
-    setDeleting(null);
-    if (id)
-      requestAnimationFrame(() =>
-        document.getElementById(`task-actions-${id}`)?.focus(),
-      );
-  }
 
   useEffect(() => {
     let timer: number;
@@ -98,56 +84,6 @@ export function Board({
       window.removeEventListener("focus", update);
     };
   }, []);
-  useEffect(() => {
-    const onFocus = (event: FocusEvent) => {
-      if (!pendingFocus.current) return;
-      const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        target !== document.body &&
-        target.closest<HTMLElement>("[data-task-id]")?.dataset.taskId !==
-          pendingFocus.current
-      )
-        pendingFocus.current = null;
-    };
-    document.addEventListener("focusin", onFocus);
-    return () => {
-      document.removeEventListener("focusin", onFocus);
-    };
-  }, []);
-  useEffect(() => {
-    if (!busy && pendingAnnouncement.current) {
-      const moved = tasks.find(
-        (task) => task.id === pendingAnnouncement.current,
-      );
-      if (moved)
-        setAnnouncement(
-          moved.status === "completed"
-            ? `Tarea ${moved.title} movida a Hechas.`
-            : `Tarea ${moved.title} marcada como pendiente.`,
-        );
-      if (pendingFocus.current) {
-        const control = document.getElementById(
-          `task-title-${pendingFocus.current}`,
-        );
-        (control ?? heading.current)?.focus();
-      }
-      pendingFocus.current = null;
-      pendingAnnouncement.current = null;
-    }
-  }, [busy, tasks]);
-  const { summary, groups } = projectBoard(
-    tasks,
-    filter,
-    clock.now,
-    clock.zone,
-  );
-  const metrics = [
-    ["Hoy", summary.today],
-    ["Esta semana", summary.week],
-    ["Más adelante", summary.future],
-    ["Vencidas", summary.overdue],
-  ] as const;
 
   return (
     <section aria-labelledby="board-heading" className="board-section">
@@ -155,6 +91,33 @@ export function Board({
         <h2 id="board-heading" tabIndex={-1} ref={heading}>
           Tareas
         </h2>
+        <div
+          className="board-view-switch"
+          role="group"
+          aria-label="Vista del tablero"
+        >
+          <button
+            type="button"
+            aria-pressed={view === "list"}
+            onClick={() => {
+              setView("list");
+            }}
+          >
+            Lista
+          </button>
+          <button
+            type="button"
+            aria-pressed={view === "calendar"}
+            onClick={() => {
+              setCalendarMonth(
+                (current) => current ?? monthForInstant(clock.now, clock.zone),
+              );
+              setView("calendar");
+            }}
+          >
+            Calendario
+          </button>
+        </div>
         <label className="sr-only" htmlFor="board-filter">
           Visibilidad de tareas
         </label>
@@ -177,6 +140,153 @@ export function Board({
           Nueva tarea
         </button>
       </div>
+      {view === "list" ? (
+        <BoardList
+          tasks={tasks}
+          partners={partners}
+          offline={offline}
+          busy={busy}
+          clock={clock}
+          filter={filter}
+          heading={heading}
+          onEdit={onEdit}
+          onDelete={onDelete}
+          onComplete={onComplete}
+        />
+      ) : (
+        calendarMonth && (
+          <BoardCalendar
+            tasks={tasks}
+            filter={filter}
+            month={calendarMonth}
+            now={clock.now}
+            zone={clock.zone}
+            disabled={offline || busy}
+            onMonthChange={setCalendarMonth}
+            onEdit={onEdit}
+          />
+        )
+      )}
+      {offline && (
+        <p className="offline-note">Necesitas conexión para guardar cambios.</p>
+      )}
+    </section>
+  );
+}
+
+function BoardList({
+  tasks,
+  partners,
+  offline,
+  busy,
+  clock,
+  filter,
+  heading,
+  onEdit,
+  onDelete,
+  onComplete,
+}: BoardListProps) {
+  const pendingFocus = useRef<string | null>(null);
+  const pendingAnnouncement = useRef<string | null>(null);
+  const completionInProgress = useRef(false);
+  const [announcement, setAnnouncement] = useState("");
+  const [revealed, setRevealed] = useState<string | null>(null);
+  const [drag, setDrag] = useState<{ id: string; offset: number } | null>(null);
+  const [deleting, setDeleting] = useState<Task | null>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const [deleteFocus, setDeleteFocus] = useState<{
+    id: string;
+    next: string | null;
+    success: boolean;
+    group: string;
+  } | null>(null);
+  const handledDeleteFocus = useRef<typeof deleteFocus>(null);
+  useEffect(() => {
+    if (deleting && dialog.current && !dialog.current.open)
+      dialog.current.showModal();
+  }, [deleting]);
+  useEffect(() => {
+    if (busy || !deleteFocus || handledDeleteFocus.current === deleteFocus)
+      return;
+    const target = deleteFocus;
+    handledDeleteFocus.current = target;
+    const id = target.success ? target.next : target.id;
+    (id ? document.getElementById(`task-actions-${id}`) : null)?.focus();
+    if (!id || !document.getElementById(`task-actions-${id}`))
+      (
+        document.getElementById(`group-${target.group}`) ?? heading.current
+      )?.focus();
+  }, [busy, tasks, deleteFocus, heading]);
+  function cancelDelete() {
+    dialog.current?.close();
+    const id = deleting?.id;
+    setDeleting(null);
+    if (id)
+      requestAnimationFrame(() =>
+        document.getElementById(`task-actions-${id}`)?.focus(),
+      );
+  }
+  useEffect(() => {
+    const onFocus = (event: FocusEvent) => {
+      if (!pendingFocus.current) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        target !== document.body &&
+        target.closest<HTMLElement>("[data-task-id]")?.dataset.taskId !==
+          pendingFocus.current
+      )
+        pendingFocus.current = null;
+    };
+    document.addEventListener("focusin", onFocus);
+    return () => {
+      document.removeEventListener("focusin", onFocus);
+    };
+  }, []);
+  useEffect(() => {
+    if (busy && pendingAnnouncement.current) {
+      completionInProgress.current = true;
+    } else if (
+      !busy &&
+      pendingAnnouncement.current &&
+      completionInProgress.current
+    ) {
+      const moved = tasks.find(
+        (task) => task.id === pendingAnnouncement.current,
+      );
+      if (moved)
+        setAnnouncement(
+          moved.status === "completed"
+            ? `Tarea ${moved.title} movida a Hechas.`
+            : `Tarea ${moved.title} marcada como pendiente.`,
+        );
+      if (pendingFocus.current) {
+        const control = document.getElementById(
+          `task-title-${pendingFocus.current}`,
+        );
+        (control ?? heading.current)?.focus();
+      }
+      pendingFocus.current = null;
+      pendingAnnouncement.current = null;
+      completionInProgress.current = false;
+    }
+  }, [busy, tasks, heading]);
+  const { summary, groups } = projectBoard(
+    tasks,
+    filter,
+    clock.now,
+    clock.zone,
+  );
+  const metrics = [
+    ["Hoy", summary.today],
+    ["Esta semana", summary.week],
+    ["Más adelante", summary.future],
+    ["Vencidas", summary.overdue],
+  ] as const;
+
+  return (
+    <>
       <section className="board-summary" aria-labelledby="active-tasks">
         <h3 id="active-tasks">
           {`${String(summary.active)} ${summary.active === 1 ? "tarea activa" : "tareas activas"}`}
@@ -415,9 +525,6 @@ export function Board({
           </div>
         </dialog>
       )}
-      {offline && (
-        <p className="offline-note">Necesitas conexión para guardar cambios.</p>
-      )}
-    </section>
+    </>
   );
 }

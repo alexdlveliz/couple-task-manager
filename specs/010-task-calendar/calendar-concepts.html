@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Calendario · Tres propuestas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f0e8;color:#302c29;font:15px/1.45 "Trebuchet MS",sans-serif}main{max-width:1060px;margin:auto;padding:24px}h1,h2,h3{font-family:Georgia,serif;font-weight:400;margin:0}h1{font-size:32px}h2{font-size:27px}h3,.detail h2,dialog h2{font-size:21px}button,select{font:inherit;color:inherit;background:#fffdfa;border:1px solid #a69a88;border-radius:9px;padding:8px 12px;min-height:42px;cursor:pointer}button:focus-visible,select:focus-visible{outline:3px solid #735044;outline-offset:2px}button[aria-pressed=true],.active{background:#315b47;color:white;border-color:#315b47}.choices,.bar,.toolbar,.switch{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.choices{margin:16px 0 24px}.board{background:#fffdfa;border:1px solid #d9cebd;border-radius:15px;padding:20px}.bar,.toolbar{justify-content:space-between}.toolbar{margin:22px 0 12px}.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid #d9cebd;border-left:1px solid #d9cebd}.weekday,.cell{min-width:0;border-right:1px solid #d9cebd;border-bottom:1px solid #d9cebd}.weekday{text-align:center;padding:8px;background:#f1e8db}.cell{min-height:78px;padding:4px}.cell.out{background:#f7f3ed}.cell.selected{background:#e7efe8}.date{border:0;background:transparent;min-width:36px;padding:4px}.today{outline:1px solid #315b47;outline-offset:-3px}.event{display:block;width:100%;text-align:left;border-color:#d9cebd;margin-top:4px;padding:4px 6px;font-size:13px;overflow-wrap:anywhere}.done{color:#42594b}.date[aria-pressed=true] .count{color:inherit}.count{display:block;font-size:11px;color:#42594b}.detail{padding:14px 0 0}.detail .event{padding:8px 10px;font-size:15px}.split .layout{display:grid;grid-template-columns:3fr 1fr;gap:22px}.split .cell,.week .cell{min-height:54px}.split .detail{padding:12px 0 0}.file-note{color:#62594e;margin:12px 0 0}dialog{max-width:calc(100% - 24px);border:1px solid #a69a88;border-radius:16px;color:#302c29;background:#fffdfa;padding:20px}dialog::backdrop{background:#302c2966}
+@media(max-width:650px){main{padding:14px}.board{padding:10px}.split .layout{display:block}.inline{display:none}.cell,.split .cell,.week .cell{min-height:57px;padding:1px}.weekday{padding:6px 0;font-size:12px}.date{width:100%;min-width:0}.toolbar{margin-top:14px}.choices button{flex:1}.detail .event{min-height:44px}}
+</style>
+<main>
+<h1>Calendario del tablero</h1>
+<nav class="choices" aria-label="Propuestas">
+<button data-mode="month">Tareas en el mes</button><button data-mode="split">Detalle del día</button><button data-mode="week">Semana seleccionada</button>
+</nav>
+<section class="board">
+<div class="bar"><div class="switch"><strong>Tablero</strong><button id="list">Lista</button><button id="calendar" class="active">Calendario</button></div><select id="filter" aria-label="Visibilidad"><option>Todas</option><option>Compartidas</option><option>Privadas</option></select></div>
+<div id="content"></div>
+</section>
+<p class="file-note">Prototipo con tareas de ejemplo. Selecciona una fecha o una tarea para probar cada propuesta.</p>
+</main>
+<dialog id="editor" aria-labelledby="editor-heading"><form method="dialog"><h2 id="editor-heading">Editar tarea</h2><p><label>Título <input id="title"></label></p><p>Vista previa del acceso al editor.</p><button>Cerrar</button></form></dialog>
+<script>
+const today=new Date(2026,11,11), tasks=[
+['5','Pagar internet',false,false],['9','Comprar regalo',false,true],
+['11','Comprar víveres',false,false],['11','Enviar comprobante',true,false],
+['12','Reservar mesa',false,false],['14','Llamar al dentista',false,true],
+['18','Recoger el paquete',false,false],['22','Preparar la cena',false,false]];
+let mode='month', year=2026, month=11, day=11, list=false;
+const q=s=>document.querySelector(s);
+const dateLabel=(date,options)=>new Intl.DateTimeFormat('es-GT',options).format(date);
+const deadlineLabel=d=>dateLabel(new Date(year,month,d),{weekday:'long',day:'numeric',month:'long'});
+const filtered=()=>tasks.filter(t=>q('#filter').selectedIndex===0 || t[3]===(q('#filter').selectedIndex===2));
+const visible=d=>year===2026&&month===11?filtered().filter(t=>+t[0]===d):[];
+const entry=t=>'<button class="event '+(t[2]?'done':'')+'" data-task="'+tasks.indexOf(t)+'">'+t[1]+(t[2]?' · Hecha':'')+'</button>';
+function draw(focus){
+document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+q('#list').classList.toggle('active',list);q('#calendar').classList.toggle('active',!list);
+q('.board').className='board '+mode;
+if(list){q('#content').innerHTML='<div class="detail"><h2>Tareas con fecha</h2>'+filtered().map(entry).join('')+'</div>';return}
+const first=new Date(year,month,1), offset=(first.getDay()+6)%7, total=new Date(year,month+1,0).getDate();
+let cells=['lun','mar','mié','jue','vie','sáb','dom'].map(d=>'<div class="weekday">'+d+'</div>').join('');
+for(let i=0;i<Math.ceil((offset+total)/7)*7;i++){
+const d=i-offset+1;if(d<1||d>total){cells+='<div class="cell out"></div>';continue}
+const items=visible(d);
+cells+='<div class="cell '+(d===day?'selected':'')+'"><button class="date '+(year===2026&&month===11&&d===11?'today':'')+'" aria-label="'+deadlineLabel(d)+', '+items.length+' tareas" aria-pressed="'+(d===day)+'" data-day="'+d+'">'+d+(items.length?'<span class="count">'+items.length+'</span>':'')+'</button>'+(mode==='month'?'<div class="inline">'+items.slice(0,2).map(entry).join('')+'</div>':'')+'</div>';
+}
+let firstWeek=day-((new Date(year,month,day).getDay()+6)%7);
+let detail=mode==='week'?Array.from({length:7},(_,i)=>firstWeek+i).filter(d=>d>=1&&d<=total&&visible(d).length).map(d=>'<p style="margin:10px 0 0"><strong>'+deadlineLabel(d)+'</strong></p>'+visible(d).map(entry).join('')).join(''):visible(day).map(entry).join('');
+q('#content').innerHTML='<div class="toolbar"><h2>'+dateLabel(first,{month:'long',year:'numeric'})+'</h2><div class="switch"><button data-step="-1" aria-label="Mes anterior">Anterior</button><button data-step="0">Hoy</button><button data-step="1" aria-label="Mes siguiente">Siguiente</button></div></div><div class="layout"><div class="grid">'+cells+'</div><div class="detail"><h3>'+(mode==='week'?'Semana del '+Math.max(1,firstWeek):deadlineLabel(day))+'</h3>'+(detail||'<p>No hay tareas para estas fechas.</p>')+'</div></div>';
+if(focus)q(focus)?.focus();
+}
+document.addEventListener('click',e=>{
+const b=e.target.closest('button');if(!b)return;
+if(b.dataset.mode){mode=b.dataset.mode;list=false;draw()}
+if(b.id==='list'||b.id==='calendar'){list=b.id==='list';draw()}
+if(b.dataset.day){day=+b.dataset.day;draw('[data-day="'+day+'"]')}
+if(b.dataset.step!==undefined){const step=+b.dataset.step;const next=step?new Date(year,month+step,1):today;year=next.getFullYear();month=next.getMonth();day=next.getDate();draw('[data-step="'+step+'"]')}
+if(b.dataset.task!==undefined){q('#title').value=tasks[b.dataset.task][1];q('#editor').showModal()}
+});
+q('#filter').addEventListener('change',()=>draw());draw();
+</script>
+</html>

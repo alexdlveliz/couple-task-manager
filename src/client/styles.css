@@ -140,20 +140,35 @@ button.text-button:hover:not(:disabled) {
   margin: 0.9rem 0 0.65rem;
 }
 .board-header h2 {
+  flex-basis: 100%;
   margin: 0;
 }
 .board-view-switch {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
+  flex-basis: 100%;
+  gap: 0.25rem;
+  border-bottom: 1px solid #d7c8ba;
+}
+.board-view-switch button {
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #554b43;
+  font-weight: 700;
 }
 .board-view-switch button[aria-pressed="true"] {
-  border-color: #315b47;
-  background: #315b47;
-  color: #fffdfa;
+  color: #234535;
 }
-.board-view-switch button[aria-pressed="true"]:hover:not(:disabled) {
-  background: #234535;
+.board-view-switch button[aria-pressed="true"]::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: #315b47;
+  content: "";
+}
+.board-view-switch button:hover:not(:disabled) {
+  background: #e5ede5;
 }
 .board-header select {
   width: auto;

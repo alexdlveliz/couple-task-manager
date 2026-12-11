@@ -98,7 +98,6 @@ export function Board({
         >
           <button
             type="button"
-            className="secondary"
             aria-pressed={view === "list"}
             onClick={() => {
               setView("list");
@@ -108,7 +107,6 @@ export function Board({
           </button>
           <button
             type="button"
-            className="secondary"
             aria-pressed={view === "calendar"}
             onClick={() => {
               setCalendarMonth(

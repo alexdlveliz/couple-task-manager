@@ -40,6 +40,7 @@ Available checks are `pnpm run typecheck`, `pnpm run test:unit`, `pnpm run test:
 
 ## Opencode Delegation
 
+- Codex should only delegate a task to opencode when the user explicitly says so.
 - Codex may delegate a task to opencode only when the task has clear aceptance criteria in an approved spec, contract or tasks list.
 - Keep each delegation bounded to one task or a small, explicitly named set of files. Include relevant specs, contracts, tests, and project instructions.
 - Opencode MUST inspect callers and relevant tests before changing a function.

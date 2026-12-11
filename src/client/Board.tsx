@@ -188,6 +188,7 @@ function BoardList({
 }: BoardListProps) {
   const pendingFocus = useRef<string | null>(null);
   const pendingAnnouncement = useRef<string | null>(null);
+  const completionInProgress = useRef(false);
   const [announcement, setAnnouncement] = useState("");
   const [revealed, setRevealed] = useState<string | null>(null);
   const [drag, setDrag] = useState<{ id: string; offset: number } | null>(null);
@@ -244,7 +245,13 @@ function BoardList({
     };
   }, []);
   useEffect(() => {
-    if (!busy && pendingAnnouncement.current) {
+    if (busy && pendingAnnouncement.current) {
+      completionInProgress.current = true;
+    } else if (
+      !busy &&
+      pendingAnnouncement.current &&
+      completionInProgress.current
+    ) {
       const moved = tasks.find(
         (task) => task.id === pendingAnnouncement.current,
       );
@@ -262,6 +269,7 @@ function BoardList({
       }
       pendingFocus.current = null;
       pendingAnnouncement.current = null;
+      completionInProgress.current = false;
     }
   }, [busy, tasks, heading]);
   const { summary, groups } = projectBoard(

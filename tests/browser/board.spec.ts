@@ -548,6 +548,9 @@ test("does not steal focus after a delayed status save", async ({
     await route.continue();
   });
   await status.click();
+  await expect(
+    page.getByText(`Tarea ${title} marcada como pendiente.`),
+  ).toHaveCount(0);
   const filter = page.getByLabel("Visibilidad de tareas");
   await filter.focus();
   release();

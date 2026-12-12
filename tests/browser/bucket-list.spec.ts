@@ -299,9 +299,9 @@ test("shares ideas and preserves a read-only copy offline", async ({
 
   await b.getByRole("button", { name: "Lista de deseos" }).click();
   const row = b.getByRole("button", { name: new RegExp(title) });
-  await b.getByRole("button", { name: "Viajes" }).click();
+  await b.getByRole("button", { name: "Viajes", exact: true }).click();
   await expect(row).toHaveCount(0);
-  await b.getByRole("button", { name: "Comida" }).click();
+  await b.getByRole("button", { name: "Comida", exact: true }).click();
   await row.click();
   await expect(
     b.getByRole("link", { name: "https://example.org" }),

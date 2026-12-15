@@ -288,6 +288,7 @@ function BoardList({
   return (
     <>
       <section className="board-summary" aria-labelledby="active-tasks">
+        <p className="board-intro">Un paso a la vez</p>
         <h3 id="active-tasks">
           {`${String(summary.active)} ${summary.active === 1 ? "tarea activa" : "tareas activas"}`}
         </h3>

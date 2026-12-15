@@ -21,6 +21,7 @@ import {
   restorationAllowed,
 } from "./session-invalidation";
 import { TaskForm } from "./TaskForm";
+import { useBucketSync } from "./bucket-sync";
 import type {
   BoardSnapshot,
   CreateTask,
@@ -30,6 +31,42 @@ import type {
 } from "../shared/contracts";
 
 type Editor = { task?: Task } | null;
+function WishSummary({
+  uid,
+  api,
+  online,
+  onOpen,
+}: {
+  uid: string;
+  api: ReturnType<typeof createApi>;
+  online: boolean;
+  onOpen: () => void;
+}) {
+  const { snapshot, state } = useBucketSync(uid, api);
+  const pending = snapshot?.entries.filter(
+    (entry) => !entry.completedAt,
+  ).length;
+  return (
+    <aside className="wish-summary" aria-labelledby="wish-summary-title">
+      <h2 id="wish-summary-title">Lista de deseos</h2>
+      <p>
+        {pending === undefined
+          ? !online
+            ? "Conéctate para cargar el resumen de ideas."
+            : state === "loading"
+              ? "Cargando ideas…"
+              : "No se pudo cargar el resumen de ideas."
+          : `${String(pending)} ${pending === 1 ? "idea pendiente" : "ideas pendientes"}.`}
+      </p>
+      {snapshot && (!online || state !== "fresh") && (
+        <p>Los datos pueden estar desactualizados.</p>
+      )}
+      <button type="button" className="text-button" onClick={onOpen}>
+        Ver ideas
+      </button>
+    </aside>
+  );
+}
 function focusableCandidate(id: string): HTMLElement | null {
   const element = document.getElementById(id);
   if (!(element instanceof HTMLElement) || !element.isConnected) return null;
@@ -121,6 +158,7 @@ export function App() {
           coordinator.current?.stop();
           requestController.current?.abort();
           activeApi.current = null;
+          setBucketApi(null);
           setArea("board");
           setBoard(null);
           setPartners([]);
@@ -140,6 +178,7 @@ export function App() {
         coordinator.current?.stop();
         requestController.current?.abort();
         activeApi.current = null;
+        setBucketApi(null);
         setArea("board");
         setBoard(null);
         setPartners([]);
@@ -187,6 +226,7 @@ export function App() {
           coordinator.current?.stop();
           requestController.current?.abort();
           activeApi.current = null;
+          setBucketApi(null);
           setArea("board");
           setBoard(null);
           setPartners([]);
@@ -203,6 +243,7 @@ export function App() {
       requests.signal,
     );
     activeApi.current = api;
+    setBucketApi(api);
     const project =
       import.meta.env.VITE_FIREBASE_PROJECT_ID || "demo-shared-task-board";
     let storageGeneration: number | undefined;
@@ -277,7 +318,6 @@ export function App() {
       },
     });
     coordinator.current = sync;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- Reset loading state when the authenticated session changes.
     setNotice("Cargando tareas…");
     void (async () => {
       let cleanupRequired = false;
@@ -573,36 +613,49 @@ export function App() {
             </p>
           )}
           {board ? (
-            <Board
-              key={user.uid}
-              tasks={board.tasks}
-              partners={partners}
-              offline={!online}
-              busy={busy || reconciling}
-              onDelete={remove}
-              onComplete={(task) => {
-                void save(
-                  {
-                    title: task.title,
-                    assigneeUid: task.assigneeUid,
-                    deadline: task.deadline,
-                    status: "completed",
-                  },
-                  task,
-                );
-              }}
-              onCreate={() => {
-                setSaved("");
-                setEditor({});
-              }}
-              onEdit={(task, focusCandidates) => {
-                setSaved("");
-                editFocus.current = focusCandidates ?? [
-                  `task-title-${task.id}`,
-                ];
-                setEditor({ task });
-              }}
-            />
+            <div className="board-layout">
+              <Board
+                key={user.uid}
+                tasks={board.tasks}
+                partners={partners}
+                offline={!online}
+                busy={busy || reconciling}
+                onDelete={remove}
+                onComplete={(task) => {
+                  void save(
+                    {
+                      title: task.title,
+                      assigneeUid: task.assigneeUid,
+                      deadline: task.deadline,
+                      status: "completed",
+                    },
+                    task,
+                  );
+                }}
+                onCreate={() => {
+                  setSaved("");
+                  setEditor({});
+                }}
+                onEdit={(task, focusCandidates) => {
+                  setSaved("");
+                  editFocus.current = focusCandidates ?? [
+                    `task-title-${task.id}`,
+                  ];
+                  setEditor({ task });
+                }}
+              />
+              {bucketApi && (
+                <WishSummary
+                  key={`wish-${user.uid}`}
+                  uid={user.uid}
+                  api={bucketApi}
+                  online={online}
+                  onOpen={() => {
+                    setArea("bucket");
+                  }}
+                />
+              )}
+            </div>
           ) : (
             <p>
               {!online

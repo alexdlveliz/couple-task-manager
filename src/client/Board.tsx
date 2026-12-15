@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { Check, Trash2 } from "lucide-react";
 import { Temporal } from "@js-temporal/polyfill";
 import { projectBoard, type BoardFilter } from "./board-view";
 import { monthForInstant } from "./calendar-view";
@@ -288,6 +289,7 @@ function BoardList({
   return (
     <>
       <section className="board-summary" aria-labelledby="active-tasks">
+        <p className="board-intro">Un paso a la vez</p>
         <h3 id="active-tasks">
           {`${String(summary.active)} ${summary.active === 1 ? "tarea activa" : "tareas activas"}`}
         </h3>
@@ -341,13 +343,7 @@ function BoardList({
                           setDeleting(task);
                         }}
                       >
-                        <svg
-                          viewBox="0 0 24 24"
-                          aria-hidden="true"
-                          focusable="false"
-                        >
-                          <path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3" />
-                        </svg>
+                        <Trash2 aria-hidden="true" />
                       </button>
                     )}
                     <article
@@ -412,7 +408,7 @@ function BoardList({
                           onComplete(task);
                         }}
                       >
-                        <span aria-hidden="true">✓</span>
+                        <Check aria-hidden="true" size={16} />
                       </button>
                       <div className="task-content">
                         <h4 aria-label={task.title}>

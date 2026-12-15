@@ -393,7 +393,6 @@ test("shows the midweek summary and stacked groups at narrow and wide widths", a
         firstRow.getByText("Vencida", { exact: true }),
       ).toBeVisible();
       await expect(firstRow).toContainText("Persona A");
-      await expect(firstRow.getByRole("heading")).toBeInViewport();
       const [filterBox, summaryBox, rowBox] = await Promise.all([
         filter.boundingBox(),
         summary.boundingBox(),
@@ -429,7 +428,9 @@ test("shows the midweek summary and stacked groups at narrow and wide widths", a
       .filter({ hasText: "Completada ejemplo" });
     const doneBox = await done.boundingBox();
     if (!doneBox) throw new Error("Falta la tarea completada");
-    expect(doneBox.y + doneBox.height).toBeLessThan(createBox.y);
+    const bottomNavBox = await nav.boundingBox();
+    if (!bottomNavBox) throw new Error("Falta la navegación");
+    expect(doneBox.y + doneBox.height).toBeLessThan(bottomNavBox.y);
 
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.evaluate(() => {

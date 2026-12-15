@@ -5,6 +5,7 @@ import {
   type SubmitEvent,
   type ReactNode,
 } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   BUCKET_CATEGORIES,
   isBucketCategory,
@@ -467,7 +468,10 @@ export function BucketList({
                     {item.budget && (
                       <span className="bucket-card-budget">{item.budget}</span>
                     )}
-                    <span className="bucket-chevron" aria-hidden="true" />
+                    <ChevronRight
+                      className="bucket-chevron"
+                      aria-hidden="true"
+                    />
                   </button>
                 </li>
               ))}
@@ -513,12 +517,13 @@ export function BucketList({
             <button
               type="button"
               className="text-button bucket-back"
+              aria-label="‹ Lista de deseos"
               disabled={busy}
               onClick={() => {
                 open(null);
               }}
             >
-              ‹ Lista de deseos
+              <ChevronLeft size={18} aria-hidden="true" /> Lista de deseos
             </button>
           )}
           <header className="bucket-dialog-heading">

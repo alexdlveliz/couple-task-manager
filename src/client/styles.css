@@ -319,12 +319,12 @@ ul {
   background: transparent;
   color: #315b47;
 }
-.task-complete span {
+.task-complete svg {
   opacity: 0;
 }
-.task-complete[aria-pressed="true"] span,
-.task-complete:hover span,
-.task-complete:focus-visible span {
+.task-complete[aria-pressed="true"] svg,
+.task-complete:hover svg,
+.task-complete:focus-visible svg {
   opacity: 1;
 }
 .task p {
@@ -754,11 +754,8 @@ button.secondary.notification-bell:active:not(:disabled) {
   grid-row: 1 / span 3;
   align-self: center;
   color: #315b47;
-  width: 0.55rem;
-  height: 0.55rem;
-  border-block-start: 2px solid;
-  border-inline-end: 2px solid;
-  transform: rotate(45deg);
+  width: 1rem;
+  height: 1rem;
 }
 
 .bucket-preview {
@@ -1003,6 +1000,10 @@ button.secondary.notification-bell:active:not(:disabled) {
 }
 
 .app-areas button.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
   border-color: transparent;
   color: #315b47;
 }
@@ -1056,6 +1057,7 @@ button.task-new::before {
     margin: 0 0 1.5rem 0.5rem;
   }
   .app-areas button.secondary {
+    justify-content: flex-start;
     text-align: left;
     background: transparent;
     color: #fffdfa;
@@ -1139,6 +1141,8 @@ button.task-new::before {
   margin: 0 auto;
 }
 .bucket-page .bucket-back {
+  display: inline-flex;
+  align-items: center;
   margin: 0 0 1.5rem -0.5rem;
 }
 .bucket-page .bucket-dialog-heading {

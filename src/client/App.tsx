@@ -1,4 +1,5 @@
 import { BucketList } from "./BucketList";
+import { ClipboardList, Heart } from "lucide-react";
 import { NotificationSettings } from "./NotificationSettings";
 import { cleanupNotifications } from "./notifications";
 import { useEffect, useRef, useState } from "react";
@@ -550,7 +551,7 @@ export function App() {
             setArea("board");
           }}
         >
-          Tablero
+          <ClipboardList size={18} aria-hidden="true" /> Tablero
         </button>
         <button
           type="button"
@@ -563,7 +564,7 @@ export function App() {
             }
           }}
         >
-          Lista de deseos
+          <Heart size={18} aria-hidden="true" /> Lista de deseos
         </button>
       </nav>
       {storageError && <p role="alert">{storageError}</p>}

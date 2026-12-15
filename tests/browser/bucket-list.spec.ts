@@ -162,6 +162,10 @@ test.describe("controlled bucket-list responses", () => {
     let reads = 0;
     await page.route("**/api/bucket-list", async (route) => {
       if (route.request().method() !== "GET") return route.continue();
+      const listIsOpen = await page
+        .getByRole("button", { name: "Lista de deseos" })
+        .getAttribute("aria-current");
+      if (listIsOpen !== "page") return route.continue();
       reads += 1;
       if (reads === 1)
         await new Promise<void>((resolve) => {
@@ -173,6 +177,9 @@ test.describe("controlled bucket-list responses", () => {
     await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
     await page.getByLabel("Contraseña").fill("local-demo-password-a");
     await page.getByRole("button", { name: "Entrar" }).click();
+    await expect(page.locator(".wish-summary")).not.toContainText(
+      "Cargando ideas…",
+    );
     await page.getByRole("button", { name: "Lista de deseos" }).click();
     await expect.poll(() => reads).toBe(1);
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));

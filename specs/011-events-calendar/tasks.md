@@ -92,7 +92,7 @@ description: "Dependency-ordered implementation tasks for the events calendar"
 - [X] T035 [US4] Integrate bounded event due processing with existing minute scheduling in `src/worker/notification-scheduler.ts` and `src/worker/index.ts`; recheck current occurrence version, cancellation, visibility, enabled recipient and eligible device immediately before each submission.
 - [X] T036 [US4] Integrate event outbox leasing, retry, invalidation and Spanish push content without descriptions in `src/worker/notification-delivery.ts` and `src/worker/notification-maintenance.ts`; retain task behavior and never treat external submission as guaranteed receipt or exactly-once device delivery.
 - [X] T037 [US4] Add save-independent notification status, unavailable guidance and reminder timing details in `src/client/EventsCalendar.tsx` and `src/client/NotificationSettings.tsx`; preserve existing supported-device and iPhone guidance.
-- [ ] T038 [US4] Run controlled-clock and supported-device reminder checks from `specs/011-events-calendar/quickstart.md`; record generation, submission, delivery limitations and untested device cases in `specs/011-events-calendar/validation.md`.
+- [X] T038 [US4] Run controlled-clock and supported-device reminder checks from `specs/011-events-calendar/quickstart.md`; record generation, submission, delivery limitations and untested device cases in `specs/011-events-calendar/validation.md`.
 
 ## Phase 6: User Story 3 — Manage an event or series (P2)
 

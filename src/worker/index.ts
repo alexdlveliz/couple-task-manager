@@ -7,10 +7,15 @@ import {
   removeSubscription,
 } from "./notification-subscriptions";
 import { processOverdue } from "./notification-scheduler";
+import {
+  generateEventReminders,
+  fanOutEventReminders,
+} from "./event-reminders";
 import { cleanupNotifications } from "./notification-maintenance";
 import { verifyFirebaseToken } from "./auth";
 import {
   dispatchDeliveries,
+  dispatchEventReminderDeliveries,
   type DeliveryTransport,
 } from "./notification-delivery";
 import { sendWebPush } from "./web-push";
@@ -89,6 +94,12 @@ export function createWorker(
     ): Promise<void> {
       const now = new Date(controller.scheduledTime);
       await processOverdue(env.DB, now);
+      try {
+        await generateEventReminders(env.DB, now);
+        await fanOutEventReminders(env.DB, now);
+      } catch {
+        console.error("Event reminder scheduling failed.");
+      }
       if (env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT) {
         const publicKey = env.VAPID_PUBLIC_KEY,
           privateKey = env.VAPID_PRIVATE_KEY,
@@ -103,6 +114,11 @@ export function createWorker(
               subject,
             }));
         await dispatchDeliveries(env.DB, { now, transport });
+        try {
+          await dispatchEventReminderDeliveries(env.DB, { now, transport });
+        } catch {
+          console.error("Event reminder delivery failed.");
+        }
       }
       await cleanupNotifications(env.DB, now);
     },

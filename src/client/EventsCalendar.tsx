@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Temporal } from "@js-temporal/polyfill";
-import type { EventSeries, EventSnapshot } from "../shared/events";
+import type { EventOccurrence, EventSnapshot } from "../shared/events";
 import { EventForm, type EventCreateInput } from "./EventForm";
 import { eventsForDay } from "./events-calendar-view";
 
@@ -43,6 +43,7 @@ export function EventsCalendar({
   state,
   online,
   onCreate,
+  onMutate,
   onRetry,
   onNotifications,
 }: {
@@ -50,6 +51,12 @@ export function EventsCalendar({
   state: "loading" | "fresh" | "stale";
   online: boolean;
   onCreate: (value: EventCreateInput) => Promise<void>;
+  onMutate: (
+    id: string,
+    version: number,
+    fields?: EventCreateInput,
+    originalStart?: string,
+  ) => Promise<void>;
   onRetry: () => void;
   onNotifications: () => void;
 }) {
@@ -58,17 +65,37 @@ export function EventsCalendar({
   const [month, setMonth] = useState(() => today.toPlainYearMonth());
   const [selected, setSelected] = useState(() => today);
   const [form, setForm] = useState(false);
-  const [detail, setDetail] = useState<EventSeries | null>(null);
+  const [detail, setDetail] = useState<EventOccurrence | null>(null);
+  const [action, setAction] = useState<"edit" | "delete" | null>(null);
+  const [scope, setScope] = useState<"occurrence" | "series" | "">("");
+  const [editing, setEditing] = useState(false);
+  const [mutationError, setMutationError] = useState("");
+  const [busy, setBusy] = useState(false);
   const trigger = useRef<HTMLElement | null>(null);
   const close = () => {
     setForm(false);
     setDetail(null);
-    requestAnimationFrame(() => trigger.current?.focus());
+    setAction(null);
+    setScope("");
+    setEditing(false);
+    setMutationError("");
+    requestAnimationFrame(() => {
+      if (trigger.current?.isConnected) trigger.current.focus();
+      else
+        document
+          .querySelector<HTMLElement>(".events-date[aria-pressed='true']")
+          ?.focus();
+    });
   };
   const first = month.toPlainDate({ day: 1 });
   const offset = first.dayOfWeek - 1;
   const count = Math.ceil((offset + month.daysInMonth) / 7) * 7;
-  const events = snapshot?.series ?? [];
+  const events: EventSnapshot = snapshot ?? {
+    revision: 0,
+    series: [],
+    exceptions: [],
+    sharedOccurrences: [],
+  };
   const monthHasEvents = Array.from({ length: month.daysInMonth }, (_, i) =>
     first.add({ days: i }),
   ).some((day) => eventsForDay(events, day, zone).length > 0);
@@ -80,13 +107,13 @@ export function EventsCalendar({
       day: "numeric",
       timeZone: "UTC",
     }).format(new Date(Date.UTC(date.year, date.month - 1, date.day)));
-  const time = (event: EventSeries) =>
+  const time = (event: EventOccurrence) =>
     new Intl.DateTimeFormat("es", {
       hour: "2-digit",
       minute: "2-digit",
       timeZone: event.timeZone,
     }).format(new Date(event.startInstant));
-  const endTime = (event: EventSeries) =>
+  const endTime = (event: EventOccurrence) =>
     new Intl.DateTimeFormat("es", {
       hour: "2-digit",
       minute: "2-digit",
@@ -97,13 +124,13 @@ export function EventsCalendar({
           event.durationMs,
       ),
     );
-  const dateTime = (instant: number, event: EventSeries) =>
+  const dateTime = (instant: number, event: EventOccurrence) =>
     new Intl.DateTimeFormat("es", {
       dateStyle: "long",
       timeStyle: "short",
       timeZone: event.timeZone,
     }).format(new Date(instant));
-  const continuation = (event: EventSeries, day: Temporal.PlainDate) =>
+  const continuation = (event: EventOccurrence, day: Temporal.PlainDate) =>
     Temporal.PlainDate.compare(
       Temporal.Instant.from(event.startInstant)
         .toZonedDateTimeISO(zone)
@@ -222,7 +249,7 @@ export function EventsCalendar({
                   <div className="events-day-entries">
                     {entries.slice(0, 2).map((event) => (
                       <button
-                        key={`${event.id}:${event.startLocal}`}
+                        key={`${event.seriesId}:${event.originalStart}`}
                         onClick={(e) => {
                           trigger.current = e.currentTarget;
                           setDetail(event);
@@ -254,7 +281,7 @@ export function EventsCalendar({
           <h2>{label(selected)}</h2>
           <ul className="events-agenda">
             {eventsForDay(events, selected, zone).map((event) => (
-              <li key={`${event.id}:${event.startLocal}`}>
+              <li key={`${event.seriesId}:${event.originalStart}`}>
                 <button
                   onClick={(e) => {
                     trigger.current = e.currentTarget;
@@ -284,28 +311,186 @@ export function EventsCalendar({
       )}
       {detail && (
         <EventDialog label="Detalles del evento" onClose={close}>
-          <h2>{detail.title}</h2>
-          <p>
-            Inicio:{" "}
-            {dateTime(
-              Temporal.Instant.from(detail.startInstant).epochMilliseconds,
-              detail,
-            )}{" "}
-            · {detail.timeZone}
-          </p>
-          <p>
-            Fin:{" "}
-            {dateTime(
-              Temporal.Instant.from(detail.startInstant).epochMilliseconds +
-                detail.durationMs,
-              detail,
-            )}{" "}
-            · {detail.timeZone}
-          </p>
-          <p>Duración: {String(detail.durationMs / 3600000)} horas</p>
-          <p>{detail.description}</p>
-          <p>{detail.visibility === "shared" ? "Compartido" : "Privado"}</p>
-          <button onClick={close}>Cerrar</button>
+          {editing ? (
+            <EventForm
+              initial={
+                scope === "series"
+                  ? snapshot?.series.find(
+                      (event) => event.id === detail.seriesId,
+                    )
+                  : detail
+              }
+              singleOccurrence={scope === "occurrence"}
+              offline={!online || state !== "fresh"}
+              onCancel={() => {
+                setEditing(false);
+              }}
+              onSave={async (value) => {
+                await onMutate(
+                  detail.seriesId,
+                  detail.version,
+                  value,
+                  scope === "occurrence" ? detail.originalStart : undefined,
+                );
+                close();
+              }}
+            />
+          ) : (
+            <>
+              <h2>{detail.title}</h2>
+              <p>
+                Inicio:{" "}
+                {dateTime(
+                  Temporal.Instant.from(detail.startInstant).epochMilliseconds,
+                  detail,
+                )}{" "}
+                · {detail.timeZone}
+              </p>
+              <p>
+                Fin:{" "}
+                {dateTime(
+                  Temporal.Instant.from(detail.startInstant).epochMilliseconds +
+                    detail.durationMs,
+                  detail,
+                )}{" "}
+                · {detail.timeZone}
+              </p>
+              <p>Duración: {String(detail.durationMs / 3600000)} horas</p>
+              <p>{detail.description}</p>
+              <p>{detail.visibility === "shared" ? "Compartido" : "Privado"}</p>
+              {!action && (
+                <>
+                  <button
+                    disabled={!online || state !== "fresh"}
+                    onClick={() => {
+                      setAction("edit");
+                      setScope("");
+                    }}
+                  >
+                    Editar
+                  </button>
+                  <button
+                    disabled={!online || state !== "fresh"}
+                    onClick={() => {
+                      setAction("delete");
+                      setScope("");
+                    }}
+                  >
+                    Eliminar
+                  </button>
+                </>
+              )}
+              {action && (
+                <>
+                  {snapshot?.series.find(
+                    (event) => event.id === detail.seriesId,
+                  )?.recurrence ? (
+                    <fieldset>
+                      <legend>
+                        ¿Qué quieres {action === "edit" ? "editar" : "eliminar"}
+                        ?
+                      </legend>
+                      <label>
+                        <input
+                          type="radio"
+                          name="event-scope"
+                          checked={scope === "occurrence"}
+                          onChange={() => {
+                            setScope("occurrence");
+                          }}
+                        />{" "}
+                        Solo esta ocurrencia
+                      </label>
+                      <label>
+                        <input
+                          type="radio"
+                          name="event-scope"
+                          checked={scope === "series"}
+                          onChange={() => {
+                            setScope("series");
+                          }}
+                        />{" "}
+                        Toda la serie
+                      </label>
+                    </fieldset>
+                  ) : null}
+                  {scope === "series" && action === "edit" && (
+                    <p>
+                      Al guardar la serie se reemplazarán todos los cambios y
+                      cancelaciones individuales.
+                    </p>
+                  )}
+                  {action === "delete" && (
+                    <p>
+                      ¿Confirmas que quieres eliminar{" "}
+                      {scope === "series" ? "toda la serie" : "este evento"}?
+                    </p>
+                  )}
+                  {mutationError && <p role="alert">{mutationError}</p>}
+                  <button
+                    disabled={
+                      busy ||
+                      !online ||
+                      state !== "fresh" ||
+                      (!!snapshot?.series.find(
+                        (event) => event.id === detail.seriesId,
+                      )?.recurrence &&
+                        !scope)
+                    }
+                    onClick={() => {
+                      const effectiveScope =
+                        scope ||
+                        (snapshot?.series.some(
+                          (event) => event.id === detail.seriesId,
+                        )
+                          ? "series"
+                          : "occurrence");
+                      setScope(effectiveScope);
+                      if (action === "edit") {
+                        setEditing(true);
+                        return;
+                      }
+                      setBusy(true);
+                      setMutationError("");
+                      void onMutate(
+                        detail.seriesId,
+                        detail.version,
+                        undefined,
+                        effectiveScope === "occurrence"
+                          ? detail.originalStart
+                          : undefined,
+                      )
+                        .then(close)
+                        .catch(() => {
+                          setMutationError(
+                            "No se pudo eliminar el evento. Actualiza e inténtalo de nuevo.",
+                          );
+                        })
+                        .finally(() => {
+                          setBusy(false);
+                        });
+                    }}
+                  >
+                    {action === "edit"
+                      ? "Continuar"
+                      : busy
+                        ? "Eliminando…"
+                        : "Confirmar eliminación"}
+                  </button>
+                  <button
+                    disabled={busy}
+                    onClick={() => {
+                      setAction(null);
+                      setMutationError("");
+                    }}
+                  >
+                    Volver
+                  </button>
+                </>
+              )}
+              <button onClick={close}>Cerrar</button>
+            </>
+          )}
         </EventDialog>
       )}
     </section>

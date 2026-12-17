@@ -42,15 +42,21 @@ describe("event audience revisions", () => {
       series: [{ title: "Cena" }],
     });
   });
-  it("fails closed when exception projections are unsupported", async () => {
+  it("returns a suppression for a cancelled occurrence", async () => {
     const event = (await readEvents(env.DB, "a")).series[0];
     await env.DB.prepare(
       "INSERT INTO event_exceptions (series_id,original_start,state) VALUES (?,?,'cancelled')",
     )
       .bind(event.id, event.startLocal)
       .run();
-    await expect(readEvents(env.DB, "a")).rejects.toMatchObject({
-      status: 503,
+    expect(await readEvents(env.DB, "a")).toMatchObject({
+      exceptions: [
+        {
+          seriesId: event.id,
+          originalStart: event.startLocal,
+          type: "suppression",
+        },
+      ],
     });
   });
 

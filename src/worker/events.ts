@@ -1,6 +1,7 @@
 import { parseCreateEvent } from "../shared/event-validation";
 import { ApiFailure } from "./errors";
 import { createEvent, readEvents } from "./events-store";
+import { mutateOccurrence, mutateSeries } from "./event-mutations";
 
 export async function eventsResponse(
   db: D1Database,
@@ -9,6 +10,57 @@ export async function eventsResponse(
   path: string,
   readBody: () => Promise<unknown>,
 ): Promise<Response | undefined> {
+  const occurrenceMatch = /^\/api\/events\/([^/]+)\/occurrences\/([^/]+)$/.exec(
+    path,
+  );
+  if (
+    occurrenceMatch &&
+    (request.method === "PATCH" || request.method === "DELETE")
+  ) {
+    let id: string;
+    let original: string;
+    try {
+      id = decodeURIComponent(occurrenceMatch[1]);
+      original = decodeURIComponent(occurrenceMatch[2]);
+    } catch {
+      throw new ApiFailure(404, "EVENT_NOT_FOUND", "No se encontró el evento.");
+    }
+    const revision = await mutateOccurrence(
+      db,
+      uid,
+      id,
+      original,
+      request.method,
+      await readBody(),
+    );
+    return Response.json(
+      { revision },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
+  const seriesMatch = /^\/api\/events\/([^/]+)$/.exec(path);
+  if (
+    seriesMatch &&
+    (request.method === "PATCH" || request.method === "DELETE")
+  ) {
+    let id: string;
+    try {
+      id = decodeURIComponent(seriesMatch[1]);
+    } catch {
+      throw new ApiFailure(404, "EVENT_NOT_FOUND", "No se encontró el evento.");
+    }
+    const revision = await mutateSeries(
+      db,
+      uid,
+      id,
+      request.method,
+      await readBody(),
+    );
+    return Response.json(
+      { revision },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
   if (path !== "/api/events") return undefined;
   if (request.method !== "GET" && request.method !== "POST")
     throw new ApiFailure(

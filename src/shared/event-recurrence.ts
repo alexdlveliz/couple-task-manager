@@ -1,5 +1,10 @@
 import { Temporal } from "@js-temporal/polyfill";
-import type { EventSeries } from "./events";
+import type {
+  EventException,
+  EventOccurrence,
+  EventSeries,
+  EventSnapshot,
+} from "./events";
 
 const gapCache = new WeakMap<
   EventSeries,
@@ -262,4 +267,51 @@ export function projectEvent(
     }
   }
   return output;
+}
+
+/** Project a server-filtered snapshot, retaining the original identity of moves. */
+export function projectEventSnapshot(
+  snapshot: EventSnapshot,
+  from: Temporal.Instant,
+  to: Temporal.Instant,
+): EventOccurrence[] {
+  if (Temporal.Instant.compare(from, to) >= 0) return [];
+  const exceptions = new Map<string, EventException>();
+  const key = (seriesId: string, originalStart: string) =>
+    JSON.stringify([
+      seriesId,
+      Temporal.PlainDateTime.from(originalStart).toString(),
+    ]);
+  for (const exception of snapshot.exceptions)
+    exceptions.set(key(exception.seriesId, exception.originalStart), exception);
+  const intersects = (event: EventOccurrence) => {
+    const start = Temporal.Instant.from(event.startInstant);
+    return (
+      Temporal.Instant.compare(start, to) < 0 &&
+      Temporal.Instant.compare(
+        start.add({ milliseconds: event.durationMs }),
+        from,
+      ) > 0
+    );
+  };
+  const result: EventOccurrence[] = [];
+  for (const series of snapshot.series) {
+    for (const occurrence of projectEvent(series, from, to)) {
+      if (!exceptions.has(key(series.id, occurrence.startLocal))) {
+        result.push({
+          ...occurrence,
+          seriesId: series.id,
+          originalStart: occurrence.startLocal,
+        });
+      }
+    }
+  }
+  for (const exception of snapshot.exceptions) {
+    if (exception.type === "override" && intersects(exception.occurrence))
+      result.push(exception.occurrence);
+  }
+  result.push(...snapshot.sharedOccurrences.filter(intersects));
+  return result.sort((a, b) =>
+    Temporal.Instant.compare(a.startInstant, b.startInstant),
+  );
 }

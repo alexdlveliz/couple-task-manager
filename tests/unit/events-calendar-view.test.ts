@@ -19,6 +19,12 @@ const event: EventSeries = {
   createdAt: "2026-01-01T00:00:00Z",
   updatedAt: "2026-01-01T00:00:00Z",
 };
+const wrap = (series: EventSeries[]) => ({
+  revision: 0,
+  series,
+  exceptions: [],
+  sharedOccurrences: [],
+});
 describe("event calendar placement", () => {
   it("shows each recurring occurrence on the days it overlaps", () => {
     const recurring: EventSeries = {
@@ -32,37 +38,41 @@ describe("event calendar placement", () => {
     };
     expect(
       eventsForDay(
-        [recurring],
+        wrap([recurring]),
         Temporal.PlainDate.from("2026-12-17"),
         "UTC",
       ).map((e) => e.startInstant),
     ).toEqual(["2026-12-16T23:00:00Z", "2026-12-17T23:00:00Z"]);
     expect(
-      eventsForDay([recurring], Temporal.PlainDate.from("2026-12-19"), "UTC"),
+      eventsForDay(
+        wrap([recurring]),
+        Temporal.PlainDate.from("2026-12-19"),
+        "UTC",
+      ),
     ).toHaveLength(0);
   });
   it("includes each overlapping day and excludes an exact midnight end", () => {
     expect(
-      eventsForDay([event], Temporal.PlainDate.from("2026-12-16"), "UTC"),
+      eventsForDay(wrap([event]), Temporal.PlainDate.from("2026-12-16"), "UTC"),
     ).toHaveLength(1);
     expect(
-      eventsForDay([event], Temporal.PlainDate.from("2026-12-17"), "UTC"),
+      eventsForDay(wrap([event]), Temporal.PlainDate.from("2026-12-17"), "UTC"),
     ).toHaveLength(1);
     expect(
-      eventsForDay([event], Temporal.PlainDate.from("2026-12-18"), "UTC"),
+      eventsForDay(wrap([event]), Temporal.PlainDate.from("2026-12-18"), "UTC"),
     ).toHaveLength(0);
   });
   it("uses the viewer calendar zone for date intersections", () => {
     expect(
       eventsForDay(
-        [event],
+        wrap([event]),
         Temporal.PlainDate.from("2026-12-15"),
         "Pacific/Honolulu",
       ),
     ).toHaveLength(0);
     expect(
       eventsForDay(
-        [event],
+        wrap([event]),
         Temporal.PlainDate.from("2026-12-16"),
         "Pacific/Honolulu",
       ),

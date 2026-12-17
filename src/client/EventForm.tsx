@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { Temporal } from "@js-temporal/polyfill";
-import type { EventRecurrence, EventDstPolicy } from "../shared/events";
+import type {
+  EventRecurrence,
+  EventDstPolicy,
+  EventSeries,
+  EventOccurrence,
+} from "../shared/events";
 import { ApiError } from "./api";
 import {
   parseCreateEvent,
@@ -16,6 +21,19 @@ const weekdayNames = [
   "Sábado",
   "Domingo",
 ];
+
+function resolutionFor(
+  instant: Temporal.Instant,
+  zone: string,
+  local = instant.toZonedDateTimeISO(zone).toPlainDateTime(),
+): "earlier" | "later" {
+  return local
+    .toZonedDateTime(zone, { disambiguation: "earlier" })
+    .toInstant()
+    .equals(instant)
+    ? "earlier"
+    : "later";
+}
 
 export interface EventCreateInput {
   title: string;
@@ -33,32 +51,76 @@ export function EventForm({
   onSave,
   onCancel,
   offline = false,
+  initial,
+  singleOccurrence = false,
 }: {
   onSave: (value: EventCreateInput) => Promise<void>;
   onCancel: () => void;
   offline?: boolean;
+  initial?: EventSeries | EventOccurrence;
+  singleOccurrence?: boolean;
 }) {
   const [value, setValue] = useState<EventCreateInput>({
-    title: "",
-    description: "",
-    visibility: "shared",
-    startLocal: "",
-    endLocal: "",
-    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    title: initial?.title ?? "",
+    description: initial?.description ?? "",
+    visibility: initial?.visibility ?? "shared",
+    startLocal: initial?.startLocal ?? "",
+    endLocal: initial
+      ? Temporal.Instant.from(initial.startInstant)
+          .add({ milliseconds: initial.durationMs })
+          .toZonedDateTimeISO(initial.timeZone)
+          .toPlainDateTime()
+          .toString()
+      : "",
+    timeZone:
+      initial?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+    startResolution: initial
+      ? resolutionFor(
+          Temporal.Instant.from(initial.startInstant),
+          initial.timeZone,
+          Temporal.PlainDateTime.from(initial.startLocal),
+        )
+      : undefined,
+    endResolution: initial
+      ? resolutionFor(
+          Temporal.Instant.from(initial.startInstant).add({
+            milliseconds: initial.durationMs,
+          }),
+          initial.timeZone,
+        )
+      : undefined,
   });
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [frequency, setFrequency] = useState<
     "none" | EventRecurrence["frequency"]
-  >("none");
-  const [interval, setInterval] = useState("1");
-  const [weekdays, setWeekdays] = useState<number[]>([]);
-  const [ending, setEnding] = useState<"never" | "until" | "count">("never");
-  const [untilDate, setUntilDate] = useState("");
-  const [occurrenceCount, setOccurrenceCount] = useState("1");
-  const [gap, setGap] = useState<"" | EventDstPolicy["gap"]>("");
-  const [overlap, setOverlap] = useState<"" | EventDstPolicy["overlap"]>("");
+  >(singleOccurrence ? "none" : (initial?.recurrence?.frequency ?? "none"));
+  const [interval, setInterval] = useState(
+    String(initial?.recurrence?.interval ?? 1),
+  );
+  const [weekdays, setWeekdays] = useState<number[]>(
+    initial?.recurrence?.weekdays ?? [],
+  );
+  const [ending, setEnding] = useState<"never" | "until" | "count">(
+    initial?.recurrence?.ending.type ?? "never",
+  );
+  const [untilDate, setUntilDate] = useState(
+    initial?.recurrence?.ending.type === "until"
+      ? initial.recurrence.ending.untilDate
+      : "",
+  );
+  const [occurrenceCount, setOccurrenceCount] = useState(
+    initial?.recurrence?.ending.type === "count"
+      ? String(initial.recurrence.ending.count)
+      : "1",
+  );
+  const [gap, setGap] = useState<"" | EventDstPolicy["gap"]>(
+    initial?.dstPolicy?.gap ?? "",
+  );
+  const [overlap, setOverlap] = useState<"" | EventDstPolicy["overlap"]>(
+    initial?.dstPolicy?.overlap ?? "",
+  );
   let initialDay = 0;
   try {
     initialDay = Temporal.PlainDateTime.from(value.startLocal).dayOfWeek;
@@ -130,7 +192,7 @@ export function EventForm({
       }}
       className="event-form"
     >
-      <h2>Nuevo evento</h2>
+      <h2>{initial ? "Editar evento" : "Nuevo evento"}</h2>
       <label>
         Título
         <input
@@ -214,21 +276,23 @@ export function EventForm({
         />
       </label>
       <p>Duración: {duration || "Completa las fechas para calcularla."}</p>
-      <label>
-        Repetir
-        <select
-          value={frequency}
-          onChange={(e) => {
-            setFrequency(e.target.value as typeof frequency);
-          }}
-        >
-          <option value="none">No se repite</option>
-          <option value="daily">Cada día</option>
-          <option value="weekly">Cada semana</option>
-          <option value="monthly">Cada mes</option>
-          <option value="yearly">Cada año</option>
-        </select>
-      </label>
+      {!singleOccurrence && (
+        <label>
+          Repetir
+          <select
+            value={frequency}
+            onChange={(e) => {
+              setFrequency(e.target.value as typeof frequency);
+            }}
+          >
+            <option value="none">No se repite</option>
+            <option value="daily">Cada día</option>
+            <option value="weekly">Cada semana</option>
+            <option value="monthly">Cada mes</option>
+            <option value="yearly">Cada año</option>
+          </select>
+        </label>
+      )}
       {frequency !== "none" && (
         <fieldset>
           <legend>Opciones de repetición</legend>
@@ -415,7 +479,7 @@ export function EventForm({
               setValue({ ...value, visibility: "private" });
             }}
           />{" "}
-          Privado. Solo tú puedes verlo.
+          Privado. Solo la persona que creó el evento puede verlo.
         </label>
       </fieldset>
       {error && (

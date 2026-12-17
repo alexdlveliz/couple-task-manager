@@ -156,10 +156,11 @@ export async function fanOutEventReminders(
         .prepare(
           `INSERT OR IGNORE INTO event_reminder_deliveries(job_id,registration_id,next_attempt_at)
         SELECT j.id,r.id,? FROM event_reminder_jobs j JOIN event_series e ON e.id=j.series_id AND e.version=j.series_version
-        JOIN partners p ON p.uid=j.recipient_uid AND p.enabled=1 AND (e.visibility='shared' OR e.creator_uid=p.uid)
+        LEFT JOIN event_exceptions x ON x.series_id=e.id AND x.original_start=j.original_start
+        JOIN partners p ON p.uid=j.recipient_uid AND p.enabled=1 AND (CASE WHEN x.state='override' THEN json_extract(x.override_data,'$.visibility') ELSE e.visibility END='shared' OR e.creator_uid=p.uid)
         JOIN notification_registrations r ON r.partner_uid=p.uid AND r.active=1 AND (r.expiration_time IS NULL OR r.expiration_time>?)
         WHERE j.id=? AND j.fanned_out_at IS NULL AND j.target_at>?
-        AND NOT EXISTS (SELECT 1 FROM event_exceptions x WHERE x.series_id=e.id AND x.original_start=j.original_start)`,
+        AND (x.state IS NULL OR (x.state='override' AND abs((julianday(j.target_at)-julianday(x.effective_start_instant))*86400 + CASE WHEN j.point='advance' THEN 86400 ELSE 0 END)<0.01))`,
         )
         .bind(
           instant,

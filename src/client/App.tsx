@@ -65,6 +65,19 @@ function EventsArea({
           const revision = await createEventApi(api).create(input);
           await refresh(revision);
         }}
+        onMutate={async (id, version, fields, originalStart) => {
+          if (!online || !navigator.onLine || state !== "fresh")
+            throw new Error(
+              "Conéctate y actualiza el calendario antes de guardar.",
+            );
+          const revision = await createEventApi(api).mutate(
+            id,
+            version,
+            fields,
+            originalStart,
+          );
+          await refresh(revision);
+        }}
         onRetry={() => {
           void refresh();
         }}

@@ -34,6 +34,41 @@ const object = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === "object" && !Array.isArray(v);
 const revision = (v: unknown): v is number =>
   Number.isSafeInteger(v) && (v as number) >= 0;
+function validOriginal(value: unknown): value is string {
+  try {
+    if (typeof value !== "string") return false;
+    Temporal.PlainDateTime.from(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+function validOccurrence(value: unknown): boolean {
+  if (!object(value)) return false;
+  if (!validOriginal(value.originalStart)) return false;
+  return (
+    typeof value.seriesId === "string" &&
+    !!value.seriesId.trim() &&
+    typeof value.creatorUid === "string" &&
+    !!value.creatorUid.trim() &&
+    (value.visibility === "shared" || value.visibility === "private") &&
+    typeof value.title === "string" &&
+    !!value.title.trim() &&
+    (value.description === null || typeof value.description === "string") &&
+    revision(value.version) &&
+    value.version > 0 &&
+    typeof value.durationMs === "number" &&
+    Number.isSafeInteger(value.durationMs) &&
+    value.durationMs > 0 &&
+    value.recurrence === null &&
+    value.dstPolicy === null &&
+    validTimes({
+      ...value,
+      createdAt: "2000-01-01T00:00:00Z",
+      updatedAt: "2000-01-01T00:00:00Z",
+    })
+  );
+}
 function validTimes(e: Record<string, unknown>): boolean {
   try {
     if (
@@ -88,8 +123,22 @@ export function isEventSnapshot(v: unknown): v is EventSnapshot {
         typeof e.updatedAt === "string" &&
         validRecurrence(e),
     ) &&
-    v.exceptions.length === 0 &&
-    v.sharedOccurrences.length === 0
+    v.exceptions.every(
+      (e: unknown) =>
+        object(e) &&
+        typeof e.seriesId === "string" &&
+        validOriginal(e.originalStart) &&
+        (e.type === "suppression" ||
+          (e.type === "override" &&
+            validOccurrence(e.occurrence) &&
+            object(e.occurrence) &&
+            e.occurrence.seriesId === e.seriesId &&
+            e.occurrence.originalStart === e.originalStart)),
+    ) &&
+    v.sharedOccurrences.every(
+      (e: unknown) =>
+        validOccurrence(e) && object(e) && e.visibility === "shared",
+    )
   );
 }
 export function createEventApi(api: ReturnType<typeof createApi>) {
@@ -116,6 +165,21 @@ export function createEventApi(api: ReturnType<typeof createApi>) {
       const { data } = await api.eventRequest("/api/events", {
         method: "POST",
         body: JSON.stringify(input),
+      });
+      if (!object(data) || !revision(data.revision))
+        throw new Error("No se pudo confirmar el evento.");
+      return data.revision;
+    },
+    async mutate(
+      id: string,
+      version: number,
+      fields?: CreateEventInput,
+      originalStart?: string,
+    ): Promise<number> {
+      const path = `/api/events/${encodeURIComponent(id)}${originalStart === undefined ? "" : `/occurrences/${encodeURIComponent(originalStart)}`}`;
+      const { data } = await api.eventRequest(path, {
+        method: fields ? "PATCH" : "DELETE",
+        body: JSON.stringify(fields ? { version, fields } : { version }),
       });
       if (!object(data) || !revision(data.revision))
         throw new Error("No se pudo confirmar el evento.");

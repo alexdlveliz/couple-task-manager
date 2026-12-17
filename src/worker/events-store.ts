@@ -126,8 +126,8 @@ export async function createEvent(
   const [created, , version] = await db.batch([
     db
       .prepare(
-        `INSERT INTO event_series (id,creator_uid,visibility,title,description,start_local,time_zone,start_instant,duration_ms,created_at,updated_at)
-      SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM partners WHERE uid=? AND enabled=1)
+        `INSERT INTO event_series (id,creator_uid,visibility,title,description,start_local,time_zone,start_instant,duration_ms,recurrence,dst_policy,created_at,updated_at)
+      SELECT ?,?,?,?,?,?,?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM partners WHERE uid=? AND enabled=1)
       AND (SELECT count(*) FROM partners)=2`,
       )
       .bind(
@@ -140,6 +140,8 @@ export async function createEvent(
         fields.timeZone,
         fields.startInstant,
         fields.durationMs,
+        fields.recurrence === null ? null : JSON.stringify(fields.recurrence),
+        fields.dstPolicy === null ? null : JSON.stringify(fields.dstPolicy),
         now,
         now,
         uid,

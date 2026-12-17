@@ -1,5 +1,6 @@
 import { Temporal } from "@js-temporal/polyfill";
 import type { EventFields, EventVisibility } from "./events";
+import { parseEventRecurrence } from "./event-recurrence-validation";
 
 export class EventValidationError extends Error {
   constructor(public fields: Record<string, string>) {
@@ -52,6 +53,8 @@ export function parseCreateEvent(input: unknown): EventFields {
     "timeZone",
     "startResolution",
     "endResolution",
+    "recurrence",
+    "dstPolicy",
   ];
   if (Object.keys(data).some((key) => !allowed.includes(key)))
     throw new EventValidationError({});
@@ -84,6 +87,19 @@ export function parseCreateEvent(input: unknown): EventFields {
     throw new EventValidationError({
       endLocal: "La fecha de fin debe ser posterior al inicio.",
     });
+  let recurrence: EventFields["recurrence"] = null;
+  let dstPolicy: EventFields["dstPolicy"] = null;
+  if (data.recurrence !== undefined && data.recurrence !== null) {
+    ({ recurrence, dstPolicy } = parseEventRecurrence(
+      data.recurrence,
+      data.dstPolicy,
+      data.startLocal as string,
+    ));
+  } else if (data.dstPolicy !== undefined && data.dstPolicy !== null) {
+    throw new EventValidationError({
+      recurrence: "Revisa la repetición y las opciones de horario.",
+    });
+  }
   return {
     title,
     description: typeof data.description === "string" ? data.description : null,
@@ -92,7 +108,7 @@ export function parseCreateEvent(input: unknown): EventFields {
     timeZone: data.timeZone as string,
     startInstant: start.toString(),
     durationMs,
-    recurrence: null,
-    dstPolicy: null,
+    recurrence,
+    dstPolicy,
   };
 }

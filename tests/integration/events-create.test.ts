@@ -30,6 +30,81 @@ const fields = {
 };
 
 describe("event collection", () => {
+  it("persists a recurrence and its DST policy in the authorized snapshot", async () => {
+    await env.DB.prepare(
+      "INSERT INTO partners VALUES (1,'a','Ana',1),(2,'b','Bea',1)",
+    ).run();
+    const recurrence = {
+      frequency: "weekly",
+      interval: 2,
+      weekdays: [3, 5],
+      ending: { type: "count", count: 5 },
+    };
+    const dstPolicy = { gap: "skip", overlap: "later" };
+    for (const invalid of [
+      { recurrence: { ...recurrence, weekdays: [5] }, dstPolicy },
+      { recurrence: { ...recurrence, interval: 0 }, dstPolicy },
+      {
+        recurrence: {
+          ...recurrence,
+          ending: { type: "until", untilDate: "2026-12-15" },
+        },
+        dstPolicy,
+      },
+      { recurrence, dstPolicy: null },
+    ]) {
+      expect(
+        (
+          await worker.fetch(
+            request("a", {
+              method: "POST",
+              body: JSON.stringify({ ...fields, ...invalid }),
+            }),
+            local,
+          )
+        ).status,
+      ).toBe(400);
+    }
+    const response = await worker.fetch(
+      request("a", {
+        method: "POST",
+        body: JSON.stringify({ ...fields, recurrence, dstPolicy }),
+      }),
+      local,
+    );
+    expect(response.status).toBe(201);
+    const snapshot = await worker.fetch(request("b"), local);
+    expect(await snapshot.json()).toMatchObject({
+      series: [{ recurrence, dstPolicy }],
+    });
+    const privateResponse = await worker.fetch(
+      request("a", {
+        method: "POST",
+        body: JSON.stringify({
+          ...fields,
+          title: "Solo yo",
+          visibility: "private",
+          recurrence,
+          dstPolicy,
+        }),
+      }),
+      local,
+    );
+    expect(privateResponse.status).toBe(201);
+    const otherSnapshot: { series: { title: string }[] } = await (
+      await worker.fetch(request("b"), local)
+    ).json();
+    expect(otherSnapshot.series.map((event) => event.title)).toEqual(["Cena"]);
+    const ownSnapshot: { series: { title: string }[] } = await (
+      await worker.fetch(request("a"), local)
+    ).json();
+    expect(ownSnapshot.series.map((event) => event.title)).toContain("Solo yo");
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM event_series"),
+      env.DB.prepare("DELETE FROM event_viewer_revisions"),
+      env.DB.prepare("DELETE FROM partners"),
+    ]);
+  });
   it("filters private events, tracks per-viewer revisions and rejects untrusted input", async () => {
     await env.DB.prepare(
       "INSERT INTO partners VALUES (1,'a','Ana',1),(2,'b','Bea',1)",

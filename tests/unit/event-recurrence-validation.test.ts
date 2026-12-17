@@ -33,6 +33,51 @@ describe("recurrence validation", () => {
       parseEventRecurrence(weekly, null, "2026-12-16T18:00"),
     ).toThrow();
   });
+  it.each(["daily", "monthly", "yearly"])(
+    "accepts %s rules with an inclusive end date",
+    (frequency) => {
+      const rule = {
+        frequency,
+        interval: 2,
+        ending: { type: "until", untilDate: "2026-12-16" },
+      };
+      expect(parseEventRecurrence(rule, policy, "2026-12-16T18:00")).toEqual({
+        recurrence: rule,
+        dstPolicy: policy,
+      });
+    },
+  );
+  it.each([
+    { ...weekly, interval: 1.5 },
+    { ...weekly, interval: Number.MAX_SAFE_INTEGER + 1 },
+    { ...weekly, weekdays: [] },
+    { ...weekly, weekdays: [0, 3] },
+    { ...weekly, weekdays: [3, 8] },
+    { ...weekly, ending: { type: "until", untilDate: "2026-02-30" } },
+    { ...weekly, ending: { type: "count", count: 1.5 } },
+    { ...weekly, ending: { type: "never", count: 3 } },
+    { ...weekly, unexpected: true },
+  ])("rejects malformed rule fields", (rule) => {
+    expect(() =>
+      parseEventRecurrence(rule, policy, "2026-12-16T18:00"),
+    ).toThrow();
+  });
+  it("rejects weekdays on nonweekly rules and unknown DST policies", () => {
+    expect(() =>
+      parseEventRecurrence(
+        { ...weekly, frequency: "daily" },
+        policy,
+        "2026-12-16T18:00",
+      ),
+    ).toThrow();
+    expect(() =>
+      parseEventRecurrence(
+        weekly,
+        { gap: "skip", overlap: "earlier", extra: true },
+        "2026-12-16T18:00",
+      ),
+    ).toThrow();
+  });
   it("rejects a non-string frequency even when it can be stringified", () => {
     expect(() =>
       parseEventRecurrence(

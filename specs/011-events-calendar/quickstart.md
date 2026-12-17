@@ -1,6 +1,6 @@
 # Quickstart and Validation: Events Calendar
 
-The calendar supports one-time and recurring events. Reminders and event management are later phases. See [validation.md](validation.md) for checks actually run and outstanding validation. Use only local/emulator services and test accounts. See [README](../../README.md) and [fixture instructions](../../scripts/README.md) for full environment prerequisites and credentials.
+The calendar supports one-time and recurring events and best-effort reminders. Event management is a later phase. See [validation.md](validation.md) for checks actually run and outstanding validation. Use only local/emulator services and test accounts. See [README](../../README.md) and [fixture instructions](../../scripts/README.md) for full environment prerequisites and credentials.
 
 ## Setup
 

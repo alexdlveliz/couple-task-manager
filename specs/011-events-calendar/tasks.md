@@ -81,17 +81,17 @@ description: "Dependency-ordered implementation tasks for the events calendar"
 
 ### Tests
 
-- [ ] T030 [P] [US4] Test target instant arithmetic, existing-past versus delayed-due eligibility, recurrence horizon and generation deduplication in `tests/unit/event-reminders.test.ts`.
-- [ ] T031 [P] [US4] Test D1 reminder uniqueness, recipient filtering, device fanout, retries, leases, stale-job invalidation and best-effort failure in `tests/integration/event-reminders.test.ts`.
-- [ ] T032 [P] [US4] Test notification permission/unavailable messaging and saving without notification permission in `tests/browser/event-notifications.spec.ts`.
+- [X] T030 [P] [US4] Test target instant arithmetic, existing-past versus delayed-due eligibility, recurrence horizon and generation deduplication in `tests/unit/event-reminders.test.ts`.
+- [X] T031 [P] [US4] Test D1 reminder uniqueness, recipient filtering, device fanout, retries, leases, stale-job invalidation and best-effort failure in `tests/integration/event-reminders.test.ts`.
+- [X] T032 [P] [US4] Test notification permission/unavailable messaging and saving without notification permission in `tests/browser/event-notifications.spec.ts`.
 
 ### Implementation
 
-- [ ] T033 [US4] Add event-compatible reminder schedule/outbox, unique `(series generation, original occurrence identity, point, recipient)` keys, target-time indexes and retention-safe state in `migrations/0009_event_reminders.sql`; preserve existing task notification schema and data.
-- [ ] T034 [US4] Implement bounded rolling projection, 24-hour instant subtraction, start targets, creation/reschedule eligibility cutoffs and per-recipient deduplicated generation in `src/worker/event-reminders.ts`; distinguish already-past targets from eligible jobs delayed by outage.
-- [ ] T035 [US4] Integrate bounded event due processing with existing minute scheduling in `src/worker/notification-scheduler.ts` and `src/worker/index.ts`; recheck current occurrence version, cancellation, visibility, enabled recipient and eligible device immediately before each submission.
-- [ ] T036 [US4] Integrate event outbox leasing, retry, invalidation and Spanish push content without descriptions in `src/worker/notification-delivery.ts` and `src/worker/notification-maintenance.ts`; retain task behavior and never treat external submission as guaranteed receipt or exactly-once device delivery.
-- [ ] T037 [US4] Add save-independent notification status, unavailable guidance and reminder timing details in `src/client/EventsCalendar.tsx` and `src/client/NotificationSettings.tsx`; preserve existing supported-device and iPhone guidance.
+- [X] T033 [US4] Add event-compatible reminder schedule/outbox, unique `(series generation, original occurrence identity, point, recipient)` keys, target-time indexes and retention-safe state in `migrations/0009_event_reminders.sql`; preserve existing task notification schema and data.
+- [X] T034 [US4] Implement bounded rolling projection, 24-hour instant subtraction, start targets, creation/reschedule eligibility cutoffs and per-recipient deduplicated generation in `src/worker/event-reminders.ts`; distinguish already-past targets from eligible jobs delayed by outage.
+- [X] T035 [US4] Integrate bounded event due processing with existing minute scheduling in `src/worker/notification-scheduler.ts` and `src/worker/index.ts`; recheck current occurrence version, cancellation, visibility, enabled recipient and eligible device immediately before each submission.
+- [X] T036 [US4] Integrate event outbox leasing, retry, invalidation and Spanish push content without descriptions in `src/worker/notification-delivery.ts` and `src/worker/notification-maintenance.ts`; retain task behavior and never treat external submission as guaranteed receipt or exactly-once device delivery.
+- [X] T037 [US4] Add save-independent notification status, unavailable guidance and reminder timing details in `src/client/EventsCalendar.tsx` and `src/client/NotificationSettings.tsx`; preserve existing supported-device and iPhone guidance.
 - [ ] T038 [US4] Run controlled-clock and supported-device reminder checks from `specs/011-events-calendar/quickstart.md`; record generation, submission, delivery limitations and untested device cases in `specs/011-events-calendar/validation.md`.
 
 ## Phase 6: User Story 3 — Manage an event or series (P2)

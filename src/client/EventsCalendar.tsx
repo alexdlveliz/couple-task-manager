@@ -138,7 +138,9 @@ export function EventsCalendar({
         </p>
       )}
       <p>
-        Los recordatorios de eventos aún no están disponibles.{" "}
+        Los recordatorios se envían 24 horas antes y al inicio de cada evento.
+        La entrega depende de las notificaciones de este dispositivo y no está
+        garantizada.{" "}
         <button onClick={onNotifications}>Estado de notificaciones</button>
       </p>
       {!snapshot ? (

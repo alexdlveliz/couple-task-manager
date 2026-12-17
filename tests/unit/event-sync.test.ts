@@ -71,4 +71,28 @@ describe("event snapshot validation", () => {
     ])
       expect(isEventSnapshot(wrap({ ...event, ...bad }))).toBe(false);
   });
+  it("accepts validated recurring snapshots and rejects malformed policies", () => {
+    const recurring = {
+      ...event,
+      recurrence: {
+        frequency: "weekly",
+        interval: 1,
+        weekdays: [3, 5],
+        ending: { type: "count", count: 4 },
+      },
+      dstPolicy: { gap: "skip", overlap: "later" },
+    };
+    expect(isEventSnapshot(wrap(recurring))).toBe(true);
+    expect(isEventSnapshot(wrap({ ...recurring, dstPolicy: null }))).toBe(
+      false,
+    );
+    expect(
+      isEventSnapshot(
+        wrap({
+          ...recurring,
+          recurrence: { ...recurring.recurrence, weekdays: [5] },
+        }),
+      ),
+    ).toBe(false);
+  });
 });

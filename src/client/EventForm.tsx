@@ -1,9 +1,21 @@
 import { useState } from "react";
+import { Temporal } from "@js-temporal/polyfill";
+import type { EventRecurrence, EventDstPolicy } from "../shared/events";
 import { ApiError } from "./api";
 import {
   parseCreateEvent,
   EventValidationError,
 } from "../shared/event-validation";
+
+const weekdayNames = [
+  "Lunes",
+  "Martes",
+  "Miércoles",
+  "Jueves",
+  "Viernes",
+  "Sábado",
+  "Domingo",
+];
 
 export interface EventCreateInput {
   title: string;
@@ -14,6 +26,8 @@ export interface EventCreateInput {
   timeZone: string;
   startResolution?: "earlier" | "later";
   endResolution?: "earlier" | "later";
+  recurrence?: EventRecurrence;
+  dstPolicy?: EventDstPolicy;
 }
 export function EventForm({
   onSave,
@@ -35,6 +49,22 @@ export function EventForm({
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [frequency, setFrequency] = useState<
+    "none" | EventRecurrence["frequency"]
+  >("none");
+  const [interval, setInterval] = useState("1");
+  const [weekdays, setWeekdays] = useState<number[]>([]);
+  const [ending, setEnding] = useState<"never" | "until" | "count">("never");
+  const [untilDate, setUntilDate] = useState("");
+  const [occurrenceCount, setOccurrenceCount] = useState("1");
+  const [gap, setGap] = useState<"" | EventDstPolicy["gap"]>("");
+  const [overlap, setOverlap] = useState<"" | EventDstPolicy["overlap"]>("");
+  let initialDay = 0;
+  try {
+    initialDay = Temporal.PlainDateTime.from(value.startLocal).dayOfWeek;
+  } catch {
+    /* Start is not complete yet. */
+  }
   let duration = "";
   try {
     const ms = parseCreateEvent(value).durationMs;
@@ -45,11 +75,39 @@ export function EventForm({
   async function submit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     try {
-      parseCreateEvent(value);
+      const recurrence =
+        frequency === "none"
+          ? undefined
+          : {
+              frequency,
+              interval: Number(interval),
+              ...(frequency === "weekly"
+                ? {
+                    weekdays: Array.from(
+                      new Set([...weekdays, initialDay]),
+                    ).sort((a, b) => a - b),
+                  }
+                : {}),
+              ending:
+                ending === "never"
+                  ? { type: "never" as const }
+                  : ending === "until"
+                    ? { type: "until" as const, untilDate }
+                    : {
+                        type: "count" as const,
+                        count: Number(occurrenceCount),
+                      },
+            };
+      const dstPolicy = frequency === "none" ? undefined : { gap, overlap };
+      const input = {
+        ...value,
+        ...(recurrence ? { recurrence, dstPolicy } : {}),
+      };
+      parseCreateEvent(input);
       setBusy(true);
       setError("");
       setFieldErrors({});
-      await onSave(value);
+      await onSave(input as EventCreateInput);
     } catch (err) {
       const fields =
         err instanceof EventValidationError || err instanceof ApiError
@@ -156,6 +214,153 @@ export function EventForm({
         />
       </label>
       <p>Duración: {duration || "Completa las fechas para calcularla."}</p>
+      <label>
+        Repetir
+        <select
+          value={frequency}
+          onChange={(e) => {
+            setFrequency(e.target.value as typeof frequency);
+          }}
+        >
+          <option value="none">No se repite</option>
+          <option value="daily">Cada día</option>
+          <option value="weekly">Cada semana</option>
+          <option value="monthly">Cada mes</option>
+          <option value="yearly">Cada año</option>
+        </select>
+      </label>
+      {frequency !== "none" && (
+        <fieldset>
+          <legend>Opciones de repetición</legend>
+          <label>
+            Intervalo
+            <input
+              type="number"
+              min="1"
+              step="1"
+              required
+              value={interval}
+              onChange={(e) => {
+                setInterval(e.target.value);
+              }}
+            />
+          </label>
+          {frequency === "weekly" && (
+            <fieldset className="event-weekdays">
+              <legend>Días de la semana</legend>
+              {weekdayNames.map((name, index) => {
+                const day = index + 1;
+                return (
+                  <label key={name}>
+                    <input
+                      type="checkbox"
+                      checked={day === initialDay || weekdays.includes(day)}
+                      disabled={day === initialDay}
+                      onChange={(e) => {
+                        setWeekdays(
+                          e.target.checked
+                            ? [...weekdays, day]
+                            : weekdays.filter((d) => d !== day),
+                        );
+                      }}
+                    />{" "}
+                    {name}
+                    {day === initialDay ? " (inicio)" : ""}
+                  </label>
+                );
+              })}
+            </fieldset>
+          )}
+          <label>
+            Finalizar
+            <select
+              value={ending}
+              onChange={(e) => {
+                setEnding(e.target.value as typeof ending);
+              }}
+            >
+              <option value="never">Nunca</option>
+              <option value="until">En una fecha</option>
+              <option value="count">Después de varias ocurrencias</option>
+            </select>
+          </label>
+          {ending === "until" && (
+            <label>
+              Fecha final
+              <input
+                type="date"
+                required
+                value={untilDate}
+                onChange={(e) => {
+                  setUntilDate(e.target.value);
+                }}
+              />
+            </label>
+          )}
+          {ending === "count" && (
+            <label>
+              Número de ocurrencias
+              <input
+                type="number"
+                min="1"
+                step="1"
+                required
+                value={occurrenceCount}
+                onChange={(e) => {
+                  setOccurrenceCount(e.target.value);
+                }}
+              />
+            </label>
+          )}
+          <label>
+            Si una hora futura no existe
+            <select
+              required
+              value={gap}
+              onChange={(e) => {
+                setGap(e.target.value as typeof gap);
+              }}
+            >
+              <option value="">Elige una opción</option>
+              <option value="skip">Omitir esa ocurrencia</option>
+              <option value="forward">Mover hacia adelante</option>
+            </select>
+          </label>
+          <label>
+            Si una hora futura se repite
+            <select
+              required
+              value={overlap}
+              onChange={(e) => {
+                setOverlap(e.target.value as typeof overlap);
+              }}
+            >
+              <option value="">Elige una opción</option>
+              <option value="earlier">Usar la hora anterior</option>
+              <option value="later">Usar la hora posterior</option>
+            </select>
+          </label>
+          <p>
+            Se repite cada {interval || "…"}{" "}
+            {frequency === "daily"
+              ? "día(s)"
+              : frequency === "weekly"
+                ? "semana(s)"
+                : frequency === "monthly"
+                  ? "mes(es)"
+                  : "año(s)"}
+            {frequency === "weekly" &&
+              `: ${weekdayNames.filter((_, index) => index + 1 === initialDay || weekdays.includes(index + 1)).join(", ")}`}
+            ;{" "}
+            {ending === "never"
+              ? "sin fecha final"
+              : ending === "until"
+                ? `hasta ${untilDate || "la fecha elegida"}, inclusive`
+                : `${occurrenceCount || "…"} ocurrencia(s), incluyendo la primera`}
+            .
+          </p>
+        </fieldset>
+      )}
       <label>
         Si la hora de inicio cambia por horario de verano
         <select

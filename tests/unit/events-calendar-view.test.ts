@@ -20,6 +20,27 @@ const event: EventSeries = {
   updatedAt: "2026-01-01T00:00:00Z",
 };
 describe("event calendar placement", () => {
+  it("shows each recurring occurrence on the days it overlaps", () => {
+    const recurring: EventSeries = {
+      ...event,
+      recurrence: {
+        frequency: "daily",
+        interval: 1,
+        ending: { type: "count", count: 2 },
+      },
+      dstPolicy: { gap: "skip", overlap: "earlier" },
+    };
+    expect(
+      eventsForDay(
+        [recurring],
+        Temporal.PlainDate.from("2026-12-17"),
+        "UTC",
+      ).map((e) => e.startInstant),
+    ).toEqual(["2026-12-16T23:00:00Z", "2026-12-17T23:00:00Z"]);
+    expect(
+      eventsForDay([recurring], Temporal.PlainDate.from("2026-12-19"), "UTC"),
+    ).toHaveLength(0);
+  });
   it("includes each overlapping day and excludes an exact midnight end", () => {
     expect(
       eventsForDay([event], Temporal.PlainDate.from("2026-12-16"), "UTC"),

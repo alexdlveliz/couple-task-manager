@@ -1,5 +1,11 @@
 import { Temporal } from "@js-temporal/polyfill";
-import type { EventSnapshot, EventVisibility } from "../shared/events";
+import type {
+  EventSnapshot,
+  EventVisibility,
+  EventRecurrence,
+  EventDstPolicy,
+} from "../shared/events";
+import { parseEventRecurrence } from "../shared/event-recurrence-validation";
 import type { createApi } from "./api";
 
 export interface CreateEventInput {
@@ -11,6 +17,18 @@ export interface CreateEventInput {
   timeZone: string;
   startResolution?: "earlier" | "later";
   endResolution?: "earlier" | "later";
+  recurrence?: EventRecurrence | null;
+  dstPolicy?: EventDstPolicy | null;
+}
+function validRecurrence(e: Record<string, unknown>): boolean {
+  if (e.recurrence === null) return e.dstPolicy === null;
+  if (typeof e.startLocal !== "string") return false;
+  try {
+    parseEventRecurrence(e.recurrence, e.dstPolicy, e.startLocal);
+    return true;
+  } catch {
+    return false;
+  }
 }
 const object = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === "object" && !Array.isArray(v);
@@ -68,8 +86,7 @@ export function isEventSnapshot(v: unknown): v is EventSnapshot {
         validTimes(e) &&
         typeof e.createdAt === "string" &&
         typeof e.updatedAt === "string" &&
-        e.recurrence === null &&
-        e.dstPolicy === null,
+        validRecurrence(e),
     ) &&
     v.exceptions.length === 0 &&
     v.sharedOccurrences.length === 0

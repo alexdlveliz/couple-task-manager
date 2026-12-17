@@ -220,7 +220,7 @@ export function EventsCalendar({
                   <div className="events-day-entries">
                     {entries.slice(0, 2).map((event) => (
                       <button
-                        key={event.id}
+                        key={`${event.id}:${event.startLocal}`}
                         onClick={(e) => {
                           trigger.current = e.currentTarget;
                           setDetail(event);
@@ -252,7 +252,7 @@ export function EventsCalendar({
           <h2>{label(selected)}</h2>
           <ul className="events-agenda">
             {eventsForDay(events, selected, zone).map((event) => (
-              <li key={event.id}>
+              <li key={`${event.id}:${event.startLocal}`}>
                 <button
                   onClick={(e) => {
                     trigger.current = e.currentTarget;

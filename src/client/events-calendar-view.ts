@@ -1,5 +1,6 @@
 import { Temporal } from "@js-temporal/polyfill";
 import type { EventSeries } from "../shared/events";
+import { projectEvent } from "../shared/event-recurrence";
 
 export function eventsForDay(
   events: EventSeries[],
@@ -9,13 +10,6 @@ export function eventsForDay(
   const start = day.toZonedDateTime(zone).toInstant();
   const end = day.add({ days: 1 }).toZonedDateTime(zone).toInstant();
   return events
-    .filter((event) => {
-      const eventStart = Temporal.Instant.from(event.startInstant);
-      const eventEnd = eventStart.add({ milliseconds: event.durationMs });
-      return (
-        Temporal.Instant.compare(eventStart, end) < 0 &&
-        Temporal.Instant.compare(eventEnd, start) > 0
-      );
-    })
+    .flatMap((event) => projectEvent(event, start, end))
     .sort((a, b) => Temporal.Instant.compare(a.startInstant, b.startInstant));
 }

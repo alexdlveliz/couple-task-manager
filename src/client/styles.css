@@ -2067,6 +2067,16 @@ main:has(> form) > p {
   display: grid;
   gap: 0.25rem;
 }
+.event-form .event-weekdays label {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.event-form .event-weekdays input[type="checkbox"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  min-height: 0;
+}
 @media (max-width: 700px) {
   .events-grid {
     margin-inline: -1rem;

@@ -1,5 +1,6 @@
 import { InvalidTokenError, KeyServiceError } from "./auth";
 import { ValidationError } from "../shared/validation";
+import { EventValidationError } from "../shared/event-validation";
 
 export class ApiFailure extends Error {
   constructor(
@@ -21,7 +22,10 @@ export function errorResponse(error: unknown): Response {
       "INVALID_TOKEN",
       "Tu sesión ya no es válida. Inicia sesión de nuevo.",
     );
-  else if (error instanceof ValidationError)
+  else if (
+    error instanceof ValidationError ||
+    error instanceof EventValidationError
+  )
     failure = new ApiFailure(
       400,
       "VALIDATION_ERROR",

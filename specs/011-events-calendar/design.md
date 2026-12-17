@@ -1,6 +1,6 @@
 # Events Calendar — Design Proposal
 
-**Status**: Proposed for review; no UI has been implemented or approved.
+**Status**: Approved by the user on 2026-12-16. UI implementation remains pending.
 
 [Open the interactive visual mock](calendar-mock.html) · [Desktop preview](calendar-desktop.png) · [Mobile preview](calendar-mobile.png). Sample data is illustrative; the mock does not save events.
 
@@ -66,4 +66,4 @@ Keep the full month visible with date numbers and event counts; tapping a day re
 
 ## Decisions to review before implementation
 
-This document recommends one composition based on the existing task calendar, rather than recording an approved visual choice. Review whether the desktop month with entries and the mobile month plus selected-day agenda suit the events workflow. Validate actual responsive and assistive-technology behavior during implementation; these wireframes are not rendered UI.
+The user approved the desktop month with entries and the mobile month with a selected-day agenda. Validate actual responsive and assistive-technology behavior during implementation; these wireframes are not rendered UI.

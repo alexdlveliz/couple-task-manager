@@ -1,4 +1,5 @@
 import { bucketListResponse } from "./bucket-list";
+import { eventsResponse } from "./events";
 import {
   notificationConfig,
   saveSubscription,
@@ -165,6 +166,10 @@ export function createWorker(
         const uid = await verifyFirebaseToken(match[1], env, local);
         await authorizePartner(env.DB, uid);
         const path = url.pathname;
+        const events = await eventsResponse(env.DB, uid, request, path, () =>
+          jsonBody(request, 65536),
+        );
+        if (events) return events;
         const bucket = await bucketListResponse(env.DB, request, path, () =>
           jsonBody(request, 65536),
         );

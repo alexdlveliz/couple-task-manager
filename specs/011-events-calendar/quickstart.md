@@ -1,6 +1,6 @@
 # Quickstart and Validation: Events Calendar
 
-This guide describes the future implementation; none of the event checks below have been run. Use only local/emulator services and test accounts. See [README](../../README.md) and [fixture instructions](../../scripts/README.md) for full environment prerequisites and credentials.
+The one-time calendar is being implemented first. Recurrence, reminders, and event management are later phases. See [validation.md](validation.md) for checks actually run and outstanding validation. Use only local/emulator services and test accounts. See [README](../../README.md) and [fixture instructions](../../scripts/README.md) for full environment prerequisites and credentials.
 
 ## Setup
 

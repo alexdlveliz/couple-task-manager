@@ -12,20 +12,20 @@ description: "Dependency-ordered implementation tasks for the events calendar"
 
 ## Phase 1: Setup
 
-- [ ] T001 Inspect the existing local setup and fixture identities in `README.md` and `scripts/README.md`; prepare only local D1 and demo Firebase emulator as described in `specs/011-events-calendar/quickstart.md`.
-- [ ] T002 Review the proposed calendar mock and interaction flows in `specs/011-events-calendar/design.md` and `specs/011-events-calendar/calendar-mock.html` with the user; record the selected direction before UI implementation, without assuming the current mock is approved.
-- [ ] T003 [P] Inventory current authentication, scoped revisions, cache, calendar, notifications and their callers in `src/worker/index.ts`, `src/worker/tasks.ts`, `src/worker/bucket-list.ts`, `src/client/sync.ts`, `src/client/bucket-sync.ts`, and `src/worker/notification-scheduler.ts`; use `specs/011-events-calendar/plan.md` to document integration points in `specs/011-events-calendar/validation.md`.
+- [X] T001 Inspect the existing local setup and fixture identities in `README.md` and `scripts/README.md`; prepare only local D1 and demo Firebase emulator as described in `specs/011-events-calendar/quickstart.md`.
+- [X] T002 Review the proposed calendar mock and interaction flows in `specs/011-events-calendar/design.md` and `specs/011-events-calendar/calendar-mock.html` with the user; record the selected direction before UI implementation, without assuming the current mock is approved.
+- [X] T003 [P] Inventory current authentication, scoped revisions, cache, calendar, notifications and their callers in `src/worker/index.ts`, `src/worker/tasks.ts`, `src/worker/bucket-list.ts`, `src/client/sync.ts`, `src/client/bucket-sync.ts`, and `src/worker/notification-scheduler.ts`; use `specs/011-events-calendar/plan.md` to document integration points in `specs/011-events-calendar/validation.md`.
 
 ## Phase 2: Foundational prerequisites
 
 **Purpose**: Shared schema and contracts needed by the event stories. No story implementation starts until these are complete.
 
-- [ ] T004 Create event-series, exception, and per-viewer revision schema and indexes in `migrations/0008_events.sql`: opaque ID, creator, `visibility` (`shared` or `private`), nonblank title, optional description, valid local start and IANA zone, positive elapsed duration, revision and timestamps; store a one-time event or recurrence rule and stable original-occurrence identity without materializing an infinite series. Include constraints and atomic mutation support described in `specs/011-events-calendar/data-model.md`.
-- [ ] T005 [P] Define event, authorized snapshot, occurrence, visibility, version and error contracts in `src/shared/events.ts`; represent `visibility` as `shared | private`, description as optional, duration as positive elapsed time, and a single occurrence identity stable across moves.
-- [ ] T006 Implement server-side event field parsing and validation in `src/shared/event-validation.ts`: nonblank title, valid zone and local date/time, end strictly later than start, positive duration, explicit initial DST resolution, and no trusted client-supplied creator; return actionable validation details for Spanish UI.
-- [ ] T007 Add event-domain route registration and enabled-partner authorization plumbing in `src/worker/index.ts` and `src/worker/events.ts`, preserving existing routes and returning matching not-found responses for unauthorized private and nonexistent IDs.
-- [ ] T008 Add independent per-viewer event revision and atomic audience-change helpers in `src/worker/events-store.ts`, including stale-version conflict handling and increments for both old and new audiences on visibility changes.
-- [ ] T009 [P] Add migration and validation checks for authorized identity, event fields and revision invariants in `tests/integration/event-schema.test.ts` and `tests/unit/event-validation.test.ts`.
+- [X] T004 Create event-series, exception, and per-viewer revision schema and indexes in `migrations/0008_events.sql`: opaque ID, creator, `visibility` (`shared` or `private`), nonblank title, optional description, valid local start and IANA zone, positive elapsed duration, revision and timestamps; store a one-time event or recurrence rule and stable original-occurrence identity without materializing an infinite series. Include constraints and atomic mutation support described in `specs/011-events-calendar/data-model.md`.
+- [X] T005 [P] Define event, authorized snapshot, occurrence, visibility, version and error contracts in `src/shared/events.ts`; represent `visibility` as `shared | private`, description as optional, duration as positive elapsed time, and a single occurrence identity stable across moves.
+- [X] T006 Implement server-side event field parsing and validation in `src/shared/event-validation.ts`: nonblank title, valid zone and local date/time, end strictly later than start, positive duration, explicit initial DST resolution, and no trusted client-supplied creator; return actionable validation details for Spanish UI.
+- [X] T007 Add event-domain route registration and enabled-partner authorization plumbing in `src/worker/index.ts` and `src/worker/events.ts`, preserving existing routes and returning matching not-found responses for unauthorized private and nonexistent IDs.
+- [X] T008 Add independent per-viewer event revision and atomic audience-change helpers in `src/worker/events-store.ts`, including stale-version conflict handling and increments for both old and new audiences on visibility changes.
+- [X] T009 [P] Add migration and validation checks for authorized identity, event fields and revision invariants in `tests/integration/event-schema.test.ts` and `tests/unit/event-validation.test.ts`.
 
 **Checkpoint**: Shared schema, contracts, validation and authorization primitives are ready; T002 gates UI tasks but does not block non-UI work.
 
@@ -37,20 +37,20 @@ description: "Dependency-ordered implementation tasks for the events calendar"
 
 ### Tests
 
-- [ ] T010 [P] [US1] Cover create/list authorization, invalid inputs, versioned snapshots and 404 privacy for both partners in `tests/integration/events-create.test.ts`.
-- [ ] T011 [P] [US1] Cover complete UID-scoped snapshots, stale responses, account switching, offline read-only state and partial mutation responses in `tests/unit/event-sync.test.ts`.
-- [ ] T012 [P] [US1] Cover month navigation, selected-day overflow, multi-day entries, create validation and separate event/task/bucket boundaries at desktop and mobile widths in `tests/browser/events.spec.ts`.
+- [X] T010 [P] [US1] Cover create/list authorization, invalid inputs, versioned snapshots and 404 privacy for both partners in `tests/integration/events-create.test.ts`.
+- [X] T011 [P] [US1] Cover complete UID-scoped snapshots, stale responses, account switching, offline read-only state and partial mutation responses in `tests/unit/event-sync.test.ts`.
+- [X] T012 [P] [US1] Cover month navigation, selected-day overflow, multi-day entries, create validation and separate event/task/bucket boundaries at desktop and mobile widths in `tests/browser/events.spec.ts`.
 
 ### Implementation
 
-- [ ] T013 [US1] Implement authenticated one-time event creation and complete authorized collection reads, revision validators and `Cache-Control: no-store` in `src/worker/events.ts` and `src/worker/events-store.ts`; enforce shared-or-creator access in all reads and derive creator from the session.
-- [ ] T014 [P] [US1] Implement event-specific HTTP requests and typed error/conditional-response handling in `src/client/event-api.ts`, following `specs/011-events-calendar/contracts/events-api.md`.
-- [ ] T015 [US1] Implement UID-partitioned complete event snapshots, revision monotonicity, stale-response and account-switch protection, refresh after mutation and read-only offline freshness in `src/client/event-sync.ts` and `src/client/snapshot-store.ts`; do not treat partial mutation results as snapshots.
-- [ ] T016 [US1] Implement month selection, date intersection, long-event and midnight-boundary placement, and discoverable overflow in `src/client/events-calendar-view.ts`, preserving event time-zone information and keeping task data separate.
-- [ ] T017 [US1] After T002, build the responsive Spanish events calendar, month navigation, selected-day agenda, detail display, empty/loading/error states and focus restoration in `src/client/EventsCalendar.tsx` and `src/client/styles.css`.
-- [ ] T018 [US1] After T002, build the one-time event form with title, optional description, start/end, visible IANA zone, derived elapsed duration, shared/private explanation, DST input resolution and accessible validation in `src/client/EventForm.tsx`.
-- [ ] T019 [US1] Integrate an independent Eventos destination, one-time create flow, notifications status link and offline read-only feedback in `src/client/App.tsx` and `src/client/EventsCalendar.tsx`; preserve the existing task and bucket-list views.
-- [ ] T020 [US1] Run US1 checks from `specs/011-events-calendar/quickstart.md` and record commands, two-account privacy results and unresolved checks in `specs/011-events-calendar/validation.md`.
+- [X] T013 [US1] Implement authenticated one-time event creation and complete authorized collection reads, revision validators and `Cache-Control: no-store` in `src/worker/events.ts` and `src/worker/events-store.ts`; enforce shared-or-creator access in all reads and derive creator from the session.
+- [X] T014 [P] [US1] Implement event-specific HTTP requests and typed error/conditional-response handling in `src/client/event-api.ts`, following `specs/011-events-calendar/contracts/events-api.md`.
+- [X] T015 [US1] Implement UID-partitioned complete event snapshots, revision monotonicity, stale-response and account-switch protection, refresh after mutation and read-only offline freshness in `src/client/event-sync.ts` and `src/client/snapshot-store.ts`; do not treat partial mutation results as snapshots.
+- [X] T016 [US1] Implement month selection, date intersection, long-event and midnight-boundary placement, and discoverable overflow in `src/client/events-calendar-view.ts`, preserving event time-zone information and keeping task data separate.
+- [X] T017 [US1] After T002, build the responsive Spanish events calendar, month navigation, selected-day agenda, detail display, empty/loading/error states and focus restoration in `src/client/EventsCalendar.tsx` and `src/client/styles.css`.
+- [X] T018 [US1] After T002, build the one-time event form with title, optional description, start/end, visible IANA zone, derived elapsed duration, shared/private explanation, DST input resolution and accessible validation in `src/client/EventForm.tsx`.
+- [X] T019 [US1] Integrate an independent Eventos destination, one-time create flow, notifications status link and offline read-only feedback in `src/client/App.tsx` and `src/client/EventsCalendar.tsx`; preserve the existing task and bucket-list views.
+- [X] T020 [US1] Run US1 checks from `specs/011-events-calendar/quickstart.md` and record commands, two-account privacy results and unresolved checks in `specs/011-events-calendar/validation.md`.
 
 ## Phase 4: User Story 2 — Repeat an event (P1)
 

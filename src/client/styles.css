@@ -1982,3 +1982,105 @@ main:has(> form) > p {
     margin-top: 7rem;
   }
 }
+
+.events-calendar nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.events-calendar button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.events-calendar dialog {
+  max-width: min(95vw, 36rem);
+  max-height: 90vh;
+  overflow: auto;
+}
+.event-form input:not([type="radio"]),
+.event-form select,
+.event-form textarea {
+  min-height: 44px;
+  max-width: 100%;
+}
+.events-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(46px, 1fr));
+  gap: 0.25rem;
+  overflow-x: auto;
+}
+.events-grid > span {
+  text-align: center;
+}
+.events-day {
+  min-width: 0;
+  border: 1px solid #d7ddd6;
+  border-radius: 0.5rem;
+  padding: 0;
+  box-sizing: border-box;
+}
+.events-day > button {
+  width: 100%;
+}
+.events-day > .events-date {
+  background: transparent;
+  color: #233d30;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  box-sizing: border-box;
+}
+.events-day > .events-date-outside {
+  color: #68766c;
+  border-style: dashed;
+}
+.events-day > .events-date-today {
+  border: 2px solid #416d4f;
+}
+.events-day > .events-date[aria-pressed="true"] {
+  background: #244a35;
+  color: white;
+  outline: 2px solid #244a35;
+  outline-offset: 2px;
+}
+.events-today-label {
+  display: block;
+  font-size: 0.65rem;
+  line-height: 1;
+  font-weight: bold;
+}
+.events-day-entries button {
+  width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.events-agenda {
+  padding: 0;
+  list-style: none;
+}
+.event-form {
+  display: grid;
+  gap: 0.75rem;
+}
+.event-form label {
+  display: grid;
+  gap: 0.25rem;
+}
+@media (max-width: 700px) {
+  .events-grid {
+    margin-inline: -1rem;
+    padding-inline: 1px;
+    grid-template-columns: repeat(7, minmax(44px, 1fr));
+    gap: 0;
+  }
+  .events-day {
+    border: 0;
+  }
+  .events-day > .events-date[aria-pressed="true"] {
+    outline-offset: -2px;
+  }
+  .events-day-entries {
+    display: none;
+  }
+}

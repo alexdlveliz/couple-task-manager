@@ -1,0 +1,20 @@
+# Events calendar validation
+
+## Integration inventory
+
+- `src/worker/index.ts` authenticates API requests and calls `authorizePartner` before dispatching bucket-list and task routes. Register events behind the same gate. Its scheduled handler invokes the notification scheduler and delivery paths.
+- `src/worker/tasks.ts` maintains separate board revisions for the two partner slots and batches mutations with revision changes. Event revisions must be independent and account for both the old and new audiences.
+- `src/worker/bucket-list.ts` reads a complete collection and revision together and returns a conditional ETag with no-store headers. Events need an authorized per-viewer equivalent.
+- `src/client/sync.ts` rejects older board revisions. `src/client/bucket-sync.ts` adds UID-scoped restoration, account-lifetime cancellation, refresh coalescing, and stale/offline state. Event synchronization needs these protections for complete authorized snapshots.
+- `src/client/snapshot-store.ts` partitions records by project and UID and uses a generation and blocked flag to prevent writes after sign-out. Events must participate in the same invalidation mechanism.
+- The existing task calendar uses `src/client/calendar-view.ts` and `src/client/BoardCalendar.tsx`; events need a separate destination and projection rather than mixing collections.
+- `src/worker/notification-scheduler.ts` generates bounded batches of overdue task notifications with recipient filtering and deduplication. Event scheduling needs separate occurrence-aware state and must preserve task processing and delivery.
+
+## Validation status
+
+- Local setup: `pnpm install --frozen-lockfile` succeeded with Node 24.20.0 and pnpm 12.16.1. The demo Firebase Auth emulator started, local D1 migrations 0001 through 0008 succeeded, and `pnpm run seed:local` reported the three local fixture accounts ready. Wrangler reported permission errors writing its external debug log; the database commands exited successfully.
+- One-time events: integration tests verify creator authorization, private and shared collection filtering, matching private/nonexistent 404 responses, conditional snapshots, stale writes, audience revision changes and rollback on revision overflow. `pnpm run test:integration` passed 78 tests. `pnpm run typecheck` and `pnpm run lint` passed during implementation.
+- Browser coverage: `tests/browser/events.spec.ts` passed 25 tests across Chromium, Firefox, WebKit, mobile Chrome and mobile Safari; a later desktop overflow assertion passed across all five. The tests exercised both local accounts, private visibility, account switching, offline read-only state, multi-day and midnight placement, form errors, DST choice reset, focus restoration and section boundaries. The stale-response race passed in Chromium, Firefox and mobile Chrome, and after isolating service workers it passed in WebKit and mobile Safari. The empty-cache offline scenario passed in Chromium.
+- Full workflow: `make test` passed, including typecheck, unit, integration, build, and all five browser projects. It reported 63 Chromium, 62 Firefox, 61 WebKit, 62 mobile Chrome, and 61 mobile Safari tests passed; 8 were skipped across projects. A post-run `pnpm run typecheck`, `pnpm run lint`, and `git diff --check` also passed. The repository-wide `pnpm run format:check` flags two ignored `.impeccable/questions` JSON files; all changed implementation and test files passed a targeted Prettier check.
+- Manual browser inspection with `playwright-cli` checked mobile layout and confirmed non-overlapping date controls at a 320 px viewport. Physical-device and screen-reader walkthroughs have not been run.
+- Recurrence, event reminder scheduling and delivery, occurrence management, mixed-visibility exception projection, and the free-tier feasibility gate belong to later phases and remain unverified. Until exception projection exists, event collection reads fail closed if an exception is present. The internal versioned edit helper is not exposed as an API route and must not be wired before exception and reminder invalidation are implemented.

@@ -1,5 +1,8 @@
 import { BucketList } from "./BucketList";
-import { ClipboardList, Heart } from "lucide-react";
+import { CalendarDays, ClipboardList, Heart } from "lucide-react";
+import { EventsCalendar } from "./EventsCalendar";
+import { createEventApi } from "./event-api";
+import { useEventSync } from "./event-sync";
 import { NotificationSettings } from "./NotificationSettings";
 import { cleanupNotifications } from "./notifications";
 import { useEffect, useRef, useState } from "react";
@@ -32,6 +35,48 @@ import type {
 } from "../shared/contracts";
 
 type Editor = { task?: Task } | null;
+function EventsArea({
+  uid,
+  api,
+  online,
+}: {
+  uid: string;
+  api: ReturnType<typeof createApi>;
+  online: boolean;
+}) {
+  const { snapshot, state, storageFailed, refresh } = useEventSync(uid, api);
+  return (
+    <>
+      {storageFailed && (
+        <p role="alert">
+          No se pudieron guardar los eventos en este dispositivo. La consulta
+          sin conexión puede no estar disponible.
+        </p>
+      )}
+      <EventsCalendar
+        snapshot={snapshot}
+        state={state}
+        online={online}
+        onCreate={async (input) => {
+          if (!online || !navigator.onLine || state !== "fresh")
+            throw new Error(
+              "Conéctate y actualiza el calendario antes de guardar.",
+            );
+          const revision = await createEventApi(api).create(input);
+          await refresh(revision);
+        }}
+        onRetry={() => {
+          void refresh();
+        }}
+        onNotifications={() =>
+          document
+            .querySelector<HTMLButtonElement>(".notification-bell")
+            ?.click()
+        }
+      />
+    </>
+  );
+}
 function WishSummary({
   uid,
   api,
@@ -103,7 +148,7 @@ export function App() {
       window.removeEventListener("focus", update);
     };
   }, []);
-  const [area, setArea] = useState<"board" | "bucket">("board");
+  const [area, setArea] = useState<"board" | "bucket" | "events">("board");
   const activeApi = useRef<ReturnType<typeof createApi> | null>(null);
   const [bucketApi, setBucketApi] = useState<ReturnType<
     typeof createApi
@@ -566,9 +611,26 @@ export function App() {
         >
           <Heart size={18} aria-hidden="true" /> Lista de deseos
         </button>
+        <button
+          type="button"
+          className="secondary"
+          aria-current={area === "events" ? "page" : undefined}
+          onClick={() => {
+            if (activeApi.current) setArea("events");
+          }}
+        >
+          <CalendarDays size={18} aria-hidden="true" /> Eventos
+        </button>
       </nav>
       {storageError && <p role="alert">{storageError}</p>}
-      {area === "bucket" && bucketApi ? (
+      {area === "events" && bucketApi ? (
+        <EventsArea
+          key={user.uid}
+          uid={user.uid}
+          api={bucketApi}
+          online={online}
+        />
+      ) : area === "bucket" && bucketApi ? (
         <BucketList
           key={user.uid}
           uid={user.uid}

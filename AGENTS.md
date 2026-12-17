@@ -30,6 +30,14 @@ Available checks are `pnpm run typecheck`, `pnpm run test:unit`, `pnpm run test:
 - Do not modify this `AGENTS.md` unless the user explicitly asks. Do not push directly to `main` or `master`.
 - Create a pull request only after the user explicitly confirms implementation is complete and tested. At that point, push the working branch and create the PR using the GitHub MCP when available, otherwise `gh`; use `.github/pull_request_template.md` if present.
 
+## Implementation continuity
+
+- When asked to implement a feature or complete specified phases, continue until the requested scope is implemented and validated.
+- A passing test, completed task, phase checkpoint, or progress update is not a reason to stop. Proceed to the next authorized task.
+- Do not end the turn with a partial implementation unless a required decision, failed check, permission boundary, or external limitation prevents further progress. Complete all independent work before stopping.
+- If blocked, state the exact blocker, what remains, and the action needed to continue. Do not present a partial implementation as complete.
+- Continue to follow the existing requirements for diff review before commits and explicit confirmation before creating a PR.
+
 ## Useful references
 
 - `specs/001-shared-task-board/spec.md`: base product requirements.

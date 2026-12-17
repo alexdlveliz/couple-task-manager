@@ -102,18 +102,18 @@ description: "Dependency-ordered implementation tasks for the events calendar"
 
 ### Tests
 
-- [ ] T039 [P] [US3] Test moved/cancelled occurrences, range intersections and privacy-filtered mixed-visibility projection in `tests/unit/event-exceptions.test.ts`.
-- [ ] T040 [P] [US3] Test optimistic conflicts, atomic audience revisions, single/series edits and deletes, cross-boundary moves, mixed privacy and stale-reminder invalidation in `tests/integration/event-mutations.test.ts`.
-- [ ] T041 [P] [US3] Test Spanish scope prompts, destructive confirmation, warning about replaced exceptions, failure preservation and focus restoration in `tests/browser/event-management.spec.ts`.
+- [X] T039 [P] [US3] Test moved/cancelled occurrences, range intersections and privacy-filtered mixed-visibility projection in `tests/unit/event-exceptions.test.ts`.
+- [X] T040 [P] [US3] Test optimistic conflicts, atomic audience revisions, single/series edits and deletes, cross-boundary moves, mixed privacy and stale-reminder invalidation in `tests/integration/event-mutations.test.ts`.
+- [X] T041 [P] [US3] Test Spanish scope prompts, destructive confirmation, warning about replaced exceptions, failure preservation and focus restoration in `tests/browser/event-management.spec.ts`.
 
 ### Implementation
 
-- [ ] T042 [US3] Implement exception create/update/cancel and range projection in `src/shared/event-recurrence.ts` and `src/worker/events-store.ts`: preserve original identity when moved, suppress originals moved out, include overrides moved in, and remove all prior individual changes and cancellations on whole-series edit.
-- [ ] T043 [US3] Implement per-occurrence effective authorization and filtered snapshots in `src/worker/events-store.ts`: shared parent with private exception returns an opaque suppression without private fields; private parent with shared exception returns only a self-contained shared occurrence, never private parent data or rule.
-- [ ] T044 [US3] Implement version-checked series and occurrence PATCH/DELETE routes in `src/worker/events.ts` and `src/client/event-api.ts`; atomically update affected viewer revisions and invalidate stale reminder jobs, returning 404 for unauthorized/private identifiers.
-- [ ] T045 [US3] Extend `src/worker/event-reminders.ts` and `src/worker/notification-delivery.ts` for occurrence or series edits, deletions, reschedules and visibility changes; supersede stale jobs, schedule only future eligible replacement points, and recheck access at submission.
-- [ ] T046 [US3] After T002, add edit/delete flows to `src/client/EventForm.tsx` and `src/client/EventsCalendar.tsx` with single-versus-series scope, deletion confirmation and an explicit warning that series edits replace individual changes and cancellations.
-- [ ] T047 [US3] Run US3 targeted checks, including both directions of mixed visibility and rescheduled reminders, and record actual results in `specs/011-events-calendar/validation.md`.
+- [X] T042 [US3] Implement exception create/update/cancel and range projection in `src/shared/event-recurrence.ts` and `src/worker/events-store.ts`: preserve original identity when moved, suppress originals moved out, include overrides moved in, and remove all prior individual changes and cancellations on whole-series edit.
+- [X] T043 [US3] Implement per-occurrence effective authorization and filtered snapshots in `src/worker/events-store.ts`: shared parent with private exception returns an opaque suppression without private fields; private parent with shared exception returns only a self-contained shared occurrence, never private parent data or rule.
+- [X] T044 [US3] Implement version-checked series and occurrence PATCH/DELETE routes in `src/worker/events.ts` and `src/client/event-api.ts`; atomically update affected viewer revisions and invalidate stale reminder jobs, returning 404 for unauthorized/private identifiers.
+- [X] T045 [US3] Extend `src/worker/event-reminders.ts` and `src/worker/notification-delivery.ts` for occurrence or series edits, deletions, reschedules and visibility changes; supersede stale jobs, schedule only future eligible replacement points, and recheck access at submission.
+- [X] T046 [US3] After T002, add edit/delete flows to `src/client/EventForm.tsx` and `src/client/EventsCalendar.tsx` with single-versus-series scope, deletion confirmation and an explicit warning that series edits replace individual changes and cancellations.
+- [X] T047 [US3] Run US3 targeted checks, including both directions of mixed visibility and rescheduled reminders, and record actual results in `specs/011-events-calendar/validation.md`.
 
 ## Phase 7: Polish and cross-cutting validation
 

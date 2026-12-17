@@ -60,18 +60,18 @@ description: "Dependency-ordered implementation tasks for the events calendar"
 
 ### Tests
 
-- [ ] T021 [P] [US2] Add controlled-clock projection tests for daily/weekly/monthly/yearly rules, Monday anchoring, invalid dates, inclusive end/count, far-future ranges, midnight intersections, elapsed duration and DST gap/overlap policies in `tests/unit/event-recurrence.test.ts`.
-- [ ] T022 [P] [US2] Add API validation and snapshot tests for recurrence, end conditions, interval and selected weekdays in `tests/integration/event-recurrence.test.ts`.
-- [ ] T023 [P] [US2] Add browser flows for recurrence creation, weekday selection, ending choice, DST policy and visible occurrences in `tests/browser/event-recurrence.spec.ts`.
+- [X] T021 [P] [US2] Add controlled-clock projection tests for daily/weekly/monthly/yearly rules, Monday anchoring, invalid dates, inclusive end/count, far-future ranges, midnight intersections, elapsed duration and DST gap/overlap policies in `tests/unit/event-recurrence.test.ts`.
+- [X] T022 [P] [US2] Add API validation and snapshot tests for recurrence, end conditions, interval and selected weekdays in `tests/integration/events-create.test.ts`.
+- [X] T023 [P] [US2] Add browser flows for recurrence creation, weekday selection, ending choice, DST policy and visible occurrences in `tests/browser/event-recurrence.spec.ts`.
 
 ### Implementation
 
-- [ ] T024 [US2] Extend `src/shared/events.ts` and `src/shared/event-validation.ts` with recurrence constraints: frequency `daily | weekly | monthly | yearly`; interval and count are positive integers; weekly weekdays are sorted unique ISO 1–7, nonempty and include the initial weekday; ending is `never`, inclusive local `untilDate`, or positive `count` including the first occurrence.
-- [ ] T025 [US2] Implement bounded anchored occurrence projection in `src/shared/event-recurrence.ts` using the existing Temporal polyfill: Monday-based eligible weeks, invalid monthly/yearly dates skipped without count consumption, preserved local start and elapsed duration, range intersection, and fast seeking without unbounded iteration.
-- [ ] T026 [US2] Implement explicit standing DST policy in `src/shared/event-recurrence.ts` and `src/shared/event-validation.ts`: nonexistent future local time is skipped or moved forward, repeated local time uses the earlier or later instant, and a skipped gap does not count; validate initial ambiguous/nonexistent time separately.
-- [ ] T027 [US2] Extend creation, snapshot and calendar projection in `src/worker/events.ts`, `src/worker/events-store.ts`, and `src/client/events-calendar-view.ts` to persist and use the validated recurrence rule and standing policy without generating an unbounded series.
-- [ ] T028 [US2] After T002, add Spanish repeat interval, frequency, weekday, end-condition and explicit DST-policy controls plus readable rule summary in `src/client/EventForm.tsx`; preserve entered fields when validation fails.
-- [ ] T029 [US2] Run US2 targeted checks and record supported recurrence, timezone fixtures, measured projection limits and outstanding findings in `specs/011-events-calendar/validation.md`.
+- [X] T024 [US2] Extend `src/shared/events.ts` and `src/shared/event-validation.ts` with recurrence constraints: frequency `daily | weekly | monthly | yearly`; interval and count are positive integers; weekly weekdays are sorted unique ISO 1–7, nonempty and include the initial weekday; ending is `never`, inclusive local `untilDate`, or positive `count` including the first occurrence.
+- [X] T025 [US2] Implement bounded anchored occurrence projection in `src/shared/event-recurrence.ts` using the existing Temporal polyfill: Monday-based eligible weeks, invalid monthly/yearly dates skipped without count consumption, preserved local start and elapsed duration, range intersection, and fast seeking without unbounded iteration.
+- [X] T026 [US2] Implement explicit standing DST policy in `src/shared/event-recurrence.ts` and `src/shared/event-validation.ts`: nonexistent future local time is skipped or moved forward, repeated local time uses the earlier or later instant, and a skipped gap does not count; validate initial ambiguous/nonexistent time separately.
+- [X] T027 [US2] Extend creation, snapshot and calendar projection in `src/worker/events.ts`, `src/worker/events-store.ts`, and `src/client/events-calendar-view.ts` to persist and use the validated recurrence rule and standing policy without generating an unbounded series.
+- [X] T028 [US2] After T002, add Spanish repeat interval, frequency, weekday, end-condition and explicit DST-policy controls plus readable rule summary in `src/client/EventForm.tsx`; preserve entered fields when validation fails.
+- [X] T029 [US2] Run US2 targeted checks and record supported recurrence, timezone fixtures, measured projection limits and outstanding findings in `specs/011-events-calendar/validation.md`.
 
 ## Phase 5: User Story 4 — Occurrence reminders (P1)
 

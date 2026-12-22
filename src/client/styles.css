@@ -2067,6 +2067,37 @@ main:has(> form) > p {
   display: grid;
   gap: 0.25rem;
 }
+.duration-picker {
+  min-width: 0;
+}
+.duration-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.5rem 0.75rem;
+}
+.duration-presets button[aria-pressed="true"] {
+  background: #244a35;
+  color: white;
+}
+.duration-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.duration-part {
+  min-width: 0;
+}
+.duration-stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.event-form .duration-stepper input {
+  width: 5rem;
+  min-width: 0;
+  text-align: center;
+}
 .event-form .event-weekdays label {
   display: flex;
   align-items: center;

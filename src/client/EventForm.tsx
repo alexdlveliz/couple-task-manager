@@ -7,6 +7,7 @@ import type {
   EventOccurrence,
 } from "../shared/events";
 import { ApiError } from "./api";
+import { DurationPicker } from "./DurationPicker";
 import {
   parseCreateEvent,
   EventValidationError,
@@ -86,11 +87,9 @@ export function EventForm({
       ? resolutionFor(Temporal.Instant.from(initial.startInstant), viewerZone)
       : undefined,
   });
-  const [duration, setDuration] = useState(() => {
-    if (!initial) return "";
-    const minutes = Math.round(initial.durationMs / 60000);
-    return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
-  });
+  const initialMinutes = initial ? Math.round(initial.durationMs / 60000) : 0;
+  const [hours, setHours] = useState(String(Math.floor(initialMinutes / 60)));
+  const [minutes, setMinutes] = useState(String(initialMinutes % 60));
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
@@ -156,12 +155,15 @@ export function EventForm({
         frequency === "none"
           ? undefined
           : { gap: "forward" as const, overlap: "earlier" as const };
-      const match = /^(\d{2,}):([0-5]\d)$/.exec(duration);
-      if (!match)
+      if (
+        !/^\d+$/.test(hours) ||
+        !/^\d+$/.test(minutes) ||
+        Number(minutes) > 59
+      )
         throw new EventValidationError({
-          durationMs: "Escribe una duración válida en formato HH:MM.",
+          durationMs: "Selecciona una duración válida en horas y minutos.",
         });
-      const durationMs = (Number(match[1]) * 60 + Number(match[2])) * 60000;
+      const durationMs = (Number(hours) * 60 + Number(minutes)) * 60000;
       const input = {
         ...value,
         durationMs,
@@ -239,22 +241,15 @@ export function EventForm({
           }}
         />
       </label>
-      <label>
-        Duración (HH:MM)
-        <input
-          type="text"
-          placeholder="HH:MM"
-          required
-          aria-invalid={!!fieldErrors.durationMs}
-          aria-describedby={
-            fieldErrors.durationMs ? "event-form-error" : undefined
-          }
-          value={duration}
-          onChange={(e) => {
-            setDuration(e.target.value);
-          }}
-        />
-      </label>
+      <DurationPicker
+        hours={hours}
+        minutes={minutes}
+        invalid={!!fieldErrors.durationMs}
+        onChange={(nextHours, nextMinutes) => {
+          setHours(nextHours);
+          setMinutes(nextMinutes);
+        }}
+      />
       {!singleOccurrence && (
         <label>
           Repetir

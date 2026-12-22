@@ -18,7 +18,7 @@ test("edits one occurrence, preserves a failed save, and confirms series deletio
   await page.getByRole("button", { name: "Nuevo evento" }).click();
   await page.getByLabel("Título").fill(title);
   await page.getByLabel("Inicio", { exact: true }).fill(`${date}T10:00`);
-  await page.getByLabel("Duración (HH:MM)").fill("01:00");
+  await page.getByRole("button", { name: "1 hora", exact: true }).click();
   await page.getByLabel("Repetir").selectOption("daily");
   await page.getByLabel("Finalizar").selectOption("count");
   await page.getByLabel("Número de ocurrencias").fill("2");
@@ -86,7 +86,7 @@ test("preserves later repeated-hour instants when editing only the title", async
     const title = `Repetida ${crypto.randomUUID()}`;
     await page.getByLabel("Título").fill(title);
     await page.getByLabel("Inicio", { exact: true }).fill("2026-11-01T01:30");
-    await page.getByLabel("Duración (HH:MM)").fill("00:15");
+    await page.getByRole("button", { name: "15 minutos", exact: true }).click();
     await page.route("**/api/events", async (route) => {
       if (route.request().method() === "POST") {
         const data = route.request().postDataJSON() as Record<string, unknown>;
@@ -136,7 +136,7 @@ test("preserves later repeated-hour instants when editing only the title", async
       .click();
     await page.getByRole("button", { name: "Editar", exact: true }).click();
     await page.getByRole("button", { name: "Continuar", exact: true }).click();
-    await expect(page.getByLabel("Duración (HH:MM)")).toHaveValue("00:16");
+    await expect(page.getByLabel("Minutos", { exact: true })).toHaveValue("16");
     await page.getByLabel("Título").fill(`${title} editada`);
     const saved = page.waitForResponse(
       (response) =>

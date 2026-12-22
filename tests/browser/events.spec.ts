@@ -335,14 +335,18 @@ test("shows a shared event in each viewer's device time zone", async ({
       .locator(".events-agenda")
       .getByRole("button", { name: new RegExp(title) });
     await entry.click();
-    const expected = new Intl.DateTimeFormat("es", {
+    const expectedDate = new Intl.DateTimeFormat("es", {
       dateStyle: "long",
+      timeZone: "America/New_York",
+    }).format(new Date(body.event.startInstant));
+    const expectedTime = new Intl.DateTimeFormat("es", {
       timeStyle: "short",
       timeZone: "America/New_York",
     }).format(new Date(body.event.startInstant));
-    await expect(
-      b.getByRole("dialog", { name: "Detalles del evento" }),
-    ).toContainText(expected);
+    const details = b.getByRole("dialog", { name: "Detalles del evento" });
+    const start = details.getByText(/^Inicio:/);
+    await expect(start).toContainText(expectedDate);
+    await expect(start).toContainText(expectedTime);
     await expect(
       b.getByRole("dialog", { name: "Detalles del evento" }),
     ).toContainText("America/New_York");

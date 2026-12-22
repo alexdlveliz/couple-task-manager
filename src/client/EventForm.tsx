@@ -25,8 +25,8 @@ const weekdayNames = [
 function resolutionFor(
   instant: Temporal.Instant,
   zone: string,
-  local = instant.toZonedDateTimeISO(zone).toPlainDateTime(),
 ): "earlier" | "later" {
+  const local = instant.toZonedDateTimeISO(zone).toPlainDateTime();
   return local
     .toZonedDateTime(zone, { disambiguation: "earlier" })
     .toInstant()
@@ -60,33 +60,44 @@ export function EventForm({
   initial?: EventSeries | EventOccurrence;
   singleOccurrence?: boolean;
 }) {
+  const viewerZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const initialDayShift = initial
+    ? Temporal.Instant.from(initial.startInstant)
+        .toZonedDateTimeISO("UTC")
+        .toPlainDate()
+        .until(
+          Temporal.Instant.from(initial.startInstant)
+            .toZonedDateTimeISO(viewerZone)
+            .toPlainDate(),
+        ).days
+    : 0;
   const [value, setValue] = useState<EventCreateInput>({
     title: initial?.title ?? "",
     description: initial?.description ?? "",
     visibility: initial?.visibility ?? "shared",
-    startLocal: initial?.startLocal ?? "",
-    endLocal: initial
+    startLocal: initial
       ? Temporal.Instant.from(initial.startInstant)
-          .add({ milliseconds: initial.durationMs })
-          .toZonedDateTimeISO(initial.timeZone)
+          .toZonedDateTimeISO(viewerZone)
           .toPlainDateTime()
           .toString()
       : "",
-    timeZone:
-      initial?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+    endLocal: initial
+      ? Temporal.Instant.from(initial.startInstant)
+          .add({ milliseconds: initial.durationMs })
+          .toZonedDateTimeISO(viewerZone)
+          .toPlainDateTime()
+          .toString()
+      : "",
+    timeZone: viewerZone,
     startResolution: initial
-      ? resolutionFor(
-          Temporal.Instant.from(initial.startInstant),
-          initial.timeZone,
-          Temporal.PlainDateTime.from(initial.startLocal),
-        )
+      ? resolutionFor(Temporal.Instant.from(initial.startInstant), viewerZone)
       : undefined,
     endResolution: initial
       ? resolutionFor(
           Temporal.Instant.from(initial.startInstant).add({
             milliseconds: initial.durationMs,
           }),
-          initial.timeZone,
+          viewerZone,
         )
       : undefined,
   });
@@ -100,26 +111,24 @@ export function EventForm({
     String(initial?.recurrence?.interval ?? 1),
   );
   const [weekdays, setWeekdays] = useState<number[]>(
-    initial?.recurrence?.weekdays ?? [],
+    initial?.recurrence?.weekdays?.map(
+      (day) => ((day - 1 + initialDayShift + 7) % 7) + 1,
+    ) ?? [],
   );
   const [ending, setEnding] = useState<"never" | "until" | "count">(
     initial?.recurrence?.ending.type ?? "never",
   );
   const [untilDate, setUntilDate] = useState(
     initial?.recurrence?.ending.type === "until"
-      ? initial.recurrence.ending.untilDate
+      ? Temporal.PlainDate.from(initial.recurrence.ending.untilDate)
+          .add({ days: initialDayShift })
+          .toString()
       : "",
   );
   const [occurrenceCount, setOccurrenceCount] = useState(
     initial?.recurrence?.ending.type === "count"
       ? String(initial.recurrence.ending.count)
       : "1",
-  );
-  const [gap, setGap] = useState<"" | EventDstPolicy["gap"]>(
-    initial?.dstPolicy?.gap ?? "",
-  );
-  const [overlap, setOverlap] = useState<"" | EventDstPolicy["overlap"]>(
-    initial?.dstPolicy?.overlap ?? "",
   );
   let initialDay = 0;
   try {
@@ -160,7 +169,10 @@ export function EventForm({
                         count: Number(occurrenceCount),
                       },
             };
-      const dstPolicy = frequency === "none" ? undefined : { gap, overlap };
+      const dstPolicy =
+        frequency === "none"
+          ? undefined
+          : { gap: "forward" as const, overlap: "earlier" as const };
       const input = {
         ...value,
         ...(recurrence ? { recurrence, dstPolicy } : {}),
@@ -251,25 +263,6 @@ export function EventForm({
             setValue({
               ...value,
               endLocal: e.target.value,
-              endResolution: undefined,
-            });
-          }}
-        />
-      </label>
-      <label>
-        Zona horaria
-        <input
-          required
-          aria-invalid={!!fieldErrors.timeZone}
-          aria-describedby={
-            fieldErrors.timeZone ? "event-form-error" : undefined
-          }
-          value={value.timeZone}
-          onChange={(e) => {
-            setValue({
-              ...value,
-              timeZone: e.target.value,
-              startResolution: undefined,
               endResolution: undefined,
             });
           }}
@@ -376,34 +369,6 @@ export function EventForm({
               />
             </label>
           )}
-          <label>
-            Si una hora futura no existe
-            <select
-              required
-              value={gap}
-              onChange={(e) => {
-                setGap(e.target.value as typeof gap);
-              }}
-            >
-              <option value="">Elige una opción</option>
-              <option value="skip">Omitir esa ocurrencia</option>
-              <option value="forward">Mover hacia adelante</option>
-            </select>
-          </label>
-          <label>
-            Si una hora futura se repite
-            <select
-              required
-              value={overlap}
-              onChange={(e) => {
-                setOverlap(e.target.value as typeof overlap);
-              }}
-            >
-              <option value="">Elige una opción</option>
-              <option value="earlier">Usar la hora anterior</option>
-              <option value="later">Usar la hora posterior</option>
-            </select>
-          </label>
           <p>
             Se repite cada {interval || "…"}{" "}
             {frequency === "daily"
@@ -425,40 +390,6 @@ export function EventForm({
           </p>
         </fieldset>
       )}
-      <label>
-        Si la hora de inicio cambia por horario de verano
-        <select
-          value={value.startResolution ?? ""}
-          onChange={(e) => {
-            setValue({
-              ...value,
-              startResolution: (e.target.value ||
-                undefined) as EventCreateInput["startResolution"],
-            });
-          }}
-        >
-          <option value="">Pedir una elección si es necesario</option>
-          <option value="earlier">Hora anterior</option>
-          <option value="later">Hora posterior</option>
-        </select>
-      </label>
-      <label>
-        Si la hora de fin cambia por horario de verano
-        <select
-          value={value.endResolution ?? ""}
-          onChange={(e) => {
-            setValue({
-              ...value,
-              endResolution: (e.target.value ||
-                undefined) as EventCreateInput["endResolution"],
-            });
-          }}
-        >
-          <option value="">Pedir una elección si es necesario</option>
-          <option value="earlier">Hora anterior</option>
-          <option value="later">Hora posterior</option>
-        </select>
-      </label>
       <fieldset>
         <legend>Visibilidad</legend>
         <label>

@@ -115,24 +115,24 @@ export function EventsCalendar({
     new Intl.DateTimeFormat("es", {
       hour: "2-digit",
       minute: "2-digit",
-      timeZone: event.timeZone,
+      timeZone: zone,
     }).format(new Date(event.startInstant));
   const endTime = (event: EventOccurrence) =>
     new Intl.DateTimeFormat("es", {
       hour: "2-digit",
       minute: "2-digit",
-      timeZone: event.timeZone,
+      timeZone: zone,
     }).format(
       new Date(
         Temporal.Instant.from(event.startInstant).epochMilliseconds +
           event.durationMs,
       ),
     );
-  const dateTime = (instant: number, event: EventOccurrence) =>
+  const dateTime = (instant: number) =>
     new Intl.DateTimeFormat("es", {
       dateStyle: "long",
       timeStyle: "short",
-      timeZone: event.timeZone,
+      timeZone: zone,
     }).format(new Date(instant));
   const continuation = (event: EventOccurrence, day: Temporal.PlainDate) =>
     Temporal.PlainDate.compare(
@@ -346,18 +346,16 @@ export function EventsCalendar({
                 Inicio:{" "}
                 {dateTime(
                   Temporal.Instant.from(detail.startInstant).epochMilliseconds,
-                  detail,
                 )}{" "}
-                · {detail.timeZone}
+                · {zone}
               </p>
               <p>
                 Fin:{" "}
                 {dateTime(
                   Temporal.Instant.from(detail.startInstant).epochMilliseconds +
                     detail.durationMs,
-                  detail,
                 )}{" "}
-                · {detail.timeZone}
+                · {zone}
               </p>
               <p>Duración: {String(detail.durationMs / 3600000)} horas</p>
               <p>{detail.description}</p>

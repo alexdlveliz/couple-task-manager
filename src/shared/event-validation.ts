@@ -30,12 +30,12 @@ function instant(
       throw new Error();
     const local = Temporal.PlainDateTime.from(value);
     return local
-      .toZonedDateTime(zone, { disambiguation: resolution ?? "reject" })
+      .toZonedDateTime(zone, { disambiguation: resolution ?? "compatible" })
       .toInstant();
   } catch {
     throw new EventValidationError({
       [field]:
-        "Revisa la fecha, hora y zona. Si la hora cambia, selecciona cómo resolverla.",
+        "Revisa la fecha y la hora del evento.",
     });
   }
 }
@@ -92,20 +92,45 @@ export function parseCreateEvent(input: unknown): EventFields {
   if (data.recurrence !== undefined && data.recurrence !== null) {
     ({ recurrence, dstPolicy } = parseEventRecurrence(
       data.recurrence,
-      data.dstPolicy,
+      data.dstPolicy ?? { gap: "forward", overlap: "earlier" },
       data.startLocal as string,
     ));
   } else if (data.dstPolicy !== undefined && data.dstPolicy !== null) {
     throw new EventValidationError({
-      recurrence: "Revisa la repetición y las opciones de horario.",
+      recurrence: "Revisa la repetición.",
     });
+  }
+  const localStart = Temporal.PlainDateTime.from(data.startLocal as string);
+  const utcStart = start.toZonedDateTimeISO("UTC").toPlainDateTime();
+  const dayShift = localStart.toPlainDate().until(utcStart.toPlainDate()).days;
+  if (recurrence) {
+    recurrence = {
+      ...recurrence,
+      ...(recurrence.weekdays
+        ? {
+            weekdays: recurrence.weekdays
+              .map((day) => ((day - 1 + dayShift + 7) % 7) + 1)
+              .sort((a, b) => a - b),
+          }
+        : {}),
+      ending:
+        recurrence.ending.type === "until"
+          ? {
+              type: "until",
+              untilDate: Temporal.PlainDate.from(recurrence.ending.untilDate)
+                .add({ days: dayShift })
+                .toString(),
+            }
+          : recurrence.ending,
+    };
+    dstPolicy = { gap: "forward", overlap: "earlier" };
   }
   return {
     title,
     description: typeof data.description === "string" ? data.description : null,
     visibility: data.visibility as EventVisibility,
-    startLocal: data.startLocal as string,
-    timeZone: data.timeZone as string,
+    startLocal: utcStart.toString(),
+    timeZone: "UTC",
     startInstant: start.toString(),
     durationMs,
     recurrence,

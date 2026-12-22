@@ -30,7 +30,8 @@
     "jose": "6.2.15",
     "lucide-react": "1.91.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "rrule": "2.8.1"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "1.4.12",

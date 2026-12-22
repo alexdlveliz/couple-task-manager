@@ -22,8 +22,6 @@ test("edits one occurrence, preserves a failed save, and confirms series deletio
   await page.getByLabel("Repetir").selectOption("daily");
   await page.getByLabel("Finalizar").selectOption("count");
   await page.getByLabel("Número de ocurrencias").fill("2");
-  await page.getByLabel("Si una hora futura no existe").selectOption("skip");
-  await page.getByLabel("Si una hora futura se repite").selectOption("earlier");
   await page.getByRole("button", { name: "Guardar evento" }).click();
   const entry = page
     .locator(".events-agenda")
@@ -68,4 +66,89 @@ test("edits one occurrence, preserves a failed save, and confirms series deletio
   await page.getByRole("button", { name: "Confirmar eliminación" }).click();
   await expect(edited).toHaveCount(0);
   await expect(page.locator(".events-date[aria-pressed='true']")).toBeFocused();
+});
+
+test("preserves later repeated-hour instants when editing only the title", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    timezoneId: "America/New_York",
+    serviceWorkers: "block",
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto(browserTestURL);
+    await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
+    await page.getByLabel("Contraseña").fill("local-demo-password-a");
+    await page.getByRole("button", { name: "Entrar" }).click();
+    await page.getByRole("button", { name: "Eventos", exact: true }).click();
+    await page.getByRole("button", { name: "Nuevo evento" }).click();
+    const title = `Repetida ${crypto.randomUUID()}`;
+    await page.getByLabel("Título").fill(title);
+    await page.getByLabel("Inicio", { exact: true }).fill("2026-11-01T01:30");
+    await page.getByLabel("Fin", { exact: true }).fill("2026-11-01T01:45");
+    await page.route("**/api/events", async (route) => {
+      if (route.request().method() === "POST") {
+        const data = route.request().postDataJSON() as Record<string, unknown>;
+        await route.continue({
+          postData: JSON.stringify({
+            ...data,
+            startResolution: "later",
+            endResolution: "later",
+          }),
+        });
+      } else await route.continue();
+    });
+    const created = page.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/events") &&
+        response.request().method() === "POST",
+    );
+    await page.getByRole("button", { name: "Guardar evento" }).click();
+    expect(
+      ((await (await created).json()) as { event: { startInstant: string } })
+        .event.startInstant,
+    ).toBe("2026-11-01T06:30:00Z");
+    await page.unroute("**/api/events");
+    const monthDelta = await page.evaluate(() => {
+      const now = new Date();
+      return (now.getFullYear() - 2026) * 12 + now.getMonth() - 10;
+    });
+    for (let i = 0; i < Math.abs(monthDelta); i++)
+      await page
+        .getByRole("button", {
+          name: monthDelta > 0 ? "Mes anterior" : "Mes siguiente",
+        })
+        .click();
+    const label = new Intl.DateTimeFormat("es", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      timeZone: "UTC",
+    }).format(new Date("2026-11-01T00:00:00Z"));
+    await page.getByRole("button", { name: new RegExp(label) }).click();
+    await page
+      .locator(".events-agenda")
+      .getByRole("button", { name: new RegExp(title) })
+      .click();
+    await page.getByRole("button", { name: "Editar", exact: true }).click();
+    await page.getByRole("button", { name: "Continuar", exact: true }).click();
+    await page.getByLabel("Título").fill(`${title} editada`);
+    const saved = page.waitForResponse(
+      (response) =>
+        response.request().method() === "PATCH" &&
+        response.url().includes("/api/events/"),
+    );
+    await page.getByRole("button", { name: "Guardar evento" }).click();
+    const body = (await saved).request().postDataJSON() as {
+      fields: { startResolution: string; endResolution: string };
+    };
+    expect(body.fields).toMatchObject({
+      startResolution: "later",
+      endResolution: "later",
+    });
+  } finally {
+    await context.close();
+  }
 });

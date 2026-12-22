@@ -17,10 +17,6 @@ for (const frequency of ["daily", "monthly", "yearly"]) {
     await page.getByLabel("Fin", { exact: true }).fill("2026-12-16T11:00");
     await page.getByLabel("Repetir").selectOption(frequency);
     await page.getByLabel("Intervalo").fill("2");
-    await page.getByLabel("Si una hora futura no existe").selectOption("skip");
-    await page
-      .getByLabel("Si una hora futura se repite")
-      .selectOption("earlier");
     const saved = page.waitForResponse(
       (response) =>
         response.url().endsWith("/api/events") &&
@@ -63,8 +59,6 @@ test("creates a weekly series with a count and displays its next occurrence", as
   await page.getByLabel("Repetir").selectOption("weekly");
   await page.getByLabel("Finalizar").selectOption("count");
   await page.getByLabel("Número de ocurrencias").fill("2");
-  await page.getByLabel("Si una hora futura no existe").selectOption("skip");
-  await page.getByLabel("Si una hora futura se repite").selectOption("later");
   await page.getByRole("button", { name: "Guardar evento" }).click();
   await expect(page.getByRole("dialog", { name: "Nuevo evento" })).toHaveCount(
     0,
@@ -84,7 +78,7 @@ test("creates a weekly series with a count and displays its next occurrence", as
   await expect(page.locator(".events-agenda").getByText(title)).toBeVisible();
 });
 
-test("saves selected weekdays, an inclusive ending and DST choices", async ({
+test("saves selected weekdays, an inclusive ending and automatic clock handling", async ({
   partnerA,
 }) => {
   const page = await partnerA.newPage();
@@ -112,8 +106,6 @@ test("saves selected weekdays, an inclusive ending and DST choices", async ({
   await page.getByLabel("Intervalo").fill("2");
   await page.getByLabel("Finalizar").selectOption("until");
   await page.getByLabel("Fecha final").fill("2027-01-15");
-  await page.getByLabel("Si una hora futura no existe").selectOption("forward");
-  await page.getByLabel("Si una hora futura se repite").selectOption("earlier");
   const saved = page.waitForResponse(
     (response) =>
       response.url().endsWith("/api/events") &&
@@ -151,8 +143,6 @@ test("retains entered fields when the recurrence ending is invalid", async ({
   await page.getByLabel("Repetir").selectOption("daily");
   await page.getByLabel("Finalizar").selectOption("until");
   await page.getByLabel("Fecha final").fill("2026-12-15");
-  await page.getByLabel("Si una hora futura no existe").selectOption("skip");
-  await page.getByLabel("Si una hora futura se repite").selectOption("earlier");
   await page.getByRole("button", { name: "Guardar evento" }).click();
   await expect(page.getByRole("alert")).toContainText("Revisa la repetición");
   await expect(page.getByLabel("Título")).toHaveValue("Plan conservado");

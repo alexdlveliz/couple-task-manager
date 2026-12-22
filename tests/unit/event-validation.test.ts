@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseCreateEvent } from "../../src/shared/event-validation";
 
-it("accepts a valid recurrence and requires its standing DST choices", () => {
+it("accepts a valid recurrence and stores UTC policy", () => {
   const recurring = {
     title: "Cena",
     visibility: "shared",
@@ -18,9 +18,11 @@ it("accepts a valid recurrence and requires its standing DST choices", () => {
   };
   expect(parseCreateEvent(recurring)).toMatchObject({
     recurrence: recurring.recurrence,
-    dstPolicy: recurring.dstPolicy,
+    dstPolicy: { gap: "forward", overlap: "earlier" },
   });
-  expect(() => parseCreateEvent({ ...recurring, dstPolicy: null })).toThrow();
+  expect(parseCreateEvent({ ...recurring, dstPolicy: null }).timeZone).toBe(
+    "UTC",
+  );
   expect(() => parseCreateEvent({ ...recurring, recurrence: null })).toThrow();
 });
 
@@ -34,10 +36,32 @@ const input = {
 };
 
 describe("event validation", () => {
+  it("shifts weekly days and the inclusive ending across UTC midnight", () => {
+    expect(
+      parseCreateEvent({
+        ...input,
+        recurrence: {
+          frequency: "weekly",
+          interval: 1,
+          weekdays: [3, 5],
+          ending: { type: "until", untilDate: "2026-12-30" },
+        },
+      }),
+    ).toMatchObject({
+      timeZone: "UTC",
+      startLocal: "2026-12-17T00:00:00",
+      recurrence: {
+        weekdays: [4, 6],
+        ending: { type: "until", untilDate: "2026-12-31" },
+      },
+    });
+  });
   it("derives elapsed duration from local dates and the zone", () => {
     expect(parseCreateEvent(input)).toMatchObject({
       title: "Cena",
       startInstant: "2026-12-17T00:00:00Z",
+      startLocal: "2026-12-17T00:00:00",
+      timeZone: "UTC",
       durationMs: 5400000,
       recurrence: null,
     });
@@ -51,26 +75,26 @@ describe("event validation", () => {
   ])("rejects invalid or untrusted fields", (changes) => {
     expect(() => parseCreateEvent({ ...input, ...changes })).toThrow();
   });
-  it("requires an explicit resolution for ambiguous local times", () => {
+  it("uses the earlier instant for ambiguous local times", () => {
     const overlap = {
       ...input,
       timeZone: "America/New_York",
       startLocal: "2026-11-01T01:30",
       endLocal: "2026-11-01T03:00",
     };
-    expect(() => parseCreateEvent(overlap)).toThrow();
+    expect(parseCreateEvent(overlap).startInstant).toBe("2026-11-01T05:30:00Z");
     expect(
       parseCreateEvent({ ...overlap, startResolution: "later" }).startInstant,
     ).toBe("2026-11-01T06:30:00Z");
   });
-  it("requires an explicit resolution for a nonexistent local time", () => {
+  it("moves nonexistent local times forward", () => {
     const gap = {
       ...input,
       timeZone: "America/New_York",
       startLocal: "2026-03-08T02:30",
       endLocal: "2026-03-08T04:00",
     };
-    expect(() => parseCreateEvent(gap)).toThrow();
+    expect(parseCreateEvent(gap).startInstant).toBe("2026-03-08T07:30:00Z");
     expect(
       parseCreateEvent({ ...gap, startResolution: "later" }).startInstant,
     ).toBe("2026-03-08T07:30:00Z");

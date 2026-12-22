@@ -51,7 +51,6 @@ describe("event collection", () => {
         },
         dstPolicy,
       },
-      { recurrence, dstPolicy: null },
     ]) {
       expect(
         (
@@ -75,7 +74,14 @@ describe("event collection", () => {
     expect(response.status).toBe(201);
     const snapshot = await worker.fetch(request("b"), local);
     expect(await snapshot.json()).toMatchObject({
-      series: [{ recurrence, dstPolicy }],
+      series: [
+        {
+          recurrence: { ...recurrence, weekdays: [4, 6] },
+          dstPolicy: { gap: "forward", overlap: "earlier" },
+          timeZone: "UTC",
+          startLocal: "2026-12-17T00:00:00",
+        },
+      ],
     });
     const privateResponse = await worker.fetch(
       request("a", {

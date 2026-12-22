@@ -125,7 +125,7 @@ test("places a multi-day event on overlapping dates but excludes its midnight en
   await expect(page.locator(".events-agenda").getByText(title)).toHaveCount(0);
 });
 
-test("preserves form values on server validation and resets clock choices when dates change", async ({
+test("preserves form values on server validation without time zone controls", async ({
   partnerA,
 }) => {
   const page = await partnerA.newPage();
@@ -135,21 +135,11 @@ test("preserves form values on server validation and resets clock choices when d
   await page.getByRole("button", { name: "Entrar" }).click();
   await page.getByRole("button", { name: "Eventos", exact: true }).click();
   await page.getByRole("button", { name: "Nuevo evento" }).click();
-  const startResolution = page.getByLabel(
-    "Si la hora de inicio cambia por horario de verano",
-  );
-  const endResolution = page.getByLabel(
-    "Si la hora de fin cambia por horario de verano",
-  );
+  await expect(page.getByLabel("Zona horaria")).toHaveCount(0);
+  await expect(page.getByText(/horario de verano/)).toHaveCount(0);
   await page.getByLabel("Título").fill("Evento de prueba");
-  await page.getByLabel("Inicio", { exact: true }).fill("2026-12-16T10:00");
-  await page.getByLabel("Fin", { exact: true }).fill("2026-12-16T11:00");
-  await startResolution.selectOption("earlier");
-  await endResolution.selectOption("later");
   await page.getByLabel("Inicio", { exact: true }).fill("2026-12-16T09:00");
-  await expect(startResolution).toHaveValue("");
-  await page.getByLabel("Zona horaria").fill("UTC");
-  await expect(endResolution).toHaveValue("");
+  await page.getByLabel("Fin", { exact: true }).fill("2026-12-16T11:00");
   await page.route("**/api/events", async (route) => {
     if (route.request().method() === "POST")
       await route.fulfill({
@@ -244,5 +234,76 @@ test("calendar date targets remain separate at 320px", async ({ partnerA }) => {
     expect(box.width).toBeGreaterThanOrEqual(44);
     expect(box.height).toBeGreaterThanOrEqual(44);
     if (i > 0) expect(box.x).toBeGreaterThanOrEqual(boxes[i - 1].right - 0.1);
+  }
+});
+
+test("shows a shared event in each viewer's device time zone", async ({
+  browser,
+}) => {
+  const guatemala = await browser.newContext({
+    timezoneId: "America/Guatemala",
+    serviceWorkers: "block",
+  });
+  const newYork = await browser.newContext({
+    timezoneId: "America/New_York",
+    serviceWorkers: "block",
+  });
+  try {
+    const a = await guatemala.newPage();
+    const b = await newYork.newPage();
+    for (const [page, partner] of [
+      [a, "a"],
+      [b, "b"],
+    ] as const) {
+      await page.goto(browserTestURL);
+      await page
+        .getByLabel("Correo electrónico")
+        .fill(`partner-${partner}@example.test`);
+      await page
+        .getByLabel("Contraseña")
+        .fill(`local-demo-password-${partner}`);
+      await page.getByRole("button", { name: "Entrar" }).click();
+      await page.getByRole("button", { name: "Eventos", exact: true }).click();
+    }
+    const date = await a.evaluate(() => {
+      const now = new Date();
+      return `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    });
+    const title = `Zona ${crypto.randomUUID()}`;
+    await a.getByRole("button", { name: "Nuevo evento" }).click();
+    await a.getByLabel("Título").fill(title);
+    await a.getByLabel("Inicio", { exact: true }).fill(`${date}T12:00`);
+    await a.getByLabel("Fin", { exact: true }).fill(`${date}T13:00`);
+    const saved = a.waitForResponse(
+      (response) =>
+        response.url().endsWith("/api/events") &&
+        response.request().method() === "POST",
+    );
+    await a.getByRole("button", { name: "Guardar evento" }).click();
+    const body = (await (await saved).json()) as {
+      event: { timeZone: string; startInstant: string };
+    };
+    expect(body.event.timeZone).toBe("UTC");
+    expect(body.event.startInstant).toBe(`${date}T18:00:00Z`);
+    await b.getByRole("button", { name: "Tablero", exact: true }).click();
+    await b.getByRole("button", { name: "Eventos", exact: true }).click();
+    const entry = b
+      .locator(".events-agenda")
+      .getByRole("button", { name: new RegExp(title) });
+    await entry.click();
+    const expected = new Intl.DateTimeFormat("es", {
+      dateStyle: "long",
+      timeStyle: "short",
+      timeZone: "America/New_York",
+    }).format(new Date(body.event.startInstant));
+    await expect(
+      b.getByRole("dialog", { name: "Detalles del evento" }),
+    ).toContainText(expected);
+    await expect(
+      b.getByRole("dialog", { name: "Detalles del evento" }),
+    ).toContainText("America/New_York");
+  } finally {
+    await guatemala.close();
+    await newYork.close();
   }
 });

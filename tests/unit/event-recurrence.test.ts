@@ -28,6 +28,36 @@ const range = (event: EventSeries, from: string, to: string) =>
 const policy = { gap: "skip" as const, overlap: "earlier" as const };
 
 describe("event recurrence projection", () => {
+  it("keeps UTC times fixed while viewers see their own DST changes", () => {
+    const event: EventSeries = {
+      ...base,
+      startLocal: "2026-03-01T15:00:00",
+      startInstant: "2026-03-01T15:00:00Z",
+      recurrence: {
+        frequency: "weekly",
+        interval: 1,
+        weekdays: [7],
+        ending: { type: "count", count: 2 },
+      },
+      dstPolicy: { gap: "forward", overlap: "earlier" },
+    };
+    const instants = range(event, "2026-03-01T00:00Z", "2026-03-10T00:00Z");
+    expect(instants).toEqual(["2026-03-01T15:00:00Z", "2026-03-08T15:00:00Z"]);
+    expect(
+      instants.map(
+        (instant) =>
+          Temporal.Instant.from(instant).toZonedDateTimeISO("America/Guatemala")
+            .hour,
+      ),
+    ).toEqual([9, 9]);
+    expect(
+      instants.map(
+        (instant) =>
+          Temporal.Instant.from(instant).toZonedDateTimeISO("America/New_York")
+            .hour,
+      ),
+    ).toEqual([10, 11]);
+  });
   it("skips missing monthly anchor dates without consuming count", () => {
     const event = {
       ...base,

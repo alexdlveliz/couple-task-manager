@@ -179,7 +179,7 @@ describe("series management", () => {
     const fields = {
       title: "Privado",
       visibility: "private",
-      startLocal: "2099-01-05T18:00",
+      startLocal: "2099-01-05T18:00:00",
       endLocal: "2099-01-05T19:00",
       timeZone: "UTC",
     };
@@ -199,7 +199,7 @@ describe("series management", () => {
       exceptions: [
         {
           type: "override",
-          occurrence: { title: "Privado", startLocal: "2099-01-05T18:00" },
+          occurrence: { title: "Privado", startLocal: "2099-01-05T18:00:00" },
         },
       ],
     });
@@ -265,7 +265,7 @@ describe("series management", () => {
           ...input,
           title: "Visible",
           visibility: "shared",
-          startLocal: "2099-01-05T18:00",
+          startLocal: "2099-01-05T18:00:00",
           endLocal: "2099-01-05T19:00",
         },
       },

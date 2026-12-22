@@ -20,7 +20,7 @@ export function parseEventRecurrence(
 ): { recurrence: EventRecurrence; dstPolicy: EventDstPolicy } {
   const invalid = (): never => {
     throw new EventValidationError({
-      recurrence: "Revisa la repetición y las opciones de horario.",
+      recurrence: "Revisa la repetición.",
     });
   };
   if (

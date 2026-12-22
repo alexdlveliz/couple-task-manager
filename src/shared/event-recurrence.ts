@@ -1,4 +1,5 @@
 import { Temporal } from "@js-temporal/polyfill";
+import { RRule } from "rrule";
 import type {
   EventException,
   EventOccurrence,
@@ -231,7 +232,21 @@ export function projectEvent(
           .toPlainDate()
           .subtract({ days: anchor.dayOfWeek - 1 })
           .add({ weeks: step });
-        for (const day of rule.weekdays ?? []) {
+        const days =
+          event.timeZone === "UTC"
+            ? new RRule(
+                {
+                  freq: RRule.WEEKLY,
+                  dtstart: new Date(`${monday.toString()}T00:00:00Z`),
+                  byweekday: (rule.weekdays ?? []).map((day) => day - 1),
+                  count: (rule.weekdays ?? []).length,
+                },
+                true,
+              )
+                .all()
+                .map((date) => date.getUTCDay() || 7)
+            : (rule.weekdays ?? []);
+        for (const day of days) {
           if (
             !append(
               monday

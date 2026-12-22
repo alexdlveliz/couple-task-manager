@@ -60,7 +60,7 @@ Keep the full month visible with date numbers and event counts; tapping a day re
 - Empty month: keep navigation and creation available and show “No hay eventos este mes”. Empty selected day: “No hay eventos este día”.
 - Loading: identify the calendar as loading without presenting an empty month as authoritative. On failure offer a retry and preserve the last confirmed data if available.
 - Offline: label locally available information as potentially outdated and disable changes with a clear explanation. Account changes must never expose another partner's private cached entries.
-- Notifications: link to existing notification status and explain when the device cannot receive reminders; do not present scheduled or submitted reminders as confirmed delivery.
+- Notifications: use the header notification control to show status and explain when the device cannot receive reminders; do not present scheduled or submitted reminders as confirmed delivery.
 - Use semantic calendar controls with descriptive date names, visible keyboard focus, predictable keyboard navigation, announced selection and errors, and non-color privacy/recurrence indicators. Respect reduced motion and avoid motion as the only feedback.
 - At narrow widths preserve readable labels and 44 px controls; let navigation wrap instead of clipping. Ensure agenda items, dialogs, and validation remain usable under text zoom.
 

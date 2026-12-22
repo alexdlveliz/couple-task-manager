@@ -49,7 +49,7 @@ description: "Dependency-ordered implementation tasks for the events calendar"
 - [X] T016 [US1] Implement month selection, date intersection, long-event and midnight-boundary placement, and discoverable overflow in `src/client/events-calendar-view.ts`, preserving event time-zone information and keeping task data separate.
 - [X] T017 [US1] After T002, build the responsive Spanish events calendar, month navigation, selected-day agenda, detail display, empty/loading/error states and focus restoration in `src/client/EventsCalendar.tsx` and `src/client/styles.css`.
 - [X] T018 [US1] After T002, build the one-time event form with title, optional description, start/end, visible IANA zone, derived elapsed duration, shared/private explanation, DST input resolution and accessible validation in `src/client/EventForm.tsx`.
-- [X] T019 [US1] Integrate an independent Eventos destination, one-time create flow, notifications status link and offline read-only feedback in `src/client/App.tsx` and `src/client/EventsCalendar.tsx`; preserve the existing task and bucket-list views.
+- [X] T019 [US1] Integrate an independent Eventos destination, one-time create flow and offline read-only feedback in `src/client/App.tsx` and `src/client/EventsCalendar.tsx`; preserve the existing task and bucket-list views and header notification access.
 - [X] T020 [US1] Run US1 checks from `specs/011-events-calendar/quickstart.md` and record commands, two-account privacy results and unresolved checks in `specs/011-events-calendar/validation.md`.
 
 ## Phase 4: User Story 2 — Repeat an event (P1)
@@ -91,7 +91,7 @@ description: "Dependency-ordered implementation tasks for the events calendar"
 - [X] T034 [US4] Implement bounded rolling projection, 24-hour instant subtraction, start targets, creation/reschedule eligibility cutoffs and per-recipient deduplicated generation in `src/worker/event-reminders.ts`; distinguish already-past targets from eligible jobs delayed by outage.
 - [X] T035 [US4] Integrate bounded event due processing with existing minute scheduling in `src/worker/notification-scheduler.ts` and `src/worker/index.ts`; recheck current occurrence version, cancellation, visibility, enabled recipient and eligible device immediately before each submission.
 - [X] T036 [US4] Integrate event outbox leasing, retry, invalidation and Spanish push content without descriptions in `src/worker/notification-delivery.ts` and `src/worker/notification-maintenance.ts`; retain task behavior and never treat external submission as guaranteed receipt or exactly-once device delivery.
-- [X] T037 [US4] Add save-independent notification status, unavailable guidance and reminder timing details in `src/client/EventsCalendar.tsx` and `src/client/NotificationSettings.tsx`; preserve existing supported-device and iPhone guidance.
+- [X] T037 [US4] Provide save-independent notification status, unavailable guidance and reminder timing details through the header control in `src/client/NotificationSettings.tsx`; preserve existing supported-device and iPhone guidance.
 - [X] T038 [US4] Run controlled-clock and supported-device reminder checks from `specs/011-events-calendar/quickstart.md`; record generation, submission, delivery limitations and untested device cases in `specs/011-events-calendar/validation.md`.
 
 ## Phase 6: User Story 3 — Manage an event or series (P2)

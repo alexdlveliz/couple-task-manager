@@ -45,7 +45,6 @@ export function EventsCalendar({
   onCreate,
   onMutate,
   onRetry,
-  onNotifications,
 }: {
   snapshot: EventSnapshot | null;
   state: "loading" | "fresh" | "stale";
@@ -58,7 +57,6 @@ export function EventsCalendar({
     originalStart?: string,
   ) => Promise<void>;
   onRetry: () => void;
-  onNotifications: () => void;
 }) {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const today = Temporal.Now.plainDateISO(zone);
@@ -168,14 +166,6 @@ export function EventsCalendar({
           <button onClick={onRetry}>Reintentar</button>
         </p>
       )}
-      <p>
-        Los recordatorios se envían 24 horas antes y al inicio de cada evento.
-        La entrega depende de las notificaciones de este dispositivo y no está
-        garantizada.{" "}
-        <button className="text-button" onClick={onNotifications}>
-          Estado de notificaciones
-        </button>
-      </p>
       {!snapshot ? (
         state === "loading" ? (
           <p role="status">Cargando eventos…</p>

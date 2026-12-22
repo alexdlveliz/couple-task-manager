@@ -81,11 +81,6 @@ function EventsArea({
         onRetry={() => {
           void refresh();
         }}
-        onNotifications={() =>
-          document
-            .querySelector<HTMLButtonElement>(".notification-bell")
-            ?.click()
-        }
       />
     </>
   );

@@ -25,10 +25,8 @@ test("explains blocked notifications and saves an event without permission", asy
   await page.getByLabel("Contraseña").fill("local-demo-password-a");
   await page.getByRole("button", { name: "Entrar" }).click();
   await page.getByRole("button", { name: "Eventos", exact: true }).click();
-  await expect(
-    page.getByText(/24 horas antes y al inicio de cada evento/),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Estado de notificaciones" }).click();
+  await page.getByRole("button", { name: "Notificaciones" }).click();
+  await expect(page.getByText(/24 horas antes y al inicio/)).toBeVisible();
   await expect(page.getByText(/permiso está bloqueado/i)).toBeVisible();
   await expect(
     page.getByText(/Puedes guardar eventos sin activar notificaciones/),
@@ -65,7 +63,7 @@ test("explains when notifications are unavailable from the events view", async (
   await page.getByLabel("Contraseña").fill("local-demo-password-a");
   await page.getByRole("button", { name: "Entrar" }).click();
   await page.getByRole("button", { name: "Eventos", exact: true }).click();
-  await page.getByRole("button", { name: "Estado de notificaciones" }).click();
+  await page.getByRole("button", { name: "Notificaciones" }).click();
   await expect(page.getByText(/no admite notificaciones/i)).toBeVisible();
   await expect(page.getByText(/iPhone.*pantalla de inicio/i)).toBeVisible();
 });

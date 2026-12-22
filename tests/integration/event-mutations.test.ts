@@ -37,6 +37,38 @@ afterEach(async () => {
 });
 
 describe("series management", () => {
+  it("persists duration changes for a series and a single occurrence", async () => {
+    await env.DB.prepare(
+      "INSERT INTO partners VALUES (1,'a','Ana',1),(2,'b','Bea',1)",
+    ).run();
+    const fields = {
+      title: "Duración",
+      visibility: "shared",
+      startLocal: "2099-01-01T18:00",
+      durationMs: 90000000,
+      timeZone: "UTC",
+    };
+    const event = (await createEvent(env.DB, "a", parseCreateEvent(fields)))
+      .event;
+    expect(event.durationMs).toBe(90000000);
+    await mutateSeries(env.DB, "a", event.id, "PATCH", {
+      version: 1,
+      fields: { ...fields, durationMs: 5400000 },
+    });
+    expect((await readEvents(env.DB, "a")).series[0].durationMs).toBe(5400000);
+    await mutateOccurrence(
+      env.DB,
+      "a",
+      event.id,
+      "2099-01-01T18:00:00",
+      "PATCH",
+      { version: 2, fields: { ...fields, durationMs: 60000 } },
+    );
+    const exception = (await readEvents(env.DB, "a")).exceptions[0];
+    expect(exception.type).toBe("override");
+    if (exception.type === "override")
+      expect(exception.occurrence.durationMs).toBe(60000);
+  });
   it("allows only one concurrent edit at the same version", async () => {
     await env.DB.prepare(
       "INSERT INTO partners VALUES (1,'a','Ana',1),(2,'b','Bea',1)",

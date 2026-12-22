@@ -34,8 +34,7 @@ function instant(
       .toInstant();
   } catch {
     throw new EventValidationError({
-      [field]:
-        "Revisa la fecha y la hora del evento.",
+      [field]: "Revisa la fecha y la hora del evento.",
     });
   }
 }
@@ -50,6 +49,7 @@ export function parseCreateEvent(input: unknown): EventFields {
     "visibility",
     "startLocal",
     "endLocal",
+    "durationMs",
     "timeZone",
     "startResolution",
     "endResolution",
@@ -76,17 +76,30 @@ export function parseCreateEvent(input: unknown): EventFields {
     data.startResolution,
     "startLocal",
   );
-  const end = instant(
-    data.endLocal,
-    data.timeZone,
-    data.endResolution,
-    "endLocal",
-  );
-  const durationMs = end.epochMilliseconds - start.epochMilliseconds;
-  if (!Number.isSafeInteger(durationMs) || durationMs <= 0)
+  if ("durationMs" in data && ("endLocal" in data || "endResolution" in data))
+    throw new EventValidationError({ durationMs: "Revisa la duración." });
+  const durationMs =
+    "durationMs" in data
+      ? data.durationMs
+      : instant(data.endLocal, data.timeZone, data.endResolution, "endLocal")
+          .epochMilliseconds - start.epochMilliseconds;
+  if (
+    typeof durationMs !== "number" ||
+    !Number.isSafeInteger(durationMs) ||
+    durationMs <= 0 ||
+    ("durationMs" in data && durationMs % 60000 !== 0)
+  )
     throw new EventValidationError({
-      endLocal: "La fecha de fin debe ser posterior al inicio.",
+      ["durationMs" in data ? "durationMs" : "endLocal"]:
+        "Revisa la duración del evento.",
     });
+  try {
+    start.add({ milliseconds: durationMs });
+  } catch {
+    throw new EventValidationError({
+      durationMs: "La duración es demasiado larga.",
+    });
+  }
   let recurrence: EventFields["recurrence"] = null;
   let dstPolicy: EventFields["dstPolicy"] = null;
   if (data.recurrence !== undefined && data.recurrence !== null) {

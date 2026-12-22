@@ -36,6 +36,32 @@ const input = {
 };
 
 describe("event validation", () => {
+  it("accepts whole-minute elapsed durations and rejects invalid or conflicting values", () => {
+    const base = {
+      title: input.title,
+      visibility: input.visibility,
+      startLocal: input.startLocal,
+      timeZone: input.timeZone,
+    };
+    for (const durationMs of [60000, 5400000, 90000000])
+      expect(parseCreateEvent({ ...base, durationMs }).durationMs).toBe(
+        durationMs,
+      );
+    for (const durationMs of [0, -60000, 1, Number.MAX_SAFE_INTEGER])
+      expect(() => parseCreateEvent({ ...base, durationMs })).toThrow();
+    expect(() => parseCreateEvent({ ...input, durationMs: 60000 })).toThrow();
+  });
+  it("keeps elapsed duration when the start crosses a daylight-saving transition", () => {
+    const event = parseCreateEvent({
+      title: "Cambio",
+      visibility: "shared",
+      startLocal: "2026-03-08T01:30",
+      timeZone: "America/New_York",
+      durationMs: 7200000,
+    });
+    expect(event.startInstant).toBe("2026-03-08T06:30:00Z");
+    expect(event.durationMs).toBe(7200000);
+  });
   it("shifts weekly days and the inclusive ending across UTC midnight", () => {
     expect(
       parseCreateEvent({

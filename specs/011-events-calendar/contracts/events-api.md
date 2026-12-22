@@ -5,13 +5,13 @@ All routes are under `/api/events`, use the existing authenticated two-partner W
 | Method and path | Request | Result |
 | --- | --- | --- |
 | `GET /api/events` | Optional conditional collection validator | Complete authorized series and exceptions with viewer revision; unchanged validator returns 304. Never include another creator's private data. |
-| `POST /api/events` | Event fields, one-time or valid recurrence, DST policy when applicable | Created series, ID/version, viewer revision; creator inferred from authentication. |
+| `POST /api/events` | Local event fields and device IANA zone, one-time or valid recurrence | Created series, ID/version, viewer revision; creator inferred from authentication. |
 | `PATCH /api/events/{id}` | Full intended series changes and expected version | Atomic whole-series update; all prior individual changes and cancellations are removed; audience revisions update for both previous and new visibility. |
 | `DELETE /api/events/{id}` | Expected version | Delete series and invalidate future reminders, atomically. |
 | `PATCH /api/events/{id}/occurrences/{key}` | Original occurrence key, permitted overrides and expected series version | Update one occurrence while preserving its identity and other occurrences. |
 | `DELETE /api/events/{id}/occurrences/{key}` | Original occurrence key and expected series version | Cancel just that occurrence; invalidate its future reminders. |
 
-**Event representation**: `id`, `creatorUid`, `visibility`, `title`, `description` (nullable), `startLocal`, `timeZone`, resolved start instant, `duration`, `recurrence` (`null` or frequency, interval, weekdays, and one end condition), standing DST gap and overlap resolution choices, `version`. Exceptions carry original key and either cancellation or effective overrides. End and duration are returned/displayed consistently; local times include their zone rather than implying the viewer's zone.
+**Event representation**: `id`, `creatorUid`, `visibility`, `title`, `description` (nullable), `startLocal`, `timeZone`, resolved start instant, `duration`, `recurrence` (`null` or frequency, interval, weekdays, and one end condition), internal DST compatibility policy, `version`. Exceptions carry original key and either cancellation or effective overrides. New and migrated series use UTC for startLocal, timeZone, and recurrence; clients display instants in the viewer’s zone. End is derived from the elapsed duration.
 
 **Validation**: title nonblank; end strictly later than start; valid IANA zone and date/time; explicit valid resolution for ambiguous or nonexistent local times; interval/count positive integers; weekly weekdays nonempty, unique and include the initial weekday; end date no earlier than initial date. Reject unknown fields, invalid keys, or malformed scope. End dates inclusive and count includes the initial actual occurrence. The standing series policy must explicitly specify gap and overlap handling; validate the initial local time separately.
 

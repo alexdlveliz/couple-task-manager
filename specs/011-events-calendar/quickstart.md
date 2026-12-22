@@ -42,7 +42,7 @@ Add targeted tests before running the suite: recurrence (all intervals and endin
 ## Manual acceptance
 
 1. Sign in as each fixture partner on desktop and phone. Create shared and private one-time events; verify only eligible users can find and manage each, and that multi-day events appear on overlapping dates.
-2. Create each recurrence mode, weekly weekdays, no end/end date/count. Verify dates and 24-hour advance and start targets, including a selected time zone with clock transitions and the creator's chosen policies.
+2. Create each recurrence mode, weekly weekdays, no end/end date/count. Verify dates and 24-hour advance and start targets, including viewers in fixed-offset and clock-changing time zones and automatic input resolution.
 3. Edit and cancel one occurrence; verify others are intact. Edit the whole series; verify the confirmation explains that individual changes and cancellations are replaced and that the resulting calendar agrees.
 4. With supported, enabled notification devices for both fixture accounts, verify recipient rules and Spanish messages for shared/private reminders. Test denied/unsupported states without blocking saves. Push submission is not proof of delivery; record actual device results separately.
 5. Disconnect after a successful snapshot; verify stale read-only data and disabled editing, reconnect and verify revision refresh. Switch accounts; check no previous partner's private events or snapshots appear. Verify shared-to-private changes after reconnection, and document that an already disconnected client can retain its previous authorized snapshot.

@@ -77,7 +77,7 @@ As an eligible partner, I want reminders before and when an event starts, so I c
 - The end must be later than the start; events may span dates and duration is derived from the actual elapsed time.
 - Recurrence intervals and occurrence counts must be positive whole numbers; weekly repetition requires at least one selected weekday and includes the initial event's weekday.
 - For a monthly or yearly recurrence whose original day does not exist in an eligible month, skip that occurrence rather than move it; subsequent valid dates retain the original anchor. A skipped date does not count toward an occurrence limit.
-- Recurrence follows the event's chosen time zone and local wall-clock start. When creating a series, the creator chooses a standing policy for future nonexistent local times and for repeated local times; the application applies those choices to affected occurrences. An occurrence skipped under the chosen gap policy does not count toward the occurrence limit.
+- Recurrence follows the UTC calendar and time of the initial occurrence. Each viewer sees each instant in their device time zone, including any offset changes. For a nonexistent entered local time, move forward by the clock change; for a repeated time, use the earlier instant.
 - An event ending exactly at midnight is shown on dates it actually overlaps, excluding the ending date if no time is spent on it.
 - A period with no events remains navigable and shows an appropriate Spanish empty state. Long titles, overlapping events, and overflow remain discoverable without hiding other events.
 - Repeated reminder processing must not generate duplicate reminders for the same recipient, occurrence and reminder point. Delivery can be delayed or unavailable; do not claim a notification was received merely because it was submitted.
@@ -88,7 +88,7 @@ As an eligible partner, I want reminders before and when an event starts, so I c
 ### Functional Requirements
 
 - **FR-001**: The product MUST provide a distinct Eventos view with a calendar as its main component; events MUST NOT appear in the task board, task calendar, or bucket list, and those items MUST NOT appear in the events calendar.
-- **FR-002**: Authorized partners MUST be able to create, inspect, edit, and delete events with a required title, optional description, required start and end dates and times, event time zone, and shared or private visibility. The product MUST calculate and display duration from the start and end; the end MUST be later than the start.
+- **FR-002**: Authorized partners MUST be able to create, inspect, edit, and delete events with a required title, optional description, required start and end dates and times, and shared or private visibility. The product MUST calculate and display duration from the start and end; the end MUST be later than the start.
 - **FR-003**: Both partners MUST be able to view and manage shared events. Only a private event's creator MUST be able to discover, access, or manage it, including through direct requests, cached data, or notifications. Access MUST be enforced by the service.
 - **FR-004**: The calendar MUST initially show the current month, provide previous and next month and Hoy controls, and expose every authorized occurrence on each date it overlaps. Selecting an occurrence MUST reveal its details and available actions.
 - **FR-005**: Events MUST support one-time, every N days, every N weeks on selected weekdays, every N months, and every N years; N MUST be a positive integer. A weekly rule MUST include at least one selected weekday and the initial start weekday.
@@ -100,7 +100,7 @@ As an eligible partner, I want reminders before and when an event starts, so I c
 - **FR-011**: Under normal service availability, due reminders MUST be submitted for delivery within approximately one minute of their target time. Notification failure MUST NOT prevent or undo saving. The product MUST explain known permission, device, and service limitations and MUST NOT promise receipt.
 - **FR-012**: Saved event data MUST be authoritative and synchronize between partners. Previously authorized, locally available event information MUST remain viewable offline with an explicit stale-data warning; offline changes MUST be unavailable. Failed changes MUST preserve the last saved data and show an actionable error.
 - **FR-013**: All user-facing text, validation, reminders, and guidance MUST be Spanish. Calendar navigation, event details, forms, scope choices, and errors MUST work with touch, keyboard, and assistive technology, without relying on color alone.
-- **FR-014**: Event times MUST identify the event time zone, and recurrence MUST retain the local start time in that zone. The product MUST request a valid choice when the entered local time is nonexistent or ambiguous due to a clock change. When creating a recurring series, it MUST let the creator choose a standing policy for future nonexistent local times and repeated local times, and apply those choices to affected occurrences.
+- **FR-014**: Event times MUST be saved as UTC and displayed in the viewer’s device time zone. Recurrence MUST follow the UTC calendar and time. The form MUST NOT ask for a time zone or daylight-saving choices. Resolve nonexistent entered local times by moving forward and repeated times by selecting the earlier instant.
 
 ### Key Entities
 
@@ -124,7 +124,7 @@ As an eligible partner, I want reminders before and when an event starts, so I c
 ## Assumptions
 
 - The app remains limited to its two provisioned partners. Shared events are equally manageable by both; visibility can be changed when editing. A whole-series edit replaces all individual occurrence changes and cancellations with the new series rule.
-- The event time zone defaults to the creator's current device time zone and is visible and selectable. Duration means elapsed time; occurrences retain that duration across time changes.
+- Entered dates and times use the current device time zone; duration means elapsed time. Existing series convert using their first saved instant as the UTC anchor, with individual edits and cancellations removed.
 - Weekly recurrence is anchored to the week containing the initial event; weeks begin Monday. The first occurrence is the entered start and must match a selected weekday.
 - No all-day events, invitations to other people, external calendar synchronization, attachments, custom reminders, or notification history are included in this initial scope.
 - The existing notification enablement and device-specific delivery model are prerequisites. Best-effort delivery depends on permission, connectivity, platform services, and free-tier availability; supported iPhone use may require Home Screen installation. Planning must verify quotas for two partners and recurrence expansion.

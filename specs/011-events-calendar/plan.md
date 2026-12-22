@@ -85,4 +85,4 @@ tests/browser/                 # desktop/mobile event calendar and keyboard work
 
 ## Complexity Tracking
 
-No constitution exceptions proposed. Recurrence exceptions, DST policies, UID-scoped privacy and a durable reminder outbox are required by the feature; their cost and free-tier fit must be verified.
+No constitution exceptions proposed. Recurrence exceptions, automatic clock-change handling, UID-scoped privacy and a durable reminder outbox are required by the feature; their cost and free-tier fit must be verified.

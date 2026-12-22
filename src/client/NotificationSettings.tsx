@@ -181,7 +181,10 @@ export function NotificationSettings({ user }: { user: User }) {
             {message}
           </p>
           <p>
-            La entrega depende del navegador y del servicio de notificaciones.
+            Los recordatorios de eventos se envían 24 horas antes y al inicio.
+            La entrega depende del navegador y del servicio de notificaciones y
+            no está garantizada. Puedes guardar eventos sin activar
+            notificaciones.
           </p>
           {!busy &&
             supported &&

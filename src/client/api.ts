@@ -19,6 +19,8 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     message: string,
+    public fields: Record<string, string> = {},
+    public code?: string,
   ) {
     super(message);
   }
@@ -140,15 +142,24 @@ export function createApi(
         );
       }
       if (!response.ok) {
-        const message =
-          isObject(body) && isObject(body.error)
-            ? body.error.message
-            : undefined;
+        const details =
+          isObject(body) && isObject(body.error) ? body.error : {};
+        const message = details.message;
+        const fields = isObject(details.fields)
+          ? Object.fromEntries(
+              Object.entries(details.fields).filter(
+                (entry): entry is [string, string] =>
+                  typeof entry[1] === "string",
+              ),
+            )
+          : {};
         throw new ApiError(
           response.status,
           typeof message === "string"
             ? message
             : "No se pudo completar la operación.",
+          fields,
+          typeof details.code === "string" ? details.code : undefined,
         );
       }
       return { data: body, response };
@@ -172,6 +183,7 @@ export function createApi(
     return data.revision;
   }
   return {
+    eventRequest: call,
     async bucket(revision?: number): Promise<BucketSnapshot | null> {
       const { data, response } = await call("/api/bucket-list", {
         headers:

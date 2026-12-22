@@ -2,6 +2,10 @@
 
 Aplicación privada en español para dos personas. Utiliza React, Cloudflare Workers y D1 para el tablero, y Firebase Authentication para las cuentas. El tablero puede mostrar una copia local de la última consulta autorizada sin conexión; guardar cambios requiere conexión.
 
+La sección **Eventos** ofrece un calendario separado con eventos compartidos o privados, repeticiones y edición de una ocurrencia o de toda la serie. En escritorio presenta el mes con sus eventos; en móvil muestra el mes y la agenda del día seleccionado, siguiendo el [diseño aprobado](specs/011-events-calendar/design.md). La copia autorizada también está disponible sin conexión en modo de solo lectura. Una copia obtenida antes de un cambio de visibilidad puede permanecer en un dispositivo desconectado hasta que vuelva a sincronizarse.
+
+Los recordatorios de eventos se programan 24 horas antes y al inicio. Las notificaciones requieren un dispositivo compatible y con permiso; en iPhone pueden requerir instalar la aplicación en la pantalla de inicio. Su envío es de mejor esfuerzo y no garantiza la recepción; un reintento puede repetir un envío. La recuperación excluye recordatorios con más de 24 horas de retraso. Una prueba local de 25 tareas y 25 eventos simultáneos tardó hasta cuatro minutos simulados en enviar todos los avisos al transporte de prueba. La capacidad real y la viabilidad en el plan gratuito aún no están verificadas: no se debe considerar superado el requisito de publicación hasta completar las mediciones descritas en [validation.md](specs/011-events-calendar/validation.md).
+
 ## Desarrollo local
 
 Requisitos: make, `ps`, Node.js 22.12 o superior compatible con las dependencias fijadas, pnpm 12.16.1, OpenSSL en el PATH y las dependencias de Playwright. Las pruebas generan certificados temporales; no se almacenan claves privadas en el repositorio. Todo el siguiente flujo usa el proyecto de demostración `demo-shared-task-board` y D1 local:
@@ -77,6 +81,10 @@ Una vez creada una tarea privada, utiliza únicamente una versión del Worker co
 Antes de desplegar el tablero simplificado, respalda la base D1 y aplica la migración `0007_simplify_task_status.sql` junto con la publicación coordinada del Worker compatible (`PATCH /api/tasks/:id` y validación de dos estados: `todo` / **Pendiente** y `completed` / **Completada**) y su interfaz (**Todas / Compartidas / Privadas**, grupos **Vencidas**, **Esta semana**, **Más adelante** y **Hechas**, control circular de estado, edición desde el título y eliminación con confirmación). La migración convierte los estados anteriores `in_progress` y `blocked` a `todo`, conserva identidades, fechas límite y ciclos de notificación, y exige los dos estados canónicos en escrituras futuras.
 
 No publiques un Worker o cliente anterior al esquema de dos estados contra una base migrada con `0007_simplify_task_status.sql`, ya que las escrituras con estados retirados serán rechazadas por la base de datos. En el cliente, las copias locales sin conexión con estados anteriores se normalizan automáticamente a `todo` (**Pendiente**) al leerse. Comprueba el flujo completo conforme a [quickstart.md](specs/009-simplify-task-board/quickstart.md).
+
+### Calendario de eventos
+
+Para pruebas locales aplica todas las migraciones pendientes, incluidas `0008_events.sql`, `0009_event_reminders.sql` y `0010_event_mutation_tokens.sql`, antes de sembrar las cuentas. Antes de cualquier migración remota, respalda D1 y revisa el destino y el SQL como se indica arriba. El Worker usa el programador por minuto y la configuración de notificaciones del entorno; la vista previa local no ejecuta automáticamente ese programador. El diseño, los escenarios de aceptación y las limitaciones pendientes están en [quickstart.md](specs/011-events-calendar/quickstart.md) y [validation.md](specs/011-events-calendar/validation.md).
 
 ## Publicación en desarrollo
 

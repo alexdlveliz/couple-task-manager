@@ -146,3 +146,122 @@ export async function dispatchDeliveries(
     }),
   );
 }
+
+export async function dispatchEventReminderDeliveries(
+  db: D1Database,
+  options: { now: Date; transport: DeliveryTransport; limit?: number },
+): Promise<void> {
+  const now = options.now.toISOString();
+  const nowMs = options.now.getTime();
+  const cutoff = new Date(nowMs - 86400000).toISOString();
+  await db
+    .prepare(
+      `UPDATE event_reminder_deliveries SET state='abandoned', lease_expires_at=NULL, last_error='expired'
+    WHERE state IN ('pending','leased') AND job_id IN (SELECT id FROM event_reminder_jobs WHERE target_at<=?)`,
+    )
+    .bind(cutoff)
+    .run();
+  const candidates = await db
+    .prepare(
+      `SELECT job_id,registration_id FROM event_reminder_deliveries
+    WHERE (state='pending' AND next_attempt_at<=?) OR (state='leased' AND lease_expires_at<=?)
+    ORDER BY next_attempt_at,job_id,registration_id LIMIT ?`,
+    )
+    .bind(now, now, Math.max(1, Math.min(20, Math.floor(options.limit ?? 10))))
+    .all<{ job_id: string; registration_id: string }>();
+  await Promise.all(
+    candidates.results.map(async ({ job_id, registration_id }) => {
+      const lease = new Date(nowMs + 60000).toISOString();
+      const claim = await db
+        .prepare(
+          `UPDATE event_reminder_deliveries SET state='leased',lease_expires_at=?,attempt_count=attempt_count+1
+      WHERE job_id=? AND registration_id=? AND ((state='pending' AND next_attempt_at<=?) OR (state='leased' AND lease_expires_at<=?)) RETURNING attempt_count`,
+        )
+        .bind(lease, job_id, registration_id, now, now)
+        .first<{ attempt_count: number }>();
+      if (!claim) return;
+      const row = await db
+        .prepare(
+          `SELECT r.endpoint,r.p256dh,r.auth,CASE WHEN x.state='override' THEN json_extract(x.override_data,'$.title') ELSE e.title END AS title,j.point,j.target_at
+      FROM event_reminder_jobs j JOIN event_series e ON e.id=j.series_id AND e.version=j.series_version
+      LEFT JOIN event_exceptions x ON x.series_id=e.id AND x.original_start=j.original_start
+      JOIN partners p ON p.uid=j.recipient_uid AND p.enabled=1 AND (CASE WHEN x.state='override' THEN json_extract(x.override_data,'$.visibility') ELSE e.visibility END='shared' OR e.creator_uid=p.uid)
+      JOIN notification_registrations r ON r.id=? AND r.partner_uid=p.uid AND r.active=1 AND (r.expiration_time IS NULL OR r.expiration_time>?)
+      WHERE j.id=? AND (x.state IS NULL OR (x.state='override' AND abs((julianday(j.target_at)-julianday(x.effective_start_instant))*86400 + CASE WHEN j.point='advance' THEN 86400 ELSE 0 END)<0.01))`,
+        )
+        .bind(registration_id, nowMs, job_id)
+        .first<{
+          endpoint: string;
+          p256dh: string;
+          auth: string;
+          title: string;
+          point: string;
+          target_at: string;
+        }>();
+      if (!row) {
+        await db
+          .prepare(
+            `UPDATE event_reminder_deliveries SET state='abandoned',lease_expires_at=NULL,last_error='invalidated'
+        WHERE job_id=? AND registration_id=? AND state='leased' AND attempt_count=? AND lease_expires_at=?`,
+          )
+          .bind(job_id, registration_id, claim.attempt_count, lease)
+          .run();
+        return;
+      }
+      let result: { outcome: DeliveryOutcome; retryAfter?: string | null };
+      try {
+        result = await options.transport({
+          eventId: job_id,
+          registrationId: registration_id,
+          endpoint: row.endpoint,
+          p256dh: row.p256dh,
+          auth: row.auth,
+          payload: JSON.stringify({
+            version: 1,
+            eventId: job_id,
+            title: row.point === "advance" ? "Evento mañana" : "Evento ahora",
+            body: row.title,
+            url: "/",
+          }),
+          attemptCount: claim.attempt_count,
+          createdAt: row.target_at,
+        });
+      } catch {
+        result = { outcome: "temporary_failure" };
+      }
+      const state =
+        result.outcome === "accepted"
+          ? "accepted"
+          : result.outcome === "temporary_failure"
+            ? "pending"
+            : "abandoned";
+      const retry = new Date(
+        nowMs +
+          retryDelay(claim.attempt_count, result.retryAfter, nowMs) * 1000,
+      ).toISOString();
+      const updated = await db
+        .prepare(
+          `UPDATE event_reminder_deliveries SET state=?,lease_expires_at=NULL,next_attempt_at=?,last_error=?,accepted_at=?
+      WHERE job_id=? AND registration_id=? AND state='leased' AND attempt_count=? AND lease_expires_at=?`,
+        )
+        .bind(
+          state,
+          retry,
+          result.outcome === "accepted" ? null : result.outcome,
+          result.outcome === "accepted" ? now : null,
+          job_id,
+          registration_id,
+          claim.attempt_count,
+          lease,
+        )
+        .run();
+      if (updated.meta.changes === 1)
+        await db
+          .prepare(
+            `UPDATE notification_registrations SET last_outcome=?,active=CASE WHEN ?='invalid_registration' THEN 0 ELSE active END WHERE id=?`,
+          )
+          .bind(result.outcome, result.outcome, registration_id)
+          .run();
+    }),
+  );
+}

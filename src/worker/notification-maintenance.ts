@@ -11,6 +11,14 @@ export async function cleanupNotifications(
   await db.batch([
     db
       .prepare(
+        `DELETE FROM event_reminder_jobs WHERE id IN (
+      SELECT id FROM event_reminder_jobs WHERE target_at < ? AND fanned_out_at IS NOT NULL
+      ORDER BY target_at,id LIMIT ?
+    )`,
+      )
+      .bind(cutoff, batchSize),
+    db
+      .prepare(
         `DELETE FROM notification_events WHERE id IN (
       SELECT id FROM notification_events WHERE created_at < ?
       ORDER BY created_at, id LIMIT ?

@@ -1982,3 +1982,312 @@ main:has(> form) > p {
     margin-top: 7rem;
   }
 }
+
+.events-calendar nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.events-calendar button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.events-calendar dialog {
+  max-width: min(95vw, 36rem);
+  max-height: 90vh;
+  overflow: auto;
+}
+.event-form input:not([type="radio"]),
+.event-form select,
+.event-form textarea {
+  min-height: 44px;
+  max-width: 100%;
+}
+.events-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(46px, 1fr));
+  gap: 0.25rem;
+  overflow-x: auto;
+}
+.events-grid > span {
+  text-align: center;
+}
+.events-day {
+  min-width: 0;
+  border: 1px solid #d7ddd6;
+  border-radius: 0.5rem;
+  padding: 0;
+  box-sizing: border-box;
+}
+.events-day > button {
+  width: 100%;
+}
+.events-day > .events-date {
+  background: transparent;
+  color: #233d30;
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  box-sizing: border-box;
+}
+.events-day > .events-date-outside {
+  color: #68766c;
+  border-style: dashed;
+}
+.events-day > .events-date-today {
+  border: 2px solid #416d4f;
+}
+.events-day > .events-date[aria-pressed="true"] {
+  background: #244a35;
+  color: white;
+  outline: 2px solid #244a35;
+  outline-offset: 2px;
+}
+.events-today-label {
+  display: block;
+  font-size: 0.65rem;
+  line-height: 1;
+  font-weight: bold;
+}
+.events-day-entries button {
+  width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.events-agenda {
+  padding: 0;
+  list-style: none;
+}
+.event-form {
+  display: grid;
+  gap: 0.75rem;
+}
+.event-form label {
+  display: grid;
+  gap: 0.25rem;
+}
+.duration-picker {
+  min-width: 0;
+}
+.duration-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.5rem 0.75rem;
+}
+.duration-presets button[aria-pressed="true"] {
+  background: #244a35;
+  color: white;
+}
+.duration-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.duration-part {
+  min-width: 0;
+}
+.duration-stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.event-form .duration-stepper input {
+  width: 5rem;
+  min-width: 0;
+  text-align: center;
+}
+.event-form .event-weekdays label {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.event-form .event-weekdays input[type="checkbox"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  min-height: 0;
+}
+@media (max-width: 700px) {
+  .events-grid {
+    margin-inline: -1rem;
+    padding-inline: 1px;
+    grid-template-columns: repeat(7, minmax(44px, 1fr));
+    gap: 0;
+  }
+  .events-day {
+    border: 0;
+  }
+  .events-day > .events-date[aria-pressed="true"] {
+    outline-offset: -2px;
+  }
+  .events-day-entries {
+    display: none;
+  }
+}
+
+/* Events: quiet navigation, clear choices, and a readable daily agenda. */
+.events-calendar {
+  min-width: 0;
+  padding-bottom: 5rem;
+}
+.events-calendar > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+.events-calendar > header h1,
+.events-calendar > header p {
+  margin: 0;
+}
+.events-calendar > header p {
+  flex: 1 1 12rem;
+}
+.events-calendar nav {
+  margin-block: 1.5rem 1rem;
+}
+.events-calendar nav strong {
+  min-width: 11rem;
+  text-align: center;
+  text-transform: capitalize;
+}
+.events-grid {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  overflow: visible;
+}
+.events-grid > span {
+  padding-block: 0.5rem;
+  font-weight: 700;
+}
+.events-day {
+  min-height: 6rem;
+  background: #fffdfa;
+}
+.events-day-entries {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.25rem;
+}
+.events-day-entries button {
+  min-height: 2.25rem;
+  padding: 0.35rem 0.5rem;
+  background: #edf3ec;
+  color: #234535;
+  font-size: 0.85rem;
+}
+.events-day-entries button:hover:not(:disabled) {
+  background: #dce9dc;
+}
+.events-agenda {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+.events-agenda button {
+  display: grid;
+  grid-template-columns: minmax(8rem, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  width: 100%;
+  padding: 0.85rem 1rem;
+  border: 1px solid #c9d5ca;
+  background: #fffdfa;
+  color: #233d30;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.events-agenda button:hover:not(:disabled) {
+  background: #edf3ec;
+}
+.events-count {
+  display: none;
+}
+.events-agenda-time,
+.events-agenda-visibility {
+  font-size: 0.875rem;
+}
+.events-calendar dialog {
+  width: min(95vw, 36rem);
+  overflow-wrap: anywhere;
+}
+.events-calendar dialog > button {
+  margin: 0.25rem 0.5rem 0.25rem 0;
+}
+.event-form-group,
+.event-choices {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid #d5ded4;
+  border-radius: 0.65rem;
+}
+.event-form-group legend,
+.event-choices legend {
+  padding-inline: 0.25rem;
+  font-weight: 700;
+}
+.event-form .event-choices label,
+.event-choices label {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 44px;
+}
+.event-choices input[type="radio"] {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  min-height: 0;
+  accent-color: #315b47;
+}
+.event-form .duration-picker {
+  border: 0;
+  padding: 0;
+}
+.duration-presets button {
+  background: #edf3ec;
+  color: #234535;
+  border: 1px solid #b9ccbb;
+}
+.duration-presets button:hover:not(:disabled) {
+  background: #dce9dc;
+}
+.events-calendar button.event-destructive {
+  background: #9c342c;
+  color: white;
+}
+.events-calendar button.event-destructive:hover:not(:disabled) {
+  background: #79251f;
+}
+@media (max-width: 700px) {
+  .events-grid {
+    margin-inline: -1rem;
+    grid-template-columns: repeat(7, minmax(44px, 1fr));
+  }
+  .events-day {
+    min-height: 0;
+    background: transparent;
+  }
+  .events-day-entries {
+    display: none;
+  }
+  .events-count {
+    display: block;
+    font-size: 0.7rem;
+    line-height: 1;
+  }
+  .events-calendar .events-date {
+    min-width: 0;
+    padding-inline: 0;
+  }
+  .events-agenda button {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .events-agenda-time {
+    grid-column: 1 / -1;
+  }
+}

@@ -1,6 +1,6 @@
 # Events Calendar — Design Proposal
 
-**Status**: Approved by the user on 2026-12-16. UI implementation remains pending.
+**Status**: Approved by the user on 2026-12-16 and implemented. See [validation.md](validation.md) for completed checks and outstanding physical-device and assistive-technology validation.
 
 [Open the interactive visual mock](calendar-mock.html) · [Desktop preview](calendar-desktop.png) · [Mobile preview](calendar-mobile.png). Sample data is illustrative; the mock does not save events.
 

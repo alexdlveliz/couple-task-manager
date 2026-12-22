@@ -27,7 +27,7 @@ test("refresh removes an event made private while a partner was offline", async 
   await a.getByRole("button", { name: "Nuevo evento" }).click();
   await a.getByLabel("Título").fill(title);
   await a.getByLabel("Inicio", { exact: true }).fill(`${date}T10:00`);
-  await a.getByLabel("Fin", { exact: true }).fill(`${date}T11:00`);
+  await a.getByLabel("Duración (HH:MM)").fill("01:00");
   await a.getByRole("button", { name: "Guardar evento" }).click();
   await b.getByRole("button", { name: "Tablero", exact: true }).click();
   await b.getByRole("button", { name: "Eventos", exact: true }).click();

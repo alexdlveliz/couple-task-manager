@@ -357,7 +357,10 @@ export function EventsCalendar({
                 )}{" "}
                 · {zone}
               </p>
-              <p>Duración: {String(detail.durationMs / 3600000)} horas</p>
+              <p>
+                Duración: {Math.floor(detail.durationMs / 3600000)} horas{" "}
+                {Math.floor((detail.durationMs % 3600000) / 60000)} minutos
+              </p>
               <p>{detail.description}</p>
               <p>{detail.visibility === "shared" ? "Compartido" : "Privado"}</p>
               {!action && (

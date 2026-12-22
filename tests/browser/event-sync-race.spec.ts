@@ -47,7 +47,7 @@ test("a delayed old event snapshot cannot replace a newer saved event", async ({
   await page.getByRole("button", { name: "Nuevo evento" }).click();
   await page.getByLabel("Título").fill(title);
   await page.getByLabel("Inicio", { exact: true }).fill(`${date}T10:00`);
-  await page.getByLabel("Fin", { exact: true }).fill(`${date}T11:00`);
+  await page.getByLabel("Duración (HH:MM)").fill("01:00");
   const saved = page.waitForResponse(
     (response) =>
       response.url().endsWith("/api/events") &&

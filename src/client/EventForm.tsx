@@ -40,10 +40,9 @@ export interface EventCreateInput {
   description: string;
   visibility: "shared" | "private";
   startLocal: string;
-  endLocal: string;
+  durationMs: number;
   timeZone: string;
   startResolution?: "earlier" | "later";
-  endResolution?: "earlier" | "later";
   recurrence?: EventRecurrence;
   dstPolicy?: EventDstPolicy;
 }
@@ -81,25 +80,16 @@ export function EventForm({
           .toPlainDateTime()
           .toString()
       : "",
-    endLocal: initial
-      ? Temporal.Instant.from(initial.startInstant)
-          .add({ milliseconds: initial.durationMs })
-          .toZonedDateTimeISO(viewerZone)
-          .toPlainDateTime()
-          .toString()
-      : "",
+    durationMs: initial ? Math.round(initial.durationMs / 60000) * 60000 : 0,
     timeZone: viewerZone,
     startResolution: initial
       ? resolutionFor(Temporal.Instant.from(initial.startInstant), viewerZone)
       : undefined,
-    endResolution: initial
-      ? resolutionFor(
-          Temporal.Instant.from(initial.startInstant).add({
-            milliseconds: initial.durationMs,
-          }),
-          viewerZone,
-        )
-      : undefined,
+  });
+  const [duration, setDuration] = useState(() => {
+    if (!initial) return "";
+    const minutes = Math.round(initial.durationMs / 60000);
+    return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
   });
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -136,13 +126,6 @@ export function EventForm({
   } catch {
     /* Start is not complete yet. */
   }
-  let duration = "";
-  try {
-    const ms = parseCreateEvent(value).durationMs;
-    duration = `${String(ms / 3600000)} horas`;
-  } catch {
-    /* Display duration after valid input. */
-  }
   async function submit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     try {
@@ -173,8 +156,15 @@ export function EventForm({
         frequency === "none"
           ? undefined
           : { gap: "forward" as const, overlap: "earlier" as const };
+      const match = /^(\d{2,}):([0-5]\d)$/.exec(duration);
+      if (!match)
+        throw new EventValidationError({
+          durationMs: "Escribe una duración válida en formato HH:MM.",
+        });
+      const durationMs = (Number(match[1]) * 60 + Number(match[2])) * 60000;
       const input = {
         ...value,
+        durationMs,
         ...(recurrence ? { recurrence, dstPolicy } : {}),
       };
       parseCreateEvent(input);
@@ -250,25 +240,21 @@ export function EventForm({
         />
       </label>
       <label>
-        Fin
+        Duración (HH:MM)
         <input
-          type="datetime-local"
+          type="text"
+          placeholder="HH:MM"
           required
-          aria-invalid={!!fieldErrors.endLocal}
+          aria-invalid={!!fieldErrors.durationMs}
           aria-describedby={
-            fieldErrors.endLocal ? "event-form-error" : undefined
+            fieldErrors.durationMs ? "event-form-error" : undefined
           }
-          value={value.endLocal}
+          value={duration}
           onChange={(e) => {
-            setValue({
-              ...value,
-              endLocal: e.target.value,
-              endResolution: undefined,
-            });
+            setDuration(e.target.value);
           }}
         />
       </label>
-      <p>Duración: {duration || "Completa las fechas para calcularla."}</p>
       {!singleOccurrence && (
         <label>
           Repetir

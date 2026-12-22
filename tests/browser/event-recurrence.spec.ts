@@ -14,7 +14,7 @@ for (const frequency of ["daily", "monthly", "yearly"]) {
     await page.getByRole("button", { name: "Nuevo evento" }).click();
     await page.getByLabel("Título").fill(`Serie ${crypto.randomUUID()}`);
     await page.getByLabel("Inicio", { exact: true }).fill("2026-12-16T10:00");
-    await page.getByLabel("Fin", { exact: true }).fill("2026-12-16T11:00");
+    await page.getByLabel("Duración (HH:MM)").fill("01:00");
     await page.getByLabel("Repetir").selectOption(frequency);
     await page.getByLabel("Intervalo").fill("2");
     const saved = page.waitForResponse(
@@ -55,7 +55,7 @@ test("creates a weekly series with a count and displays its next occurrence", as
   await page.getByRole("button", { name: "Nuevo evento" }).click();
   await page.getByLabel("Título").fill(title);
   await page.getByLabel("Inicio", { exact: true }).fill(`${date(today)}T10:00`);
-  await page.getByLabel("Fin", { exact: true }).fill(`${date(today)}T11:00`);
+  await page.getByLabel("Duración (HH:MM)").fill("01:00");
   await page.getByLabel("Repetir").selectOption("weekly");
   await page.getByLabel("Finalizar").selectOption("count");
   await page.getByLabel("Número de ocurrencias").fill("2");
@@ -90,7 +90,7 @@ test("saves selected weekdays, an inclusive ending and automatic clock handling"
   await page.getByRole("button", { name: "Nuevo evento" }).click();
   await page.getByLabel("Título").fill(`Semana ${crypto.randomUUID()}`);
   await page.getByLabel("Inicio", { exact: true }).fill("2026-12-16T10:00");
-  await page.getByLabel("Fin", { exact: true }).fill("2026-12-16T11:00");
+  await page.getByLabel("Duración (HH:MM)").fill("01:00");
   await page.getByLabel("Repetir").selectOption("weekly");
   const weekdayTarget = page.getByLabel("Viernes", { exact: true });
   const bounds = await weekdayTarget.evaluate((input) => ({
@@ -139,7 +139,7 @@ test("retains entered fields when the recurrence ending is invalid", async ({
   await page.getByRole("button", { name: "Nuevo evento" }).click();
   await page.getByLabel("Título").fill("Plan conservado");
   await page.getByLabel("Inicio", { exact: true }).fill("2026-12-16T10:00");
-  await page.getByLabel("Fin", { exact: true }).fill("2026-12-16T11:00");
+  await page.getByLabel("Duración (HH:MM)").fill("01:00");
   await page.getByLabel("Repetir").selectOption("daily");
   await page.getByLabel("Finalizar").selectOption("until");
   await page.getByLabel("Fecha final").fill("2026-12-15");

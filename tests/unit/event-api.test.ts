@@ -50,7 +50,7 @@ it("preserves server validation details on failed event creation", async () => {
     title: "",
     visibility: "shared" as const,
     startLocal: "2026-12-16T18:00",
-    endLocal: "2026-12-16T19:00",
+    durationMs: 3600000,
     timeZone: "America/Guatemala",
   };
   await expect(api.create(input)).rejects.toMatchObject({

@@ -43,7 +43,7 @@ test("explains blocked notifications and saves an event without permission", asy
   const date = new Date();
   const day = `${String(date.getFullYear())}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   await page.getByLabel("Inicio", { exact: true }).fill(`${day}T10:00`);
-  await page.getByLabel("Fin", { exact: true }).fill(`${day}T11:00`);
+  await page.getByLabel("Duración (HH:MM)").fill("01:00");
   await page.getByRole("button", { name: "Guardar evento" }).click();
   await expect(page.getByRole("dialog", { name: "Nuevo evento" })).toHaveCount(
     0,

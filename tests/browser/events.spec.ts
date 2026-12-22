@@ -32,7 +32,7 @@ test("partners see shared events and only their own private events", async ({
     await a.getByRole("button", { name: "Nuevo evento" }).click();
     await a.getByLabel("Título").fill(title);
     await a.getByLabel("Inicio", { exact: true }).fill(`${localDate}T10:00`);
-    await a.getByLabel("Fin", { exact: true }).fill(`${localDate}T11:00`);
+    await a.getByLabel("Duración (HH:MM)").fill("01:00");
     if (visibility === "Privado") await a.getByLabel(/Privado/).check();
     await a.getByRole("button", { name: "Guardar evento" }).click();
     await expect(a.getByRole("dialog", { name: "Nuevo evento" })).toHaveCount(
@@ -104,9 +104,21 @@ test("places a multi-day event on overlapping dates but excludes its midnight en
   await page
     .getByLabel("Inicio", { exact: true })
     .fill(`${localDate(today)}T23:00`);
+  await page.getByLabel("Duración (HH:MM)").fill("25:00");
+  await expect(page.getByLabel("Fin", { exact: true })).toHaveCount(0);
+  await page.getByLabel("Duración (HH:MM)").fill("00:60");
+  await page.getByRole("button", { name: "Guardar evento" }).click();
+  await expect(
+    page.getByText(/duración válida en formato HH:MM/),
+  ).toBeVisible();
+  await page.getByLabel("Duración (HH:MM)").fill("25:00");
   await page
-    .getByLabel("Fin", { exact: true })
-    .fill(`${localDate(after)}T00:00`);
+    .getByLabel("Inicio", { exact: true })
+    .fill(`${localDate(today)}T22:00`);
+  await expect(page.getByLabel("Duración (HH:MM)")).toHaveValue("25:00");
+  await page
+    .getByLabel("Inicio", { exact: true })
+    .fill(`${localDate(today)}T23:00`);
   await page.getByRole("button", { name: "Guardar evento" }).click();
   await expect(page.locator(".events-agenda").getByText(title)).toBeVisible();
   const tomorrowButton = page.getByRole("button", {
@@ -139,7 +151,7 @@ test("preserves form values on server validation without time zone controls", as
   await expect(page.getByText(/horario de verano/)).toHaveCount(0);
   await page.getByLabel("Título").fill("Evento de prueba");
   await page.getByLabel("Inicio", { exact: true }).fill("2026-12-16T09:00");
-  await page.getByLabel("Fin", { exact: true }).fill("2026-12-16T11:00");
+  await page.getByLabel("Duración (HH:MM)").fill("02:00");
   await page.route("**/api/events", async (route) => {
     if (route.request().method() === "POST")
       await route.fulfill({
@@ -179,7 +191,7 @@ test("shows all events in the selected-day agenda without adding them to other s
     await page.getByRole("button", { name: "Nuevo evento" }).click();
     await page.getByLabel("Título").fill(`${prefix} ${String(i)}`);
     await page.getByLabel("Inicio", { exact: true }).fill(`${date}T10:00`);
-    await page.getByLabel("Fin", { exact: true }).fill(`${date}T11:00`);
+    await page.getByLabel("Duración (HH:MM)").fill("01:00");
     await page.getByRole("button", { name: "Guardar evento" }).click();
     await expect(
       page.getByRole("dialog", { name: "Nuevo evento" }),
@@ -273,7 +285,7 @@ test("shows a shared event in each viewer's device time zone", async ({
     await a.getByRole("button", { name: "Nuevo evento" }).click();
     await a.getByLabel("Título").fill(title);
     await a.getByLabel("Inicio", { exact: true }).fill(`${date}T12:00`);
-    await a.getByLabel("Fin", { exact: true }).fill(`${date}T13:00`);
+    await a.getByLabel("Duración (HH:MM)").fill("01:00");
     const saved = a.waitForResponse(
       (response) =>
         response.url().endsWith("/api/events") &&

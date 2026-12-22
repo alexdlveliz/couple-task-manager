@@ -13,10 +13,9 @@ export interface CreateEventInput {
   description?: string | null;
   visibility: EventVisibility;
   startLocal: string;
-  endLocal: string;
+  durationMs: number;
   timeZone: string;
   startResolution?: "earlier" | "later";
-  endResolution?: "earlier" | "later";
   recurrence?: EventRecurrence | null;
   dstPolicy?: EventDstPolicy | null;
 }

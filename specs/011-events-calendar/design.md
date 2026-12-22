@@ -50,7 +50,7 @@ Keep the full month visible with date numbers and event counts; tapping a day re
 
 ## Event flow
 
-1. **Create**: “Nuevo evento” opens a focused form. Group title and optional description first; start, end, visible time zone, and calculated duration second; visibility and recurrence last. Use explicit labels “Compartido” and “Privado”, with brief explanations of who can see each.
+1. **Create**: “Nuevo evento” opens a focused form. Group title and optional description first; start, visible time zone, and duration in HH:MM second; visibility and recurrence last. Use explicit labels “Compartido” and “Privado”, with brief explanations of who can see each.
 2. **Repeat**: “No se repite” is the default. Selecting repetition reveals interval and frequency; weekly repetition reveals labeled weekday toggles, and all repeating modes reveal “Sin fin”, “Hasta una fecha”, and “Después de un número de veces”. Summarize the rule in Spanish before saving.
 3. **Inspect and manage**: Opening an occurrence shows title, dates and times, time zone, duration, description if present, sharing, recurrence, and the two reminder timings. Offer labeled edit and delete actions. For a recurring item, ask whether the change affects “Solo este evento” or “Toda la serie”; require a separate deletion confirmation.
 4. **Feedback**: Show save progress and success or failure in Spanish. Return focus to the triggering item or a sensible calendar control after closing a dialog; retain the selected month and day when possible.

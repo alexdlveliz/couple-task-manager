@@ -20,7 +20,7 @@ As a partner, I want to create an event and find it on a dedicated calendar, so 
 
 **Acceptance Scenarios**:
 
-1. **Given** a signed-in partner in Eventos, **when** they save a title, optional description, start and end and choose shared, **then** both partners can find and open the saved event on its dates and see its duration.
+1. **Given** a signed-in partner in Eventos, **when** they save a title, optional description, start and duration and choose shared, **then** both partners can find and open the saved event on its dates and see its duration.
 2. **Given** a private event, **when** each partner opens Eventos, **then** only its creator can see or access its details.
 3. **Given** a displayed month, **when** the partner navigates to another month or chooses Hoy, **then** the calendar shows the requested month or the month containing today.
 4. **Given** several events on a date, **when** the partner selects that date, **then** every authorized event for that date is discoverable and individually selectable on desktop and mobile.
@@ -74,7 +74,7 @@ As an eligible partner, I want reminders before and when an event starts, so I c
 
 ### Edge Cases
 
-- The end must be later than the start; events may span dates and duration is derived from the actual elapsed time.
+- Duration must be positive elapsed time in whole minutes; events may span dates and their end is calculated from the start and duration.
 - Recurrence intervals and occurrence counts must be positive whole numbers; weekly repetition requires at least one selected weekday and includes the initial event's weekday.
 - For a monthly or yearly recurrence whose original day does not exist in an eligible month, skip that occurrence rather than move it; subsequent valid dates retain the original anchor. A skipped date does not count toward an occurrence limit.
 - Recurrence follows the UTC calendar and time of the initial occurrence. Each viewer sees each instant in their device time zone, including any offset changes. For a nonexistent entered local time, move forward by the clock change; for a repeated time, use the earlier instant.
@@ -88,7 +88,7 @@ As an eligible partner, I want reminders before and when an event starts, so I c
 ### Functional Requirements
 
 - **FR-001**: The product MUST provide a distinct Eventos view with a calendar as its main component; events MUST NOT appear in the task board, task calendar, or bucket list, and those items MUST NOT appear in the events calendar.
-- **FR-002**: Authorized partners MUST be able to create, inspect, edit, and delete events with a required title, optional description, required start and end dates and times, and shared or private visibility. The product MUST calculate and display duration from the start and end; the end MUST be later than the start.
+- **FR-002**: Authorized partners MUST be able to create, inspect, edit, and delete events with a required title, optional description, required start date and time, duration in HH:MM, and shared or private visibility. Hours may exceed 24. The product MUST save the elapsed duration and calculate the end from the start and duration. The form does not preview the end. Existing durations are rounded to the nearest minute when edited (ties up); zero requires correction.
 - **FR-003**: Both partners MUST be able to view and manage shared events. Only a private event's creator MUST be able to discover, access, or manage it, including through direct requests, cached data, or notifications. Access MUST be enforced by the service.
 - **FR-004**: The calendar MUST initially show the current month, provide previous and next month and Hoy controls, and expose every authorized occurrence on each date it overlaps. Selecting an occurrence MUST reveal its details and available actions.
 - **FR-005**: Events MUST support one-time, every N days, every N weeks on selected weekdays, every N months, and every N years; N MUST be a positive integer. A weekly rule MUST include at least one selected weekday and the initial start weekday.
@@ -104,7 +104,7 @@ As an eligible partner, I want reminders before and when an event starts, so I c
 
 ### Key Entities
 
-- **Event**: A shared or creator-private calendar item with title, optional description, time zone, start, end, derived duration, creator, and recurrence choice.
+- **Event**: A shared or creator-private calendar item with title, optional description, time zone, start, calculated end, elapsed duration, creator, and recurrence choice.
 - **Recurrence rule**: The frequency, positive interval, optional weekly weekdays, and selected end condition for an event series.
 - **Occurrence**: One scheduled instance of an event, including any individual changes or cancellation; it retains its identity when individually moved.
 - **Reminder**: A notification for a specific occurrence, recipient, and reminder point, subject to current authorization and device availability.

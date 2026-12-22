@@ -72,20 +72,24 @@ export function EventsCalendar({
   const [mutationError, setMutationError] = useState("");
   const [busy, setBusy] = useState(false);
   const trigger = useRef<HTMLElement | null>(null);
+  const restoreFocus = useRef(false);
+  useEffect(() => {
+    if (form || detail || !restoreFocus.current) return;
+    restoreFocus.current = false;
+    if (trigger.current?.isConnected) trigger.current.focus();
+    else
+      document
+        .querySelector<HTMLElement>(".events-date[aria-pressed='true']")
+        ?.focus();
+  }, [form, detail]);
   const close = () => {
+    restoreFocus.current = true;
     setForm(false);
     setDetail(null);
     setAction(null);
     setScope("");
     setEditing(false);
     setMutationError("");
-    requestAnimationFrame(() => {
-      if (trigger.current?.isConnected) trigger.current.focus();
-      else
-        document
-          .querySelector<HTMLElement>(".events-date[aria-pressed='true']")
-          ?.focus();
-    });
   };
   const first = month.toPlainDate({ day: 1 });
   const offset = first.dayOfWeek - 1;
@@ -460,7 +464,10 @@ export function EventsCalendar({
                           ? detail.originalStart
                           : undefined,
                       )
-                        .then(close)
+                        .then(() => {
+                          trigger.current = null;
+                          close();
+                        })
                         .catch(() => {
                           setMutationError(
                             "No se pudo eliminar el evento. Actualiza e inténtalo de nuevo.",

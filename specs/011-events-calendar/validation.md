@@ -12,6 +12,15 @@
 
 ## Validation status
 
+## Events experience redesign (2026-12-22)
+
+The redesign was compared with local Playwright screenshots at desktop and 320 px widths. The calendar, create form, recurrence controls, mobile details and visibility choices were inspected. The baseline exposed uniform filled actions, dense duration controls and a mobile agenda item obscured by navigation; the revised view uses distinct actions, simpler duration entry and bottom clearance. The automated browser scenarios cover one-time and recurring events, private and shared visibility, overflow, empty days, offline refresh, failed save and deletion, keyboard focus, enlarged root text and 44 px calendar targets. They do not constitute a complete screen-reader or physical-device assessment.
+
+`pnpm exec vitest run --project unit` passed 229 tests; `pnpm run typecheck`, `pnpm run lint`, and `pnpm run build` passed. The build retained its bundle-size warning. The five event browser files (events, management, recurrence, accessibility and privacy/offline) passed 85 tests across Chromium, Firefox, WebKit, mobile Chrome and mobile Safari. An earlier run exposed undersized mobile date targets and had a navigation failure while the build was being replaced; both scenarios passed on the subsequent run. The later desktop count visibility adjustment was followed by a separate 320 px browser check.
+
+Physical-device checks: not performed. Screen-reader checks: not performed. Browser emulation and automated accessibility checks do not replace either assessment.
+
+
 ### Local scheduler characterization (2026-12-22)
 
 `pnpm exec vitest run --project integration tests/integration/event-capacity.test.ts --reporter=verbose --disableConsoleIntercept` passed on Node 24.20.0 using the local Cloudflare test pool and isolated D1, with a controlled clock, two enabled partners, one fake device per partner, shared one-time events and shared overdue tasks. Push transport was replaced by an immediately accepting stub; no real device or remote service was contacted. Each scenario began with fresh task/event data, and scheduler invocations were simulated one minute apart. These fixture sizes are illustrative, not established production traffic distributions.

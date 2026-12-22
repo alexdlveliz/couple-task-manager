@@ -30,6 +30,9 @@ Available checks are `pnpm run typecheck`, `pnpm run test:unit`, `pnpm run test:
 - Do not modify this `AGENTS.md` unless the user explicitly asks. Do not push directly to `main` or `master`.
 - Create a pull request only after the user explicitly confirms implementation is complete and tested. At that point, push the working branch and create the PR using the GitHub MCP when available, otherwise `gh`; use `.github/pull_request_template.md` if present.
 
+## Test data
+- When creating test data to verify an implementation, or part of an implementation, make sure the test data is temporary. All related test data MUST be deleted after verification
+
 ## Implementation continuity
 
 - When asked to implement a feature or complete specified phases, continue until the requested scope is implemented and validated.

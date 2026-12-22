@@ -87,13 +87,21 @@ export function Board({
   }, []);
 
   return (
-    <section aria-labelledby="board-heading" className="board-section">
-      <div className="board-header">
-        <h2 id="board-heading" tabIndex={-1} ref={heading}>
+    <section
+      aria-labelledby="board-heading"
+      className="board-section mx-0 max-w-none pb-16"
+    >
+      <div className="board-header my-6 flex flex-wrap items-center justify-between gap-[0.8rem] min-[760px]:grid min-[760px]:grid-cols-[minmax(0,1fr)_auto]">
+        <h2
+          className="!m-0 basis-full !text-[clamp(2rem,4vw,2.4rem)] !tracking-[-0.04em] !text-[#203a35] [@media(max-width:759px)]:order-0 min-[760px]:col-start-1 min-[760px]:row-start-1 min-[760px]:flex-[1_1_100%]"
+          id="board-heading"
+          tabIndex={-1}
+          ref={heading}
+        >
           Tareas
         </h2>
         <div
-          className="board-view-switch"
+          className="board-view-switch flex basis-full gap-1 border-solid border-[#dce7df] [border-width:0_0_1px] [@media(max-width:759px)]:order-2 min-[760px]:col-start-1 min-[760px]:row-start-2 [&_button]:!relative [&_button]:!rounded-none [&_button]:!border-0 [&_button]:!bg-transparent [&_button]:!font-bold [&_button]:!text-[#506b61] [&_button:hover:not(:disabled)]:!bg-[#e5ede5] [&_button[aria-pressed=true]]:!text-[#285948] [&_button[aria-pressed=true]::after]:absolute [&_button[aria-pressed=true]::after]:inset-x-0 [&_button[aria-pressed=true]::after]:bottom-0 [&_button[aria-pressed=true]::after]:h-[3px] [&_button[aria-pressed=true]::after]:bg-[#316d5a] [&_button[aria-pressed=true]::after]:content-['']"
           role="group"
           aria-label="Vista del tablero"
         >
@@ -123,6 +131,7 @@ export function Board({
           Visibilidad de tareas
         </label>
         <select
+          className="!w-auto max-w-[60%] !rounded-[0.6rem] !bg-white !px-[0.85rem] !text-[#203a35] [@media(max-width:759px)]:order-3 [@media(max-width:759px)]:max-w-full min-[760px]:col-start-2 min-[760px]:row-start-2 min-[760px]:max-w-none"
           id="board-filter"
           value={filter}
           onChange={(event) => {
@@ -134,7 +143,7 @@ export function Board({
           <option value="private">Privadas</option>
         </select>
         <button
-          className="task-new"
+          className="task-new before:content-['+_'] !static !rounded-[0.65rem] !shadow-none [@media(max-width:759px)]:order-1 [@media(max-width:759px)]:!w-full min-[760px]:col-start-2 min-[760px]:row-start-1"
           onClick={onCreate}
           disabled={offline || busy}
         >
@@ -288,12 +297,18 @@ function BoardList({
 
   return (
     <>
-      <section className="board-summary" aria-labelledby="active-tasks">
-        <p className="board-intro">Un paso a la vez</p>
-        <h3 id="active-tasks">
+      <section
+        className="board-summary !rounded-2xl !border-0 !bg-[#e5f1e9] !p-[1.4rem]"
+        aria-labelledby="active-tasks"
+      >
+        <p className="board-intro !text-[#506b61]">Un paso a la vez</p>
+        <h3
+          className="!text-[1.2rem] !leading-[1.3] !font-bold !text-[#203a35] ![font-family:Trebuchet_MS,Segoe_UI,sans-serif]"
+          id="active-tasks"
+        >
           {`${String(summary.active)} ${summary.active === 1 ? "tarea activa" : "tareas activas"}`}
         </h3>
-        <dl className="board-metrics">
+        <dl className="board-metrics mt-4 mb-0 grid grid-cols-2 gap-[0.55rem] min-[560px]:grid-cols-4 [&>div]:flex [&>div]:flex-col-reverse [&>div]:justify-end [&>div]:rounded-[0.65rem] [&>div]:bg-[#ffffffc9] [&>div]:px-[0.8rem] [&>div]:py-[0.65rem] [&_dt]:text-[0.875rem] [&_dt]:text-[#506b61] [&_dd]:m-0 [&_dd]:text-[1.3rem] [&_dd]:leading-[1.2] [&_dd]:font-bold [&_dd]:text-[#285948] [&_dd]:tabular-nums">
           {metrics.map(([label, count]) => (
             <div key={label}>
               <dt>{label}</dt>
@@ -302,7 +317,7 @@ function BoardList({
           ))}
         </dl>
         {tasks.length === 0 && (
-          <p className="empty-state">
+          <p className="empty-state !mt-[0.4rem] !mb-0 !p-0 !text-[0.9rem]">
             Todavía no hay tareas. Usa «Nueva tarea» para empezar.
           </p>
         )}
@@ -310,14 +325,18 @@ function BoardList({
       <p className="sr-only" aria-live="polite">
         {announcement}
       </p>
-      <div className="task-groups">
+      <div className="task-groups mt-7 grid grid-cols-1 gap-5">
         {groups.map((group) => (
           <section
-            className="task-group"
+            className="task-group !rounded-[1.1rem] !border-0 !bg-transparent !p-0"
             key={group.key}
             aria-labelledby={`group-${group.key}`}
           >
-            <h3 id={`group-${group.key}`} tabIndex={-1}>
+            <h3
+              className="!mb-3 flex flex-wrap items-center gap-[0.6rem] !text-[#203a35] [&_span]:rounded-2xl [&_span]:bg-[#e5f1e9] [&_span]:px-[0.55rem] [&_span]:py-[0.1rem] [&_span]:text-[0.8rem] [&_span]:font-normal [&_span]:text-[#285948] [&_span]:tabular-nums"
+              id={`group-${group.key}`}
+              tabIndex={-1}
+            >
               {group.label}{" "}
               <span>
                 {group.rows.length}{" "}
@@ -325,15 +344,20 @@ function BoardList({
               </span>
             </h3>
             {group.rows.length === 0 ? (
-              <p className="empty-state">{group.empty}</p>
+              <p className="empty-state !mt-[0.4rem] !mb-0 !p-0 !text-[0.9rem]">
+                {group.empty}
+              </p>
             ) : (
-              <ul className="task-list">
+              <ul className="task-list m-0 grid list-none gap-[0.6rem] p-0 [&_li+li]:border-t-0">
                 {group.rows.map(({ task, overdue }) => (
-                  <li key={task.id} className="task-swipe">
+                  <li
+                    key={task.id}
+                    className="task-swipe relative overflow-hidden rounded-[0.8rem] bg-[#9b332a]"
+                  >
                     {(revealed === task.id ||
                       (drag?.id === task.id && drag.offset < 0)) && (
                       <button
-                        className="task-delete"
+                        className="task-delete !absolute !inset-y-0 !right-0 !grid !w-[100px] !place-items-center !rounded-none !border-0 !bg-[#9b332a] !text-white hover:enabled:!bg-[#275b4b] active:enabled:!bg-[#204b3f] [&_svg]:h-6 [&_svg]:w-6 [&_svg]:fill-none [&_svg]:stroke-current [&_svg]:[stroke-width:1.8] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round]"
                         aria-hidden={revealed !== task.id}
                         tabIndex={revealed === task.id ? 0 : -1}
                         disabled={offline || busy}
@@ -347,7 +371,7 @@ function BoardList({
                       </button>
                     )}
                     <article
-                      className="task"
+                      className="task relative flex min-h-[4.5rem] touch-pan-y flex-wrap items-center justify-between gap-4 [@media(max-width:560px)]:gap-2 rounded-[0.8rem] border border-solid border-[#dce7df] bg-white px-4 py-[0.8rem] shadow-[0_3px_12px_#2854410b] transition-transform duration-[180ms] ease-out data-[revealed=true]:[transform:translateX(-100px)] motion-reduce:transition-none [&_p]:m-0 [&_p]:text-[0.9rem] [&_p]:text-[#506b61] [&_p]:[overflow-wrap:anywhere]"
                       data-task-id={task.id}
                       data-revealed={revealed === task.id}
                       style={
@@ -397,7 +421,7 @@ function BoardList({
                       }}
                     >
                       <button
-                        className="task-complete"
+                        className="task-complete !h-5 !min-h-5 !w-5 !flex-[0_0_20px] !rounded-full !border-2 !border-solid !border-[#316d5a] !bg-transparent !p-0 !text-[11px] !leading-[11px] !text-[#316d5a] aria-pressed:!bg-[#316d5a] aria-pressed:!text-white hover:enabled:!bg-[#275b4b] active:enabled:!bg-[#204b3f] [&_svg]:opacity-0 [&[aria-pressed=true]_svg]:opacity-100 hover:[&_svg]:opacity-100 focus-visible:[&_svg]:opacity-100"
                         aria-label={`${task.status === "completed" ? "Marcar como pendiente" : "Completar tarea"}: ${task.title}`}
                         aria-pressed={task.status === "completed"}
                         disabled={offline || busy}
@@ -410,11 +434,11 @@ function BoardList({
                       >
                         <Check aria-hidden="true" size={16} />
                       </button>
-                      <div className="task-content">
+                      <div className="task-content min-w-0 flex-[1_1_12rem]">
                         <h4 aria-label={task.title}>
                           <button
                             id={`task-title-${task.id}`}
-                            className="task-title"
+                            className="task-title !block !min-h-0 !max-w-full !border-0 !bg-transparent !p-0 !text-left !text-[#203a35] ![font:inherit] [overflow-wrap:anywhere] hover:enabled:!bg-transparent hover:enabled:underline hover:enabled:underline-offset-[0.15em] active:enabled:!bg-transparent active:enabled:underline active:enabled:underline-offset-[0.15em]"
                             aria-label={`Editar tarea: ${task.title}`}
                             disabled={offline || busy}
                             onClick={() => {
@@ -434,12 +458,18 @@ function BoardList({
                             ? displayDeadline(task.deadline, clock.zone)
                             : "Sin fecha límite"}
                         </p>
-                        {overdue && <p className="task-overdue">Vencida</p>}
+                        {overdue && (
+                          <p className="task-overdue !font-bold !text-[#8b3629]">
+                            Vencida
+                          </p>
+                        )}
                         {task.status === "completed" && (
-                          <p className="task-done">Completada</p>
+                          <p className="task-done !font-bold !text-[#285948]">
+                            Completada
+                          </p>
                         )}
                       </div>
-                      <div className="task-actions">
+                      <div className="task-actions flex max-w-full shrink-0 flex-wrap items-center gap-[0.4rem] [@media(max-width:560px)]:not-focus-within:absolute [@media(max-width:560px)]:not-focus-within:h-px [@media(max-width:560px)]:not-focus-within:w-px [@media(max-width:560px)]:not-focus-within:overflow-hidden [@media(max-width:560px)]:not-focus-within:p-0 [@media(max-width:560px)]:not-focus-within:whitespace-nowrap [@media(max-width:560px)]:not-focus-within:[clip-path:inset(50%)]">
                         <button
                           id={`task-actions-${task.id}`}
                           className="text-button"
@@ -486,7 +516,7 @@ function BoardList({
         >
           <h3 id="delete-dialog-title">Eliminar tarea</h3>
           <p>¿Eliminar «{deleting.title}»? Esta acción es permanente.</p>
-          <div className="delete-dialog-actions">
+          <div className="delete-dialog-actions mt-6 flex flex-wrap justify-end gap-3">
             <button className="secondary" autoFocus onClick={cancelDelete}>
               Cancelar
             </button>

@@ -21,9 +21,9 @@ export function SignIn({ notice = "" }: { notice?: string }) {
     }
   }
   return (
-    <main>
-      <h1>Iniciar sesión</h1>
-      <p>
+    <main className="mx-auto my-[clamp(3rem,12vh,8rem)] w-[min(100%-2rem,29rem)] max-w-[60rem] rounded-2xl border border-solid border-[#dce7df] bg-white p-[clamp(1.5rem,5vw,2.5rem)] shadow-[0_12px_35px_#2854410d]">
+      <h1 className="!mb-3 !text-[2rem]">Iniciar sesión</h1>
+      <p className="text-[#506b61]">
         Este tablero es privado para dos personas. Usa la cuenta que se te
         proporcionó.
       </p>

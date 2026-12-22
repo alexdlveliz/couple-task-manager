@@ -62,7 +62,10 @@ function IdeaDialog({
   }, [form]);
   if (!form) {
     return (
-      <section className="bucket-page" aria-labelledby="idea-dialog-title">
+      <section
+        className="bucket-page mx-auto max-w-[40rem] [&_.bucket-dialog-heading]:mb-6 [&_.bucket-detail]:gap-6"
+        aria-labelledby="idea-dialog-title"
+      >
         {children}
       </section>
     );
@@ -70,7 +73,7 @@ function IdeaDialog({
   return (
     <dialog
       ref={dialog}
-      className="bucket-dialog bucket-editor"
+      className="bucket-dialog bucket-editor [&_.text-button]:!px-2 !w-[min(40rem,calc(100%-2rem))] !max-h-[90dvh] !p-[clamp(1rem,4vw,2rem)] [overflow-wrap:anywhere] open:flex open:flex-col [@media(max-width:600px)]:!box-border [@media(max-width:600px)]:!inset-[var(--idea-viewport-top,0)_0_auto] [@media(max-width:600px)]:!h-[var(--idea-viewport-height,100dvh)] [@media(max-width:600px)]:!max-h-none [@media(max-width:600px)]:!max-w-[100vw] [@media(max-width:600px)]:!w-[100vw] [@media(max-width:600px)]:!m-0 [@media(max-width:600px)]:!rounded-none [@media(max-width:600px)]:!pb-[max(1rem,env(safe-area-inset-bottom))]"
       aria-labelledby="idea-dialog-title"
       onCancel={(event) => {
         event.preventDefault();
@@ -136,9 +139,13 @@ function IdeaForm({
     });
   }
   return (
-    <form className="bucket-form" noValidate onSubmit={submit}>
-      <div className="bucket-fields">
-        <div className="bucket-identity">
+    <form
+      className="bucket-form !flex min-h-0 !max-w-none flex-col !gap-3 [&>p]:!m-0"
+      noValidate
+      onSubmit={submit}
+    >
+      <div className="bucket-fields grid min-w-0 gap-4 overflow-auto p-1 [&_label]:!m-0 [&_label]:!block [&_input]:!mt-1 [&_input]:block [&_input]:!font-normal [&_select]:!mt-1 [&_select]:block [&_select]:!font-normal [&_textarea]:!mt-1 [&_textarea]:block [&_textarea]:!font-normal">
+        <div className="bucket-identity grid min-w-0 gap-4 min-[520px]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <label>
             Título
             <input
@@ -172,6 +179,7 @@ function IdeaForm({
         <label>
           Descripción (opcional)
           <textarea
+            className="!w-full !min-h-[6.5rem] resize-y !rounded-lg !border !border-solid !border-[#9ab4a5] !bg-white !p-2 !text-[#203a35]"
             value={description}
             onChange={(event) => {
               setDescription(event.target.value);
@@ -187,10 +195,13 @@ function IdeaForm({
             }}
           />
         </label>
-        <fieldset className="bucket-links-editor">
+        <fieldset className="bucket-links-editor grid min-w-0 gap-4 m-0 border-0 p-0 [&_button]:!justify-self-start [&_legend]:p-0 [&_legend]:font-bold">
           <legend>Enlaces (opcional)</legend>
           {links.map((link, index) => (
-            <fieldset className="bucket-link-fields" key={link.key}>
+            <fieldset
+              className="bucket-link-fields grid min-w-0 gap-2 m-0 rounded-[0.65rem] border border-[#ded6ca] px-3.5 py-2.5 [&>legend]:px-1 [&>legend]:[font-size:0.875rem] [&>legend]:text-[#62554c]"
+              key={link.key}
+            >
               <legend>Enlace {index + 1}</legend>
               <label>
                 Dirección
@@ -250,11 +261,11 @@ function IdeaForm({
         </fieldset>
       </div>
       {error && <p role="alert">{error}</p>}
-      <div className="bucket-actions bucket-footer">
+      <div className="bucket-actions bucket-footer flex flex-wrap items-center justify-end gap-2 border-t border-[#ded6ca] pt-3.5 mt-0 shrink-0">
         {remove && (
           <button
             type="button"
-            className="text-button bucket-danger"
+            className="text-button bucket-danger !me-auto !text-[#853b32]"
             disabled={disabled}
             onClick={remove}
           >
@@ -366,12 +377,20 @@ export function BucketList({
   }
 
   return (
-    <section className="bucket-list" aria-labelledby="bucket-title">
+    <section
+      className="bucket-list relative pt-6 pb-24 [&_button]:min-h-[44px] [&_input]:min-h-[44px] [&_select]:min-h-[44px] [&_a]:min-h-[44px]"
+      aria-labelledby="bucket-title"
+    >
       <div hidden={!!panel}>
-        <header className="bucket-heading">
-          <h2 id="bucket-title">Lista de deseos</h2>
+        <header className="bucket-heading flex flex-wrap items-baseline justify-between gap-x-6 gap-y-3">
+          <h2
+            className="!m-0 !text-[clamp(2rem,4vw,2.4rem)] !tracking-[-0.04em] !text-[#203a35] [overflow-wrap:anywhere]"
+            id="bucket-title"
+          >
+            Lista de deseos
+          </h2>
           <div
-            className="bucket-switch"
+            className="bucket-switch inline-flex max-w-full gap-1 rounded-[0.85rem] bg-[#e5f1e9] p-1 [&_button]:!flex-1 [&_button]:!border-transparent [&_button]:!bg-transparent [&_button]:!px-[clamp(0.5rem,2vw,1rem)] [&_button]:!text-[#506b61] [&_button:not([aria-pressed=true]):hover:not(:disabled)]:!bg-[#e5f1e9] [&_button[aria-pressed=true]]:!border-[#a9c7b4] [&_button[aria-pressed=true]]:!bg-white [&_button[aria-pressed=true]]:!text-[#285948] [&_button[aria-pressed=true]:hover]:!bg-white"
             role="group"
             aria-label="Estado de las ideas"
           >
@@ -398,7 +417,11 @@ export function BucketList({
           </div>
         </header>
         {!completed && (
-          <div className="bucket-filters" role="group" aria-label="Categorías">
+          <div
+            className="bucket-filters my-4 flex flex-wrap gap-1.5 [&_button]:!rounded-[2rem] [&_button]:!border-transparent [&_button]:!bg-transparent [&_button]:!px-3 [&_button]:!text-[#506b61] [&_button:not([aria-pressed=true]):hover:not(:disabled)]:!bg-[#e5f1e9] [&_button[aria-pressed=true]]:!border-[#a9c7b4] [&_button[aria-pressed=true]]:!bg-white [&_button[aria-pressed=true]]:!text-[#285948] [&_button[aria-pressed=true]:hover]:!bg-white"
+            role="group"
+            aria-label="Categorías"
+          >
             <button
               type="button"
               className="secondary"
@@ -424,7 +447,7 @@ export function BucketList({
             ))}
           </div>
         )}
-        <div className="bucket-sync">
+        <div className="bucket-sync not-empty:my-3 [&:has(>span:empty):not(:has(button))]:m-0">
           <span role="status">{status}</span>
           {state === "stale" && online && (
             <button
@@ -445,12 +468,12 @@ export function BucketList({
         <div role="status">{feedback}</div>
         {snapshot &&
           (visible.length ? (
-            <ul className="bucket-rows">
+            <ul className="bucket-rows mt-4 grid list-none grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-[0.8rem] rounded-[0.85rem] bg-transparent p-0">
               {visible.map((item) => (
                 <li key={item.id}>
                   <button
                     type="button"
-                    className="bucket-row"
+                    className="bucket-row !grid !h-full !min-h-[10rem] !w-full !content-start !grid-cols-[minmax(0,1fr)_auto] !gap-x-4 !gap-y-2 !rounded-[0.85rem] !border !border-solid !border-[#dce7df] !bg-white !p-4 !text-left !text-inherit [overflow-wrap:anywhere] hover:!bg-[#edf7ef]"
                     onClick={(event) => {
                       open(
                         { kind: "detail", entry: item },
@@ -458,18 +481,24 @@ export function BucketList({
                       );
                     }}
                   >
-                    <span className="bucket-row-meta">
+                    <span className="bucket-row-meta col-start-1 row-start-1 [font-size:0.875rem] font-bold text-[#285948]">
                       {BUCKET_CATEGORIES[item.category]}
                     </span>
-                    <strong>{item.title}</strong>
+                    <strong className="col-start-1 row-start-2 text-[1.15rem] leading-[1.3] font-bold tracking-[-0.035em]">
+                      {item.title}
+                    </strong>
                     {item.description && (
-                      <span className="bucket-preview">{item.description}</span>
+                      <span className="bucket-preview col-start-1 line-clamp-2 [font-size:0.875rem] font-normal text-[#506b61]">
+                        {item.description}
+                      </span>
                     )}
                     {item.budget && (
-                      <span className="bucket-card-budget">{item.budget}</span>
+                      <span className="bucket-card-budget col-start-1 [font-size:0.875rem] text-[#414f43]">
+                        {item.budget}
+                      </span>
                     )}
                     <ChevronRight
-                      className="bucket-chevron"
+                      className="bucket-chevron col-start-2 row-start-2 size-4 self-center text-[#285948]"
                       aria-hidden="true"
                     />
                   </button>
@@ -487,7 +516,7 @@ export function BucketList({
           ))}
         <button
           ref={newIdea}
-          className="bucket-new"
+          className="bucket-new !static z-[1] !rounded-[0.65rem] !shadow-none !mt-4 [@media(max-width:759px)]:w-full"
           type="button"
           disabled={disabled}
           onClick={(event) => {
@@ -516,7 +545,7 @@ export function BucketList({
           {panel.kind === "detail" && (
             <button
               type="button"
-              className="text-button bucket-back"
+              className="text-button bucket-back !-ml-2 !mb-6 !inline-flex !items-center"
               aria-label="‹ Lista de deseos"
               disabled={busy}
               onClick={() => {
@@ -526,9 +555,12 @@ export function BucketList({
               <ChevronLeft size={18} aria-hidden="true" /> Lista de deseos
             </button>
           )}
-          <header className="bucket-dialog-heading">
-            <div>
-              <h3 id="idea-dialog-title">
+          <header className="bucket-dialog-heading mb-5 flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
+            <div className="min-w-0 flex-[1_1_13rem]">
+              <h3
+                className="!font-[inherit] !text-[clamp(1.65rem,4vw,2.35rem)] !leading-[1.15] !font-bold !tracking-[-0.035em] [overflow-wrap:anywhere]"
+                id="idea-dialog-title"
+              >
                 {panel.kind === "create"
                   ? "Nueva idea"
                   : panel.kind === "edit"
@@ -538,13 +570,13 @@ export function BucketList({
                       : (entry?.title ?? "Detalle de la idea")}
               </h3>
               {panel.kind === "detail" && entry && (
-                <p className="bucket-row-meta">
+                <p className="bucket-row-meta col-start-1 !mt-1.5 !mb-0 [font-size:0.875rem] font-normal text-[#506b61]">
                   {BUCKET_CATEGORIES[entry.category]}
                 </p>
               )}
             </div>
             {panel.kind === "detail" && entry && (
-              <div className="bucket-header-actions">
+              <div className="bucket-header-actions flex flex-wrap gap-1">
                 <button
                   type="button"
                   className="text-button"
@@ -607,19 +639,21 @@ export function BucketList({
           )}
           {panel.kind === "detail" && entry && (
             <>
-              <div className="bucket-detail">
+              <div className="bucket-detail grid gap-5">
                 {entry.description && (
-                  <p className="bucket-description">{entry.description}</p>
+                  <p className="bucket-description m-0 whitespace-pre-wrap">
+                    {entry.description}
+                  </p>
                 )}
                 {entry.budget && (
-                  <dl className="bucket-budget">
+                  <dl className="bucket-budget m-0 rounded-[0.65rem] bg-[#e5f1e9] px-4 py-3 [&>dt]:[font-size:0.875rem] [&>dt]:font-bold [&>dt]:text-[#414f43] [&>dd]:m-0 [&>dd]:whitespace-pre-wrap">
                     <dt>Presupuesto</dt>
                     <dd>{entry.budget}</dd>
                   </dl>
                 )}
                 {!!entry.links.length && (
                   <section
-                    className="bucket-detail-links"
+                    className="bucket-detail-links [&_h4]:[font-size:0.875rem] [&_h4]:font-bold [&_h4]:text-[#414f43] [&_ul]:m-0 [&_ul]:list-none [&_ul]:p-0 [&_li+li]:border-t [&_li+li]:border-[#ded6ca] [&_a]:inline-flex [&_a]:items-center [&_a]:text-[#285948] [&_a]:underline-offset-[0.2em]"
                     aria-labelledby="idea-links-title"
                   >
                     <h4 id="idea-links-title">Enlaces</h4>
@@ -639,7 +673,7 @@ export function BucketList({
                   </section>
                 )}
               </div>
-              <div className="bucket-actions bucket-footer">
+              <div className="bucket-actions bucket-footer mt-5 flex flex-wrap items-center justify-end gap-2 border-t border-[#ded6ca] pt-3.5">
                 <button
                   type="button"
                   disabled={disabled}
@@ -663,7 +697,7 @@ export function BucketList({
           {panel.kind === "delete" && displayed && (
             <>
               <p>¿Quieres eliminar «{displayed.title}» permanentemente?</p>
-              <div className="bucket-actions bucket-footer">
+              <div className="bucket-actions bucket-footer mt-5 flex flex-wrap items-center justify-end gap-2 border-t border-[#ded6ca] pt-3.5">
                 <button
                   type="button"
                   className="secondary"

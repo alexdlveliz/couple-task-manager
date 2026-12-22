@@ -149,7 +149,7 @@ export function NotificationSettings({ user }: { user: User }) {
     <>
       <button
         ref={bell}
-        className="secondary notification-bell"
+        className="secondary notification-bell !inline-flex !h-11 !min-w-11 !w-11 !items-center !justify-center !border-0 !bg-transparent !p-0 hover:enabled:!bg-transparent active:enabled:!bg-transparent [&_svg]:h-[22px] [&_svg]:w-[22px]"
         type="button"
         aria-label="Notificaciones"
         aria-haspopup="dialog"
@@ -164,7 +164,7 @@ export function NotificationSettings({ user }: { user: User }) {
         aria-labelledby="notification-heading"
       >
         <section
-          className="notification-settings"
+          className="notification-settings m-0 [&_h2]:!mt-0 [&_h2]:!mb-2 [&_h2]:!text-[1.2rem] [&_p]:!my-2"
           aria-labelledby="notification-heading"
         >
           <h2 id="notification-heading">Notificaciones</h2>
@@ -201,7 +201,7 @@ export function NotificationSettings({ user }: { user: User }) {
                   : "Activar notificaciones"}
               </button>
             )}
-          <div className="notification-dialog-actions">
+          <div className="notification-dialog-actions mt-5 flex justify-end">
             <button
               className="secondary"
               type="button"

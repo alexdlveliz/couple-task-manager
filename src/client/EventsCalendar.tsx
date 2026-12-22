@@ -26,6 +26,7 @@ function EventDialog({
   }, []);
   return (
     <dialog
+      className="!max-h-[90vh] !w-[min(95vw,36rem)] !max-w-[min(95vw,36rem)] !overflow-auto [overflow-wrap:anywhere] [&>button]:!m-[0.25rem_0.5rem_0.25rem_0]"
       ref={dialog}
       aria-label={label}
       onCancel={(event) => {
@@ -140,10 +141,15 @@ export function EventsCalendar({
       day,
     ) < 0;
   return (
-    <section className="events-calendar" aria-labelledby="events-heading">
-      <header>
-        <h1 id="events-heading">Eventos</h1>
-        <p>Tus planes, en un solo lugar</p>
+    <section
+      className="events-calendar min-w-0 pb-20 [&_button]:min-h-[44px] [&_button]:min-w-[44px]"
+      aria-labelledby="events-heading"
+    >
+      <header className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <h1 className="!m-0" id="events-heading">
+          Eventos
+        </h1>
+        <p className="!m-0 flex-[1_1_12rem]">Tus planes, en un solo lugar</p>
         <button
           disabled={!online || state !== "fresh"}
           onClick={(e) => {
@@ -177,7 +183,10 @@ export function EventsCalendar({
         )
       ) : (
         <>
-          <nav aria-label="Navegación del calendario">
+          <nav
+            className="my-[1.5rem_1rem] flex flex-wrap items-center justify-center gap-3"
+            aria-label="Navegación del calendario"
+          >
             <button
               className="secondary"
               aria-label="Mes anterior"
@@ -189,7 +198,7 @@ export function EventsCalendar({
             >
               ‹
             </button>
-            <strong>
+            <strong className="min-w-[11rem] text-center capitalize">
               {new Intl.DateTimeFormat("es", {
                 month: "long",
                 year: "numeric",
@@ -217,18 +226,23 @@ export function EventsCalendar({
               Hoy
             </button>
           </nav>
-          <div className="events-grid">
+          <div className="events-grid grid grid-cols-7 gap-1 overflow-visible [@media(max-width:700px)]:-mx-4 [@media(max-width:700px)]:grid-cols-[repeat(7,minmax(44px,1fr))] [@media(max-width:700px)]:gap-0 [@media(max-width:700px)]:px-px">
             {["lun", "mar", "mié", "jue", "vie", "sáb", "dom"].map((d) => (
-              <span key={d}>{d}</span>
+              <span className="py-2 text-center font-bold" key={d}>
+                {d}
+              </span>
             ))}
             {Array.from({ length: count }, (_, i) => {
               const day = first.add({ days: i - offset });
               const entries = eventsForDay(events, day, zone);
               const active = day.equals(selected);
               return (
-                <div className="events-day" key={day.toString()}>
+                <div
+                  className="events-day box-border min-h-24 min-w-0 rounded-lg border border-solid border-[#d7ddd6] bg-[#fffdfa] p-0 [@media(max-width:700px)]:min-h-0 [@media(max-width:700px)]:border-0 [@media(max-width:700px)]:bg-transparent"
+                  key={day.toString()}
+                >
                   <button
-                    className={`events-date${day.equals(today) ? " events-date-today" : ""}${day.month !== month.month || day.year !== month.year ? " events-date-outside" : ""}`}
+                    className={`events-date !box-border !w-full !rounded-lg !border !border-solid [@media(max-width:700px)]:!min-w-0 [@media(max-width:700px)]:!px-0 ${day.equals(today) ? "events-date-today !border-2 !border-[#416d4f]" : day.month !== month.month || day.year !== month.year ? "!border-dashed !border-transparent" : "!border-transparent"} ${day.month !== month.month || day.year !== month.year ? "events-date-outside" : ""} ${active ? "!bg-[#244a35] !text-white !outline-2 !outline-solid !outline-[#244a35] !outline-offset-2 [@media(max-width:700px)]:!outline-offset-[-2px]" : day.month !== month.month || day.year !== month.year ? "!bg-transparent !text-[#68766c] hover:enabled:!bg-[#275b4b] active:enabled:!bg-[#204b3f]" : "!bg-transparent !text-[#233d30] hover:enabled:!bg-[#275b4b] active:enabled:!bg-[#204b3f]"}`}
                     aria-label={`${label(day)}, ${String(entries.length)} eventos${day.equals(today) ? ", hoy" : ""}${active ? ", seleccionado" : ""}`}
                     aria-pressed={active}
                     onClick={() => {
@@ -238,14 +252,16 @@ export function EventsCalendar({
                   >
                     {day.day}
                     {day.equals(today) && (
-                      <span className="events-today-label">Hoy</span>
+                      <span className="block text-[0.65rem] leading-none font-bold">
+                        Hoy
+                      </span>
                     )}
-                    <span className="events-count">
+                    <span className="hidden [@media(max-width:700px)]:block [@media(max-width:700px)]:text-[0.7rem] [@media(max-width:700px)]:leading-none">
                       {" "}
                       {entries.length > 0 ? entries.length : ""}
                     </span>
                   </button>
-                  <div className="events-day-entries">
+                  <div className="events-day-entries grid gap-1 p-1 [@media(max-width:700px)]:hidden [&>button]:!min-h-9 [&>button]:!w-full [&>button]:!bg-[#edf3ec] [&>button]:!px-2 [&>button]:!py-[0.35rem] [&>button]:!text-left [&>button]:!text-[0.85rem] [&>button]:!text-[#234535] [&>button]:[overflow-wrap:anywhere] [&>button:hover:not(:disabled)]:!bg-[#dce9dc]">
                     {entries.slice(0, 2).map((event) => (
                       <button
                         key={`${event.seriesId}:${event.originalStart}`}
@@ -278,21 +294,22 @@ export function EventsCalendar({
             <p>No hay eventos este día.</p>
           )}
           <h2>{label(selected)}</h2>
-          <ul className="events-agenda">
+          <ul className="events-agenda !mb-6 grid list-none gap-2 !p-0">
             {eventsForDay(events, selected, zone).map((event) => (
               <li key={`${event.seriesId}:${event.originalStart}`}>
                 <button
+                  className="!grid !w-full !grid-cols-[minmax(8rem,auto)_minmax(0,1fr)_auto] !items-center !gap-x-4 !gap-y-2 !border !border-solid !border-[#c9d5ca] !bg-[#fffdfa] !px-4 !py-[0.85rem] !text-left !text-[#233d30] [overflow-wrap:anywhere] hover:enabled:!bg-[#edf3ec] [@media(max-width:700px)]:!grid-cols-[minmax(0,1fr)_auto]"
                   onClick={(e) => {
                     trigger.current = e.currentTarget;
                     setDetail(event);
                   }}
                 >
-                  <span className="events-agenda-time">
+                  <span className="text-[0.875rem] [@media(max-width:700px)]:col-span-full">
                     {continuation(event, selected) ? "Continúa" : time(event)} –{" "}
                     {endTime(event)}
                   </span>
                   <strong>{event.title}</strong>
-                  <span className="events-agenda-visibility">
+                  <span className="text-[0.875rem]">
                     {event.visibility === "shared" ? "Compartido" : "Privado"}
                   </span>
                 </button>
@@ -390,7 +407,7 @@ export function EventsCalendar({
                     Editar
                   </button>
                   <button
-                    className="event-destructive"
+                    className="event-destructive !bg-[#9c342c] !text-white hover:enabled:!bg-[#79251f]"
                     disabled={!online || state !== "fresh"}
                     onClick={() => {
                       setAction("delete");
@@ -406,7 +423,7 @@ export function EventsCalendar({
                   {snapshot?.series.find(
                     (event) => event.id === detail.seriesId,
                   )?.recurrence ? (
-                    <fieldset className="event-choices">
+                    <fieldset className="event-choices !m-0 grid min-w-0 gap-3 rounded-[0.65rem] border border-solid border-[#d5ded4] p-3 [&>legend]:px-1 [&>legend]:font-bold [&_label]:!flex [&_label]:!min-h-[44px] [&_label]:!items-center [&_label]:!gap-[0.65rem] [&_input[type=radio]]:!h-[1.15rem] [&_input[type=radio]]:!w-[1.15rem] [&_input[type=radio]]:!min-h-0 [&_input[type=radio]]:shrink-0 [&_input[type=radio]]:accent-[#315b47]">
                       <legend>
                         ¿Qué quieres {action === "edit" ? "editar" : "eliminar"}
                         ?
@@ -450,7 +467,9 @@ export function EventsCalendar({
                   {mutationError && <p role="alert">{mutationError}</p>}
                   <button
                     className={
-                      action === "delete" ? "event-destructive" : undefined
+                      action === "delete"
+                        ? "event-destructive !bg-[#9c342c] !text-white hover:enabled:!bg-[#79251f]"
+                        : undefined
                     }
                     disabled={
                       busy ||

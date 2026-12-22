@@ -13,13 +13,17 @@ export function DurationPicker({
   const total = Number(hours) * 60 + Number(minutes);
   return (
     <fieldset
-      className="duration-picker"
+      className="duration-picker min-w-0 !border-0 !p-0"
       aria-describedby={invalid ? "event-form-error" : undefined}
     >
       <legend>Duración</legend>
-      <div className="duration-presets" aria-label="Duraciones frecuentes">
+      <div
+        className="duration-presets my-[0.5rem_0.75rem] flex flex-wrap gap-2"
+        aria-label="Duraciones frecuentes"
+      >
         {presets.map((value) => (
           <button
+            className="!border !border-solid !border-[#b9ccbb] !bg-[#edf3ec] !text-[#234535] aria-pressed:!bg-[#244a35] aria-pressed:!text-white hover:enabled:!bg-[#dce9dc]"
             key={value}
             type="button"
             aria-pressed={hours !== "" && minutes !== "" && total === value}
@@ -33,15 +37,16 @@ export function DurationPicker({
           </button>
         ))}
       </div>
-      <div className="duration-fields">
+      <div className="flex flex-wrap gap-3">
         {(["hours", "minutes"] as const).map((part) => {
           return (
-            <div className="duration-part" key={part}>
+            <div className="min-w-0" key={part}>
               <label htmlFor={`duration-${part}`}>
                 {part === "hours" ? "Horas" : "Minutos"}
               </label>
-              <div className="duration-stepper">
+              <div className="duration-stepper flex items-center gap-1">
                 <input
+                  className="!w-20 !min-w-0 !text-center"
                   id={`duration-${part}`}
                   type="number"
                   inputMode="numeric"

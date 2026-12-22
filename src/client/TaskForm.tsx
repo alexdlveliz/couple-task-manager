@@ -175,7 +175,7 @@ export function TaskForm({
           aria-describedby={titleInvalid ? "form-error" : undefined}
         />
         {!task ? (
-          <fieldset className="visibility-options">
+          <fieldset className="visibility-options !mt-2 !mb-0 flex flex-wrap gap-x-6 gap-y-0 !border-0 !p-0 [&_legend]:!p-0 [&_legend]:font-bold [&_label]:!m-0 [&_label]:inline-flex [&_label]:min-h-[44px] [&_label]:cursor-pointer [&_label]:items-center [&_label]:gap-2 [&_input]:!m-0 [&_input]:!h-4 [&_input]:!min-h-0 [&_input]:!w-4 [&_input]:!p-0 [&_input]:accent-[#315b47]">
             <legend>Visibilidad</legend>
             <label>
               <input
@@ -302,7 +302,7 @@ export function TaskForm({
             </button>
           </>
         )}
-        <div className="actions">
+        <div className="actions mt-4 flex items-center justify-end gap-4">
           <button
             type="button"
             className="secondary"

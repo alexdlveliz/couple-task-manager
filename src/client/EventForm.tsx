@@ -194,10 +194,10 @@ export function EventForm({
       onSubmit={(e) => {
         void submit(e);
       }}
-      className="event-form"
+      className="event-form !grid !gap-3 [&_label]:!grid [&_label]:!gap-1 [&_.event-choices_label]:!flex [&_.event-choices_label]:!min-h-[44px] [&_.event-choices_label]:!items-center [&_.event-choices_label]:!gap-[0.65rem] [&_input:not([type=radio])]:!min-h-[44px] [&_input:not([type=radio])]:!max-w-full [&_.event-weekdays_label]:!flex [&_.event-weekdays_input[type=checkbox]]:!min-h-0 [&_select]:!min-h-[44px] [&_select]:!max-w-full [&_textarea]:!min-h-[44px] [&_textarea]:!max-w-full"
     >
       <h2>{initial ? "Editar evento" : "Nuevo evento"}</h2>
-      <fieldset className="event-form-group">
+      <fieldset className="event-form-group !m-0 grid min-w-0 gap-3 rounded-[0.65rem] border border-solid border-[#d5ded4] p-3 [&>legend]:px-1 [&>legend]:font-bold">
         <legend>Información del evento</legend>
         <label>
           Título
@@ -227,7 +227,7 @@ export function EventForm({
           />
         </label>
       </fieldset>
-      <fieldset className="event-form-group">
+      <fieldset className="event-form-group !m-0 grid min-w-0 gap-3 rounded-[0.65rem] border border-solid border-[#d5ded4] p-3 [&>legend]:px-1 [&>legend]:font-bold">
         <legend>Fecha y duración</legend>
         <label>
           Inicio
@@ -292,7 +292,7 @@ export function EventForm({
             />
           </label>
           {frequency === "weekly" && (
-            <fieldset className="event-weekdays">
+            <fieldset className="event-weekdays [&_label]:!flex [&_label]:!min-h-[44px] [&_label]:!items-center [&_input[type=checkbox]]:!h-5 [&_input[type=checkbox]]:!w-5 [&_input[type=checkbox]]:!min-h-0">
               <legend>Días de la semana</legend>
               {weekdayNames.map((name, index) => {
                 const day = index + 1;
@@ -379,11 +379,12 @@ export function EventForm({
           </p>
         </fieldset>
       )}
-      <fieldset className="event-form-group event-choices">
+      <fieldset className="event-form-group event-choices !m-0 grid min-w-0 gap-3 rounded-[0.65rem] border border-solid border-[#d5ded4] p-3 [&>legend]:px-1 [&>legend]:font-bold">
         <legend>Visibilidad</legend>
         <label>
           <input
             type="radio"
+            className="!h-[1.15rem] !w-[1.15rem] !min-h-0 shrink-0 accent-[#315b47]"
             checked={value.visibility === "shared"}
             onChange={() => {
               setValue({ ...value, visibility: "shared" });
@@ -394,6 +395,7 @@ export function EventForm({
         <label>
           <input
             type="radio"
+            className="!h-[1.15rem] !w-[1.15rem] !min-h-0 shrink-0 accent-[#315b47]"
             checked={value.visibility === "private"}
             onChange={() => {
               setValue({ ...value, visibility: "private" });

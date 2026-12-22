@@ -172,7 +172,9 @@ export function EventsCalendar({
         Los recordatorios se envían 24 horas antes y al inicio de cada evento.
         La entrega depende de las notificaciones de este dispositivo y no está
         garantizada.{" "}
-        <button onClick={onNotifications}>Estado de notificaciones</button>
+        <button className="text-button" onClick={onNotifications}>
+          Estado de notificaciones
+        </button>
       </p>
       {!snapshot ? (
         state === "loading" ? (
@@ -187,6 +189,7 @@ export function EventsCalendar({
         <>
           <nav aria-label="Navegación del calendario">
             <button
+              className="secondary"
               aria-label="Mes anterior"
               onClick={() => {
                 const next = month.subtract({ months: 1 });
@@ -204,6 +207,7 @@ export function EventsCalendar({
               }).format(new Date(Date.UTC(month.year, month.month - 1, 1)))}
             </strong>
             <button
+              className="secondary"
               aria-label="Mes siguiente"
               onClick={() => {
                 const next = month.add({ months: 1 });
@@ -214,6 +218,7 @@ export function EventsCalendar({
               ›
             </button>
             <button
+              className="secondary"
               onClick={() => {
                 setMonth(today.toPlainYearMonth());
                 setSelected(today);
@@ -292,9 +297,14 @@ export function EventsCalendar({
                     setDetail(event);
                   }}
                 >
-                  {continuation(event, selected) ? "Continúa" : time(event)} –{" "}
-                  {endTime(event)} {event.title} ·{" "}
-                  {event.visibility === "shared" ? "Compartido" : "Privado"}
+                  <span className="events-agenda-time">
+                    {continuation(event, selected) ? "Continúa" : time(event)} –{" "}
+                    {endTime(event)}
+                  </span>
+                  <strong>{event.title}</strong>
+                  <span className="events-agenda-visibility">
+                    {event.visibility === "shared" ? "Compartido" : "Privado"}
+                  </span>
                 </button>
               </li>
             ))}
@@ -361,11 +371,26 @@ export function EventsCalendar({
                 Duración: {Math.floor(detail.durationMs / 3600000)} horas{" "}
                 {Math.floor((detail.durationMs % 3600000) / 60000)} minutos
               </p>
-              <p>{detail.description}</p>
-              <p>{detail.visibility === "shared" ? "Compartido" : "Privado"}</p>
+              <p>
+                <strong>Descripción:</strong>{" "}
+                {detail.description || "Sin descripción"}
+              </p>
+              <p>
+                <strong>Visibilidad:</strong>{" "}
+                {detail.visibility === "shared" ? "Compartido" : "Privado"}
+              </p>
+              <p>
+                <strong>Repetición:</strong>{" "}
+                {detail.recurrence ||
+                snapshot?.series.find((event) => event.id === detail.seriesId)
+                  ?.recurrence
+                  ? "Evento recurrente"
+                  : "No se repite"}
+              </p>
               {!action && (
                 <>
                   <button
+                    className="secondary"
                     disabled={!online || state !== "fresh"}
                     onClick={() => {
                       setAction("edit");
@@ -375,6 +400,7 @@ export function EventsCalendar({
                     Editar
                   </button>
                   <button
+                    className="event-destructive"
                     disabled={!online || state !== "fresh"}
                     onClick={() => {
                       setAction("delete");
@@ -390,7 +416,7 @@ export function EventsCalendar({
                   {snapshot?.series.find(
                     (event) => event.id === detail.seriesId,
                   )?.recurrence ? (
-                    <fieldset>
+                    <fieldset className="event-choices">
                       <legend>
                         ¿Qué quieres {action === "edit" ? "editar" : "eliminar"}
                         ?
@@ -404,7 +430,7 @@ export function EventsCalendar({
                             setScope("occurrence");
                           }}
                         />{" "}
-                        Solo esta ocurrencia
+                        Solo este evento
                       </label>
                       <label>
                         <input
@@ -433,6 +459,9 @@ export function EventsCalendar({
                   )}
                   {mutationError && <p role="alert">{mutationError}</p>}
                   <button
+                    className={
+                      action === "delete" ? "event-destructive" : undefined
+                    }
                     disabled={
                       busy ||
                       !online ||
@@ -486,6 +515,7 @@ export function EventsCalendar({
                         : "Confirmar eliminación"}
                   </button>
                   <button
+                    className="secondary"
                     disabled={busy}
                     onClick={() => {
                       setAction(null);
@@ -496,7 +526,9 @@ export function EventsCalendar({
                   </button>
                 </>
               )}
-              <button onClick={close}>Cerrar</button>
+              <button className="secondary" onClick={close}>
+                Cerrar
+              </button>
             </>
           )}
         </EventDialog>

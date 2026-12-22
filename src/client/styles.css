@@ -2125,3 +2125,169 @@ main:has(> form) > p {
     display: none;
   }
 }
+
+/* Events: quiet navigation, clear choices, and a readable daily agenda. */
+.events-calendar {
+  min-width: 0;
+  padding-bottom: 5rem;
+}
+.events-calendar > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+}
+.events-calendar > header h1,
+.events-calendar > header p {
+  margin: 0;
+}
+.events-calendar > header p {
+  flex: 1 1 12rem;
+}
+.events-calendar nav {
+  margin-block: 1.5rem 1rem;
+}
+.events-calendar nav strong {
+  min-width: 11rem;
+  text-align: center;
+  text-transform: capitalize;
+}
+.events-grid {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  overflow: visible;
+}
+.events-grid > span {
+  padding-block: 0.5rem;
+  font-weight: 700;
+}
+.events-day {
+  min-height: 6rem;
+  background: #fffdfa;
+}
+.events-day-entries {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.25rem;
+}
+.events-day-entries button {
+  min-height: 2.25rem;
+  padding: 0.35rem 0.5rem;
+  background: #edf3ec;
+  color: #234535;
+  font-size: 0.85rem;
+}
+.events-day-entries button:hover:not(:disabled) {
+  background: #dce9dc;
+}
+.events-agenda {
+  display: grid;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+.events-agenda button {
+  display: grid;
+  grid-template-columns: minmax(8rem, auto) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  width: 100%;
+  padding: 0.85rem 1rem;
+  border: 1px solid #c9d5ca;
+  background: #fffdfa;
+  color: #233d30;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.events-agenda button:hover:not(:disabled) {
+  background: #edf3ec;
+}
+.events-count {
+  display: none;
+}
+.events-agenda-time,
+.events-agenda-visibility {
+  font-size: 0.875rem;
+}
+.events-calendar dialog {
+  width: min(95vw, 36rem);
+  overflow-wrap: anywhere;
+}
+.events-calendar dialog > button {
+  margin: 0.25rem 0.5rem 0.25rem 0;
+}
+.event-form-group,
+.event-choices {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid #d5ded4;
+  border-radius: 0.65rem;
+}
+.event-form-group legend,
+.event-choices legend {
+  padding-inline: 0.25rem;
+  font-weight: 700;
+}
+.event-form .event-choices label,
+.event-choices label {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 44px;
+}
+.event-choices input[type="radio"] {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  min-height: 0;
+  accent-color: #315b47;
+}
+.event-form .duration-picker {
+  border: 0;
+  padding: 0;
+}
+.duration-presets button {
+  background: #edf3ec;
+  color: #234535;
+  border: 1px solid #b9ccbb;
+}
+.duration-presets button:hover:not(:disabled) {
+  background: #dce9dc;
+}
+.events-calendar button.event-destructive {
+  background: #9c342c;
+  color: white;
+}
+.events-calendar button.event-destructive:hover:not(:disabled) {
+  background: #79251f;
+}
+@media (max-width: 700px) {
+  .events-grid {
+    margin-inline: -1rem;
+    grid-template-columns: repeat(7, minmax(44px, 1fr));
+  }
+  .events-day {
+    min-height: 0;
+    background: transparent;
+  }
+  .events-day-entries {
+    display: none;
+  }
+  .events-count {
+    display: block;
+    font-size: 0.7rem;
+    line-height: 1;
+  }
+  .events-calendar .events-date {
+    min-width: 0;
+    padding-inline: 0;
+  }
+  .events-agenda button {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .events-agenda-time {
+    grid-column: 1 / -1;
+  }
+}

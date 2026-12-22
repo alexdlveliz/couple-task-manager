@@ -28,7 +28,7 @@ test("edits one occurrence, preserves a failed save, and confirms series deletio
     .getByRole("button", { name: new RegExp(title) });
   await entry.click();
   await page.getByRole("button", { name: "Editar", exact: true }).click();
-  await page.getByLabel("Solo esta ocurrencia").check();
+  await page.getByLabel("Solo este evento").check();
   await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByLabel("Título").fill(`${title} editado`);
   await page.route("**/api/events/**", async (route) => {
@@ -63,6 +63,14 @@ test("edits one occurrence, preserves a failed save, and confirms series deletio
   await page.getByRole("button", { name: "Eliminar", exact: true }).click();
   await page.getByLabel("Toda la serie").check();
   await expect(page.getByText(/Confirmas que quieres eliminar/)).toBeVisible();
+  await page.route("**/api/events/**", async (route) => {
+    if (route.request().method() === "DELETE")
+      await route.fulfill({ status: 503, body: "Unavailable" });
+    else await route.continue();
+  });
+  await page.getByRole("button", { name: "Confirmar eliminación" }).click();
+  await expect(page.getByRole("alert")).toContainText("No se pudo eliminar");
+  await page.unroute("**/api/events/**");
   await page.getByRole("button", { name: "Confirmar eliminación" }).click();
   await expect(edited).toHaveCount(0);
   await expect(page.locator(".events-date[aria-pressed='true']")).toBeFocused();

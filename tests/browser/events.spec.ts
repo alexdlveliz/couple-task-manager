@@ -3,7 +3,7 @@ import { test, expect } from "./fixtures";
 
 test.use({ serviceWorkers: "block" });
 
-test("lets partners choose and adjust a duration without typing", async ({
+test("lets partners choose a preset and adjust a precise duration", async ({
   partnerA,
 }) => {
   const page = await partnerA.newPage();
@@ -16,8 +16,8 @@ test("lets partners choose and adjust a duration without typing", async ({
   await page.getByRole("button", { name: "30 minutos", exact: true }).click();
   await expect(page.getByLabel("Horas", { exact: true })).toHaveValue("0");
   await expect(page.getByLabel("Minutos", { exact: true })).toHaveValue("30");
-  await page.getByRole("button", { name: "Aumentar horas" }).click();
-  await page.getByRole("button", { name: "Disminuir minutos" }).click();
+  await page.getByLabel("Horas", { exact: true }).press("ArrowUp");
+  await page.getByLabel("Minutos", { exact: true }).press("ArrowDown");
   await expect(page.getByLabel("Horas", { exact: true })).toHaveValue("1");
   await expect(page.getByLabel("Minutos", { exact: true })).toHaveValue("29");
   await page.getByLabel("Horas", { exact: true }).fill("25");
@@ -258,6 +258,10 @@ test("calendar date targets remain separate at 320px", async ({ partnerA }) => {
   await page.getByRole("button", { name: "Eventos", exact: true }).click();
   const cells = page.locator(".events-day > button:first-child");
   await expect(cells.first()).toBeVisible();
+  await expect(page.locator(".events-day-entries").first()).toBeHidden();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(320);
   const boxes = await cells.evaluateAll((elements) =>
     elements.slice(0, 7).map((element) => {
       const box = element.getBoundingClientRect();

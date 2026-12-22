@@ -197,59 +197,67 @@ export function EventForm({
       className="event-form"
     >
       <h2>{initial ? "Editar evento" : "Nuevo evento"}</h2>
-      <label>
-        Título
-        <input
-          required
-          aria-invalid={!!fieldErrors.title}
-          aria-describedby={fieldErrors.title ? "event-form-error" : undefined}
-          value={value.title}
-          onChange={(e) => {
-            setValue({ ...value, title: e.target.value });
+      <fieldset className="event-form-group">
+        <legend>Información del evento</legend>
+        <label>
+          Título
+          <input
+            required
+            aria-invalid={!!fieldErrors.title}
+            aria-describedby={
+              fieldErrors.title ? "event-form-error" : undefined
+            }
+            value={value.title}
+            onChange={(e) => {
+              setValue({ ...value, title: e.target.value });
+            }}
+          />
+        </label>
+        <label>
+          Descripción
+          <textarea
+            aria-invalid={!!fieldErrors.description}
+            aria-describedby={
+              fieldErrors.description ? "event-form-error" : undefined
+            }
+            value={value.description}
+            onChange={(e) => {
+              setValue({ ...value, description: e.target.value });
+            }}
+          />
+        </label>
+      </fieldset>
+      <fieldset className="event-form-group">
+        <legend>Fecha y duración</legend>
+        <label>
+          Inicio
+          <input
+            type="datetime-local"
+            required
+            aria-invalid={!!fieldErrors.startLocal}
+            aria-describedby={
+              fieldErrors.startLocal ? "event-form-error" : undefined
+            }
+            value={value.startLocal}
+            onChange={(e) => {
+              setValue({
+                ...value,
+                startLocal: e.target.value,
+                startResolution: undefined,
+              });
+            }}
+          />
+        </label>
+        <DurationPicker
+          hours={hours}
+          minutes={minutes}
+          invalid={!!fieldErrors.durationMs}
+          onChange={(nextHours, nextMinutes) => {
+            setHours(nextHours);
+            setMinutes(nextMinutes);
           }}
         />
-      </label>
-      <label>
-        Descripción
-        <textarea
-          aria-invalid={!!fieldErrors.description}
-          aria-describedby={
-            fieldErrors.description ? "event-form-error" : undefined
-          }
-          value={value.description}
-          onChange={(e) => {
-            setValue({ ...value, description: e.target.value });
-          }}
-        />
-      </label>
-      <label>
-        Inicio
-        <input
-          type="datetime-local"
-          required
-          aria-invalid={!!fieldErrors.startLocal}
-          aria-describedby={
-            fieldErrors.startLocal ? "event-form-error" : undefined
-          }
-          value={value.startLocal}
-          onChange={(e) => {
-            setValue({
-              ...value,
-              startLocal: e.target.value,
-              startResolution: undefined,
-            });
-          }}
-        />
-      </label>
-      <DurationPicker
-        hours={hours}
-        minutes={minutes}
-        invalid={!!fieldErrors.durationMs}
-        onChange={(nextHours, nextMinutes) => {
-          setHours(nextHours);
-          setMinutes(nextMinutes);
-        }}
-      />
+      </fieldset>
       {!singleOccurrence && (
         <label>
           Repetir
@@ -371,7 +379,7 @@ export function EventForm({
           </p>
         </fieldset>
       )}
-      <fieldset>
+      <fieldset className="event-form-group event-choices">
         <legend>Visibilidad</legend>
         <label>
           <input
@@ -403,7 +411,12 @@ export function EventForm({
       <button disabled={busy || offline} type="submit">
         {busy ? "Guardando…" : "Guardar evento"}
       </button>
-      <button type="button" disabled={busy} onClick={onCancel}>
+      <button
+        className="secondary"
+        type="button"
+        disabled={busy}
+        onClick={onCancel}
+      >
         Cancelar
       </button>
     </form>

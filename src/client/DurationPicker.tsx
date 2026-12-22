@@ -11,20 +11,6 @@ export function DurationPicker({
 }) {
   const presets = [15, 30, 60, 120];
   const total = Number(hours) * 60 + Number(minutes);
-  const adjust = (part: "hours" | "minutes", delta: number) => {
-    const current = Number(part === "hours" ? hours : minutes);
-    const next = Math.max(
-      0,
-      Math.min(
-        part === "minutes" ? 59 : Number.MAX_SAFE_INTEGER,
-        (Number.isSafeInteger(current) ? current : 0) + delta,
-      ),
-    );
-    onChange(
-      part === "hours" ? String(next) : hours,
-      part === "minutes" ? String(next) : minutes,
-    );
-  };
   return (
     <fieldset
       className="duration-picker"
@@ -49,22 +35,12 @@ export function DurationPicker({
       </div>
       <div className="duration-fields">
         {(["hours", "minutes"] as const).map((part) => {
-          const label = part === "hours" ? "horas" : "minutos";
           return (
             <div className="duration-part" key={part}>
               <label htmlFor={`duration-${part}`}>
                 {part === "hours" ? "Horas" : "Minutos"}
               </label>
               <div className="duration-stepper">
-                <button
-                  type="button"
-                  aria-label={`Disminuir ${label}`}
-                  onClick={() => {
-                    adjust(part, -1);
-                  }}
-                >
-                  −
-                </button>
                 <input
                   id={`duration-${part}`}
                   type="number"
@@ -83,15 +59,6 @@ export function DurationPicker({
                     );
                   }}
                 />
-                <button
-                  type="button"
-                  aria-label={`Aumentar ${label}`}
-                  onClick={() => {
-                    adjust(part, 1);
-                  }}
-                >
-                  +
-                </button>
               </div>
             </div>
           );

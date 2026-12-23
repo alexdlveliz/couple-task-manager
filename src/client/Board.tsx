@@ -1,3 +1,13 @@
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogCancel,
+} from "./components/ui/alert-dialog";
+import { Button } from "./components/ui/button";
+import { Label } from "./components/ui/label";
+import { NativeSelect } from "./components/ui/native-select";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { Check, Trash2 } from "lucide-react";
 import { Temporal } from "@js-temporal/polyfill";
@@ -105,7 +115,7 @@ export function Board({
           role="group"
           aria-label="Vista del tablero"
         >
-          <button
+          <Button
             type="button"
             aria-pressed={view === "list"}
             onClick={() => {
@@ -113,8 +123,8 @@ export function Board({
             }}
           >
             Lista
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             aria-pressed={view === "calendar"}
             onClick={() => {
@@ -125,12 +135,12 @@ export function Board({
             }}
           >
             Calendario
-          </button>
+          </Button>
         </div>
-        <label className="sr-only" htmlFor="board-filter">
+        <Label className="sr-only" htmlFor="board-filter">
           Visibilidad de tareas
-        </label>
-        <select
+        </Label>
+        <NativeSelect
           className="!w-auto max-w-[60%] !rounded-[0.6rem] !bg-white !px-[0.85rem] !text-[#203a35] [@media(max-width:759px)]:order-3 [@media(max-width:759px)]:max-w-full min-[760px]:col-start-2 min-[760px]:row-start-2 min-[760px]:max-w-none"
           id="board-filter"
           value={filter}
@@ -141,14 +151,14 @@ export function Board({
           <option value="all">Todas</option>
           <option value="shared">Compartidas</option>
           <option value="private">Privadas</option>
-        </select>
-        <button
+        </NativeSelect>
+        <Button
           className="task-new before:content-['+_'] !static !rounded-[0.65rem] !shadow-none [@media(max-width:759px)]:order-1 [@media(max-width:759px)]:!w-full min-[760px]:col-start-2 min-[760px]:row-start-1"
           onClick={onCreate}
           disabled={offline || busy}
         >
           Nueva tarea
-        </button>
+        </Button>
       </div>
       {view === "list" ? (
         <BoardList
@@ -203,7 +213,7 @@ function BoardList({
   const [revealed, setRevealed] = useState<string | null>(null);
   const [drag, setDrag] = useState<{ id: string; offset: number } | null>(null);
   const [deleting, setDeleting] = useState<Task | null>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const [deleteFocus, setDeleteFocus] = useState<{
     id: string;
@@ -212,10 +222,6 @@ function BoardList({
     group: string;
   } | null>(null);
   const handledDeleteFocus = useRef<typeof deleteFocus>(null);
-  useEffect(() => {
-    if (deleting && dialog.current && !dialog.current.open)
-      dialog.current.showModal();
-  }, [deleting]);
   useEffect(() => {
     if (busy || !deleteFocus || handledDeleteFocus.current === deleteFocus)
       return;
@@ -229,7 +235,6 @@ function BoardList({
       )?.focus();
   }, [busy, tasks, deleteFocus, heading]);
   function cancelDelete() {
-    dialog.current?.close();
     const id = deleting?.id;
     setDeleting(null);
     if (id)
@@ -356,7 +361,7 @@ function BoardList({
                   >
                     {(revealed === task.id ||
                       (drag?.id === task.id && drag.offset < 0)) && (
-                      <button
+                      <Button
                         className="task-delete !absolute !inset-y-0 !right-0 !grid !w-[100px] !place-items-center !rounded-none !border-0 !bg-[#9b332a] !text-white hover:enabled:!bg-[#275b4b] active:enabled:!bg-[#204b3f] [&_svg]:h-6 [&_svg]:w-6 [&_svg]:fill-none [&_svg]:stroke-current [&_svg]:[stroke-width:1.8] [&_svg]:[stroke-linecap:round] [&_svg]:[stroke-linejoin:round]"
                         aria-hidden={revealed !== task.id}
                         tabIndex={revealed === task.id ? 0 : -1}
@@ -368,7 +373,7 @@ function BoardList({
                         }}
                       >
                         <Trash2 aria-hidden="true" />
-                      </button>
+                      </Button>
                     )}
                     <article
                       className="task relative flex min-h-[4.5rem] touch-pan-y flex-wrap items-center justify-between gap-4 [@media(max-width:560px)]:gap-2 rounded-[0.8rem] border border-solid border-[#dce7df] bg-white px-4 py-[0.8rem] shadow-[0_3px_12px_#2854410b] transition-transform duration-[180ms] ease-out data-[revealed=true]:[transform:translateX(-100px)] motion-reduce:transition-none [&_p]:m-0 [&_p]:text-[0.9rem] [&_p]:text-[#506b61] [&_p]:[overflow-wrap:anywhere]"
@@ -420,7 +425,7 @@ function BoardList({
                         setDrag(null);
                       }}
                     >
-                      <button
+                      <Button
                         className="task-complete !h-5 !min-h-5 !w-5 !flex-[0_0_20px] !rounded-full !border-2 !border-solid !border-[#316d5a] !bg-transparent !p-0 !text-[11px] !leading-[11px] !text-[#316d5a] aria-pressed:!bg-[#316d5a] aria-pressed:!text-white hover:enabled:!bg-[#275b4b] active:enabled:!bg-[#204b3f] [&_svg]:opacity-0 [&[aria-pressed=true]_svg]:opacity-100 hover:[&_svg]:opacity-100 focus-visible:[&_svg]:opacity-100"
                         aria-label={`${task.status === "completed" ? "Marcar como pendiente" : "Completar tarea"}: ${task.title}`}
                         aria-pressed={task.status === "completed"}
@@ -433,10 +438,10 @@ function BoardList({
                         }}
                       >
                         <Check aria-hidden="true" size={16} />
-                      </button>
+                      </Button>
                       <div className="task-content min-w-0 flex-[1_1_12rem]">
                         <h4 aria-label={task.title}>
-                          <button
+                          <Button
                             id={`task-title-${task.id}`}
                             className="task-title !block !min-h-0 !max-w-full !border-0 !bg-transparent !p-0 !text-left !text-[#203a35] ![font:inherit] [overflow-wrap:anywhere] hover:enabled:!bg-transparent hover:enabled:underline hover:enabled:underline-offset-[0.15em] active:enabled:!bg-transparent active:enabled:underline active:enabled:underline-offset-[0.15em]"
                             aria-label={`Editar tarea: ${task.title}`}
@@ -446,7 +451,7 @@ function BoardList({
                             }}
                           >
                             {task.title}
-                          </button>
+                          </Button>
                         </h4>
                         {task.visibility === "private" && <span>Privada</span>}
                         <p>
@@ -470,7 +475,7 @@ function BoardList({
                         )}
                       </div>
                       <div className="task-actions flex max-w-full shrink-0 flex-wrap items-center gap-[0.4rem] [@media(max-width:560px)]:not-focus-within:absolute [@media(max-width:560px)]:not-focus-within:h-px [@media(max-width:560px)]:not-focus-within:w-px [@media(max-width:560px)]:not-focus-within:overflow-hidden [@media(max-width:560px)]:not-focus-within:p-0 [@media(max-width:560px)]:not-focus-within:whitespace-nowrap [@media(max-width:560px)]:not-focus-within:[clip-path:inset(50%)]">
-                        <button
+                        <Button
                           id={`task-actions-${task.id}`}
                           className="text-button"
                           disabled={offline || busy}
@@ -481,7 +486,7 @@ function BoardList({
                           }}
                         >
                           Acciones
-                        </button>
+                        </Button>
                       </div>
                     </article>
                   </li>
@@ -492,64 +497,78 @@ function BoardList({
         ))}
       </div>
       {deleting && (
-        <dialog
-          ref={dialog}
-          aria-labelledby="delete-dialog-title"
-          onKeyDown={(event) => {
-            if (event.key !== "Tab") return;
-            const buttons =
-              dialog.current?.querySelectorAll<HTMLButtonElement>("button");
-            if (!buttons || buttons.length !== 2) return;
-            const first = buttons.item(0);
-            const last = buttons.item(1);
-            event.preventDefault();
-            if (event.shiftKey) {
-              (document.activeElement === first ? last : first).focus();
-            } else {
-              (document.activeElement === last ? first : last).focus();
-            }
-          }}
-          onCancel={(event) => {
-            event.preventDefault();
-            cancelDelete();
+        <AlertDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) cancelDelete();
           }}
         >
-          <h3 id="delete-dialog-title">Eliminar tarea</h3>
-          <p>¿Eliminar «{deleting.title}»? Esta acción es permanente.</p>
-          <div className="delete-dialog-actions mt-6 flex flex-wrap justify-end gap-3">
-            <button className="secondary" autoFocus onClick={cancelDelete}>
-              Cancelar
-            </button>
-            <button
-              onClick={() => {
-                const task = deleting;
-                const rows = groups.flatMap((group) =>
-                  group.rows.map((row) => row.task.id),
-                );
-                const index = rows.indexOf(task.id);
-                const next =
-                  rows.at(index + 1) ??
-                  (index > 0 ? rows.at(index - 1) : undefined) ??
-                  null;
-                dialog.current?.close();
-                setDeleting(null);
-                void onDelete(task).then((success) => {
-                  const group = groups.find((item) =>
-                    item.rows.some((row) => row.task.id === task.id),
+          <AlertDialogContent
+            ref={dialog}
+            aria-labelledby="delete-dialog-title"
+            onKeyDown={(event) => {
+              if (event.key !== "Tab") return;
+              const buttons =
+                dialog.current?.querySelectorAll<HTMLButtonElement>("button");
+              if (!buttons || buttons.length !== 2) return;
+              const first = buttons.item(0);
+              const last = buttons.item(1);
+              event.preventDefault();
+              const next = event.shiftKey
+                ? document.activeElement === first
+                  ? last
+                  : first
+                : document.activeElement === last
+                  ? first
+                  : last;
+              queueMicrotask(() => {
+                next.focus();
+              });
+            }}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+            }}
+          >
+            <AlertDialogTitle asChild>
+              <h3 id="delete-dialog-title">Eliminar tarea</h3>
+            </AlertDialogTitle>
+            <AlertDialogDescription asChild>
+              <p>¿Eliminar «{deleting.title}»? Esta acción es permanente.</p>
+            </AlertDialogDescription>
+            <div className="delete-dialog-actions mt-6 flex flex-wrap justify-end gap-3">
+              <AlertDialogCancel asChild>
+                <Button className="secondary">Cancelar</Button>
+              </AlertDialogCancel>
+              <Button
+                onClick={() => {
+                  const task = deleting;
+                  const rows = groups.flatMap((group) =>
+                    group.rows.map((row) => row.task.id),
                   );
-                  setDeleteFocus({
-                    id: task.id,
-                    next,
-                    success,
-                    group: group?.key ?? "future",
+                  const index = rows.indexOf(task.id);
+                  const next =
+                    rows.at(index + 1) ??
+                    (index > 0 ? rows.at(index - 1) : undefined) ??
+                    null;
+                  setDeleting(null);
+                  void onDelete(task).then((success) => {
+                    const group = groups.find((item) =>
+                      item.rows.some((row) => row.task.id === task.id),
+                    );
+                    setDeleteFocus({
+                      id: task.id,
+                      next,
+                      success,
+                      group: group?.key ?? "future",
+                    });
                   });
-                });
-              }}
-            >
-              Eliminar
-            </button>
-          </div>
-        </dialog>
+                }}
+              >
+                Eliminar
+              </Button>
+            </div>
+          </AlertDialogContent>
+        </AlertDialog>
       )}
     </>
   );

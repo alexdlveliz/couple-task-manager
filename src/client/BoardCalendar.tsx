@@ -1,3 +1,4 @@
+import { Button } from "./components/ui/button";
 import { useEffect, useRef, useState } from "react";
 import { Temporal } from "@js-temporal/polyfill";
 import type { Task } from "../shared/contracts";
@@ -66,7 +67,7 @@ function Entry({
 }) {
   const done = entry.task.status === "completed";
   return (
-    <button
+    <Button
       id={id}
       type="button"
       className={`calendar-entry !m-0 !block !min-h-[32px] !w-full !min-w-0 !cursor-pointer !rounded-lg !border !border-solid !border-[#dce7df] !bg-white !px-[0.35rem] !py-[0.2rem] !text-left !text-[0.82rem] !leading-[1.3] !font-normal !whitespace-normal !text-[#203a35] [overflow-wrap:anywhere] hover:enabled:!bg-[#e5f1e9] disabled:!cursor-default disabled:!text-[#5f574e] disabled:!bg-[#f4f7f4] disabled:!opacity-100 ${done ? " calendar-entry-done" : ""}`}
@@ -83,7 +84,7 @@ function Entry({
           </span>
         </>
       )}
-    </button>
+    </Button>
   );
 }
 
@@ -196,7 +197,7 @@ export function BoardCalendar({
           {monthLabel(month)}
         </h3>
         <div className="calendar-nav flex min-w-0 flex-wrap gap-[0.4rem] [&_button]:min-h-[44px] [&_button]:!px-[clamp(0.6rem,2vw,1rem)]">
-          <button
+          <Button
             type="button"
             className="secondary"
             aria-label="Mes anterior"
@@ -205,11 +206,11 @@ export function BoardCalendar({
             }}
           >
             Anterior
-          </button>
-          <button type="button" className="secondary" onClick={goToday}>
+          </Button>
+          <Button type="button" className="secondary" onClick={goToday}>
             Hoy
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             className="secondary"
             aria-label="Mes siguiente"
@@ -218,7 +219,7 @@ export function BoardCalendar({
             }}
           >
             Siguiente
-          </button>
+          </Button>
         </div>
       </div>
       <p className="sr-only" aria-live="polite" aria-atomic="true">
@@ -262,7 +263,7 @@ export function BoardCalendar({
               >
                 {day.inMonth && (
                   <>
-                    <button
+                    <Button
                       type="button"
                       id={`calendar-day-${key}`}
                       className={`calendar-day !m-0 !flex !min-h-[32px] !w-full !min-w-0 !items-center !justify-between !gap-1 !rounded-lg !border-0 !bg-transparent !px-1 !py-[0.15rem] !text-left !font-bold !text-inherit hover:enabled:!bg-[#e5f1e9] aria-pressed:!bg-[#316d5a] aria-pressed:hover:!bg-[#316d5a] aria-pressed:!text-white [@media(max-width:760px)]:!min-h-[44px] [@media(max-width:760px)]:!flex-col [@media(max-width:760px)]:!justify-center [@media(max-width:760px)]:!gap-0 [@media(max-width:760px)]:!p-[0.15rem] [@media(max-width:760px)]:!text-[0.9rem] [@media(max-width:760px)]:[touch-action:manipulation] ${
@@ -286,7 +287,7 @@ export function BoardCalendar({
                           {day.entries.length}
                         </span>
                       )}
-                    </button>
+                    </Button>
                     {day.entries.length > 0 && (
                       <div
                         className="calendar-entries mt-[0.2rem] grid min-w-0 gap-[0.2rem] [@media(max-width:760px)]:hidden"
@@ -304,7 +305,7 @@ export function BoardCalendar({
                           />
                         ))}
                         {day.entries.length > INLINE_ENTRY_LIMIT && (
-                          <button
+                          <Button
                             type="button"
                             id={`calendar-more-${key}`}
                             className="text-button calendar-more !min-h-[32px] justify-self-start !px-[0.35rem] !py-[0.1rem] !text-left !text-[0.78rem] !font-bold !whitespace-normal"
@@ -320,7 +321,7 @@ export function BoardCalendar({
                             }}
                           >
                             {`Ver todas (${String(day.entries.length)})`}
-                          </button>
+                          </Button>
                         )}
                       </div>
                     )}

@@ -187,3 +187,35 @@ test("editing an unrelated field preserves the exact original deadline instant",
     await context.close();
   }
 });
+
+test("selects a deadline from the Spanish calendar without shifting the date", async ({
+  page,
+}) => {
+  await page.goto(browserTestURL);
+  await page.getByLabel("Correo electrónico").fill("partner-a@example.test");
+  await page.getByLabel("Contraseña").fill("local-demo-password-a");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.getByRole("button", { name: "Nueva tarea" }).click();
+  await page.getByLabel("Fecha límite").fill("2026-11-02");
+  await page.getByRole("button", { name: "Abrir calendario" }).click();
+  await page.locator('button[data-day="2026-11-15"]').click();
+  await expect(page.getByLabel("Fecha límite")).toHaveValue("2026-11-15");
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.getByLabel("Fecha límite").fill("0099-11-02");
+  await page.getByRole("button", { name: "Abrir calendario" }).click();
+  const calendar = page.locator('[data-slot="popover-content"]');
+  const box = await calendar.boundingBox();
+  if (!box) throw new Error("Calendar has no visible bounds");
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(320);
+  const day = page.locator('button[data-day="0099-11-15"]');
+  await expect(day).toBeVisible();
+  const dayBox = await day.boundingBox();
+  if (!dayBox) throw new Error("Calendar day has no visible bounds");
+  expect(dayBox.width).toBeGreaterThanOrEqual(44);
+  expect(dayBox.height).toBeGreaterThanOrEqual(44);
+  await day.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("Fecha límite")).toHaveValue("0099-11-15");
+  await page.getByRole("button", { name: "Cancelar" }).click();
+});

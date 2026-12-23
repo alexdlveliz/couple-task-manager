@@ -600,7 +600,7 @@ test("confirms permanent deletion and synchronizes it to the other partner", asy
     await actions.click();
   }
   await a.getByRole("button", { name: `Eliminar tarea: ${title}` }).click();
-  const dialog = a.getByRole("dialog", { name: "Eliminar tarea" });
+  const dialog = a.getByRole("alertdialog", { name: "Eliminar tarea" });
   await expect(dialog.getByText(title, { exact: false })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Cancelar" })).toBeFocused();
   await a.keyboard.press("Tab");
@@ -706,7 +706,7 @@ test("reveals deletion by touch and recovers focus after a failed request", asyn
     .poll(() => row.evaluate((element) => getComputedStyle(element).transform))
     .not.toBe("none");
   await page.getByRole("button", { name: `Eliminar tarea: ${title}` }).click();
-  const dialog = page.getByRole("dialog", { name: "Eliminar tarea" });
+  const dialog = page.getByRole("alertdialog", { name: "Eliminar tarea" });
   await page.route("**/api/tasks/*", async (route) => {
     if (route.request().method() === "DELETE")
       await route.fulfill({ status: 500, body: "error" });

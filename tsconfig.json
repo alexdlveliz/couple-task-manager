@@ -13,7 +13,11 @@
       "@cloudflare/vitest-plugin/types",
       "vite/client",
       "node"
-    ]
+    ],
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/client/*"]
+    }
   },
   "include": ["src", "tests", "scripts", "*.config.ts"]
 }

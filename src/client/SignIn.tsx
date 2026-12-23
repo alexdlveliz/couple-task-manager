@@ -1,6 +1,9 @@
 import { useState, type SyntheticEvent } from "react";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth, authReady } from "./auth";
+import { Button } from "./components/ui/button";
+import { Input } from "./components/ui/input";
+import { Label } from "./components/ui/label";
 
 export function SignIn({ notice = "" }: { notice?: string }) {
   const [email, setEmail] = useState("");
@@ -32,9 +35,9 @@ export function SignIn({ notice = "" }: { notice?: string }) {
           void submit(event);
         }}
       >
-        <label>
+        <Label>
           Correo electrónico{" "}
-          <input
+          <Input
             type="email"
             autoComplete="username"
             required
@@ -43,10 +46,10 @@ export function SignIn({ notice = "" }: { notice?: string }) {
               setEmail(e.target.value);
             }}
           />
-        </label>
-        <label>
+        </Label>
+        <Label>
           Contraseña{" "}
-          <input
+          <Input
             type="password"
             autoComplete="current-password"
             required
@@ -55,11 +58,11 @@ export function SignIn({ notice = "" }: { notice?: string }) {
               setPassword(e.target.value);
             }}
           />
-        </label>
+        </Label>
         {(error || notice) && <p role="alert">{error || notice}</p>}
-        <button disabled={busy} type="submit">
+        <Button disabled={busy} type="submit">
           Entrar
-        </button>
+        </Button>
       </form>
     </main>
   );

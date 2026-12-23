@@ -1,3 +1,7 @@
+import { RadioGroup, RadioGroupItem } from "./components/ui/radio-group";
+import { Dialog, DialogContent, DialogTitle } from "./components/ui/dialog";
+import { Button } from "./components/ui/button";
+import { Label } from "./components/ui/label";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Temporal } from "@js-temporal/polyfill";
 import type { EventOccurrence, EventSnapshot } from "../shared/events";
@@ -13,29 +17,36 @@ function EventDialog({
   onClose: () => void;
   children: ReactNode;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const current = dialog.current;
-    current?.showModal();
-    current
-      ?.querySelector<HTMLElement>("input:not([type=radio]), button")
-      ?.focus();
-    return () => {
-      if (current?.open) current.close();
-    };
-  }, []);
+  const dialog = useRef<HTMLDivElement>(null);
   return (
-    <dialog
-      className="!max-h-[90vh] !w-[min(95vw,36rem)] !max-w-[min(95vw,36rem)] !overflow-auto [overflow-wrap:anywhere] [&>button]:!m-[0.25rem_0.5rem_0.25rem_0]"
-      ref={dialog}
-      aria-label={label}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
       }}
     >
-      {children}
-    </dialog>
+      <DialogContent
+        className="!max-h-[90vh] !w-[min(95vw,36rem)] !max-w-[min(95vw,36rem)] !overflow-auto [overflow-wrap:anywhere] [&>button]:!m-[0.25rem_0.5rem_0.25rem_0]"
+        ref={dialog}
+        aria-label={label}
+        aria-describedby={undefined}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          dialog.current
+            ?.querySelector<HTMLElement>("input:not([type=radio]), button")
+            ?.focus();
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+        }}
+        onPointerDownOutside={(event) => {
+          event.preventDefault();
+        }}
+      >
+        <DialogTitle className="sr-only">{label}</DialogTitle>
+        {children}
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -150,7 +161,7 @@ export function EventsCalendar({
           Eventos
         </h1>
         <p className="!m-0 flex-[1_1_12rem]">Tus planes, en un solo lugar</p>
-        <button
+        <Button
           disabled={!online || state !== "fresh"}
           onClick={(e) => {
             trigger.current = e.currentTarget;
@@ -158,7 +169,7 @@ export function EventsCalendar({
           }}
         >
           Nuevo evento
-        </button>
+        </Button>
       </header>
       {!online && (
         <p role="status">
@@ -169,7 +180,7 @@ export function EventsCalendar({
       {state === "stale" && online && (
         <p role="status">
           Los datos pueden estar desactualizados.{" "}
-          <button onClick={onRetry}>Reintentar</button>
+          <Button onClick={onRetry}>Reintentar</Button>
         </p>
       )}
       {!snapshot ? (
@@ -178,7 +189,7 @@ export function EventsCalendar({
         ) : (
           <p role="alert">
             No se pudieron cargar los eventos.{" "}
-            <button onClick={onRetry}>Reintentar</button>
+            <Button onClick={onRetry}>Reintentar</Button>
           </p>
         )
       ) : (
@@ -187,7 +198,7 @@ export function EventsCalendar({
             className="my-[1.5rem_1rem] flex flex-wrap items-center justify-center gap-3"
             aria-label="Navegación del calendario"
           >
-            <button
+            <Button
               className="secondary"
               aria-label="Mes anterior"
               onClick={() => {
@@ -197,7 +208,7 @@ export function EventsCalendar({
               }}
             >
               ‹
-            </button>
+            </Button>
             <strong className="min-w-[11rem] text-center capitalize">
               {new Intl.DateTimeFormat("es", {
                 month: "long",
@@ -205,7 +216,7 @@ export function EventsCalendar({
                 timeZone: "UTC",
               }).format(new Date(Date.UTC(month.year, month.month - 1, 1)))}
             </strong>
-            <button
+            <Button
               className="secondary"
               aria-label="Mes siguiente"
               onClick={() => {
@@ -215,8 +226,8 @@ export function EventsCalendar({
               }}
             >
               ›
-            </button>
-            <button
+            </Button>
+            <Button
               className="secondary"
               onClick={() => {
                 setMonth(today.toPlainYearMonth());
@@ -224,7 +235,7 @@ export function EventsCalendar({
               }}
             >
               Hoy
-            </button>
+            </Button>
           </nav>
           <div className="events-grid grid grid-cols-7 gap-1 overflow-visible [@media(max-width:700px)]:-mx-4 [@media(max-width:700px)]:grid-cols-[repeat(7,minmax(44px,1fr))] [@media(max-width:700px)]:gap-0 [@media(max-width:700px)]:px-px">
             {["lun", "mar", "mié", "jue", "vie", "sáb", "dom"].map((d) => (
@@ -241,7 +252,7 @@ export function EventsCalendar({
                   className="events-day box-border min-h-24 min-w-0 rounded-lg border border-solid border-[#d7ddd6] bg-[#fffdfa] p-0 [@media(max-width:700px)]:min-h-0 [@media(max-width:700px)]:border-0 [@media(max-width:700px)]:bg-transparent"
                   key={day.toString()}
                 >
-                  <button
+                  <Button
                     className={`events-date !box-border !w-full !rounded-lg !border !border-solid [@media(max-width:700px)]:!min-w-0 [@media(max-width:700px)]:!px-0 ${day.equals(today) ? "events-date-today !border-2 !border-[#416d4f]" : day.month !== month.month || day.year !== month.year ? "!border-dashed !border-transparent" : "!border-transparent"} ${day.month !== month.month || day.year !== month.year ? "events-date-outside" : ""} ${active ? "!bg-[#244a35] !text-white !outline-2 !outline-solid !outline-[#244a35] !outline-offset-2 [@media(max-width:700px)]:!outline-offset-[-2px]" : day.month !== month.month || day.year !== month.year ? "!bg-transparent !text-[#68766c] hover:enabled:!bg-[#275b4b] active:enabled:!bg-[#204b3f]" : "!bg-transparent !text-[#233d30] hover:enabled:!bg-[#275b4b] active:enabled:!bg-[#204b3f]"}`}
                     aria-label={`${label(day)}, ${String(entries.length)} eventos${day.equals(today) ? ", hoy" : ""}${active ? ", seleccionado" : ""}`}
                     aria-pressed={active}
@@ -260,10 +271,10 @@ export function EventsCalendar({
                       {" "}
                       {entries.length > 0 ? entries.length : ""}
                     </span>
-                  </button>
+                  </Button>
                   <div className="events-day-entries grid gap-1 p-1 [@media(max-width:700px)]:hidden [&>button]:!min-h-9 [&>button]:!w-full [&>button]:!bg-[#edf3ec] [&>button]:!px-2 [&>button]:!py-[0.35rem] [&>button]:!text-left [&>button]:!text-[0.85rem] [&>button]:!text-[#234535] [&>button]:[overflow-wrap:anywhere] [&>button:hover:not(:disabled)]:!bg-[#dce9dc]">
                     {entries.slice(0, 2).map((event) => (
-                      <button
+                      <Button
                         key={`${event.seriesId}:${event.originalStart}`}
                         onClick={(e) => {
                           trigger.current = e.currentTarget;
@@ -272,17 +283,17 @@ export function EventsCalendar({
                       >
                         {continuation(event, day) ? "Continúa" : time(event)}{" "}
                         {event.title}
-                      </button>
+                      </Button>
                     ))}
                     {entries.length > 2 && (
-                      <button
+                      <Button
                         onClick={() => {
                           setSelected(day);
                           setMonth(day.toPlainYearMonth());
                         }}
                       >
                         Ver {String(entries.length)} eventos
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>
@@ -297,7 +308,7 @@ export function EventsCalendar({
           <ul className="events-agenda !mb-6 grid list-none gap-2 !p-0">
             {eventsForDay(events, selected, zone).map((event) => (
               <li key={`${event.seriesId}:${event.originalStart}`}>
-                <button
+                <Button
                   className="!grid !w-full !grid-cols-[minmax(8rem,auto)_minmax(0,1fr)_auto] !items-center !gap-x-4 !gap-y-2 !border !border-solid !border-[#c9d5ca] !bg-[#fffdfa] !px-4 !py-[0.85rem] !text-left !text-[#233d30] [overflow-wrap:anywhere] hover:enabled:!bg-[#edf3ec] [@media(max-width:700px)]:!grid-cols-[minmax(0,1fr)_auto]"
                   onClick={(e) => {
                     trigger.current = e.currentTarget;
@@ -312,7 +323,7 @@ export function EventsCalendar({
                   <span className="text-[0.875rem]">
                     {event.visibility === "shared" ? "Compartido" : "Privado"}
                   </span>
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -396,7 +407,7 @@ export function EventsCalendar({
               </p>
               {!action && (
                 <>
-                  <button
+                  <Button
                     className="secondary"
                     disabled={!online || state !== "fresh"}
                     onClick={() => {
@@ -405,8 +416,8 @@ export function EventsCalendar({
                     }}
                   >
                     Editar
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     className="event-destructive !bg-[#9c342c] !text-white hover:enabled:!bg-[#79251f]"
                     disabled={!online || state !== "fresh"}
                     onClick={() => {
@@ -415,7 +426,7 @@ export function EventsCalendar({
                     }}
                   >
                     Eliminar
-                  </button>
+                  </Button>
                 </>
               )}
               {action && (
@@ -428,28 +439,32 @@ export function EventsCalendar({
                         ¿Qué quieres {action === "edit" ? "editar" : "eliminar"}
                         ?
                       </legend>
-                      <label>
-                        <input
-                          type="radio"
-                          name="event-scope"
-                          checked={scope === "occurrence"}
-                          onChange={() => {
-                            setScope("occurrence");
-                          }}
-                        />{" "}
-                        Solo este evento
-                      </label>
-                      <label>
-                        <input
-                          type="radio"
-                          name="event-scope"
-                          checked={scope === "series"}
-                          onChange={() => {
-                            setScope("series");
-                          }}
-                        />{" "}
-                        Toda la serie
-                      </label>
+                      <RadioGroup
+                        name="event-scope"
+                        value={scope}
+                        onValueChange={(value) => {
+                          if (value === "occurrence" || value === "series")
+                            setScope(value);
+                        }}
+                        className="grid gap-3"
+                      >
+                        <Label htmlFor="event-scope-occurrence">
+                          <RadioGroupItem
+                            id="event-scope-occurrence"
+                            value="occurrence"
+                            className="!h-[1.15rem] !w-[1.15rem]"
+                          />{" "}
+                          Solo este evento
+                        </Label>
+                        <Label htmlFor="event-scope-series">
+                          <RadioGroupItem
+                            id="event-scope-series"
+                            value="series"
+                            className="!h-[1.15rem] !w-[1.15rem]"
+                          />{" "}
+                          Toda la serie
+                        </Label>
+                      </RadioGroup>
                     </fieldset>
                   ) : null}
                   {scope === "series" && action === "edit" && (
@@ -465,7 +480,7 @@ export function EventsCalendar({
                     </p>
                   )}
                   {mutationError && <p role="alert">{mutationError}</p>}
-                  <button
+                  <Button
                     className={
                       action === "delete"
                         ? "event-destructive !bg-[#9c342c] !text-white hover:enabled:!bg-[#79251f]"
@@ -522,8 +537,8 @@ export function EventsCalendar({
                       : busy
                         ? "Eliminando…"
                         : "Confirmar eliminación"}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
                     className="secondary"
                     disabled={busy}
                     onClick={() => {
@@ -532,12 +547,12 @@ export function EventsCalendar({
                     }}
                   >
                     Volver
-                  </button>
+                  </Button>
                 </>
               )}
-              <button className="secondary" onClick={close}>
+              <Button className="secondary" onClick={close}>
                 Cerrar
-              </button>
+              </Button>
             </>
           )}
         </EventDialog>

@@ -1,3 +1,6 @@
+import { Button } from "./components/ui/button";
+import { Input } from "./components/ui/input";
+import { Label } from "./components/ui/label";
 export function DurationPicker({
   hours,
   minutes,
@@ -22,7 +25,7 @@ export function DurationPicker({
         aria-label="Duraciones frecuentes"
       >
         {presets.map((value) => (
-          <button
+          <Button
             className="!border !border-solid !border-[#b9ccbb] !bg-[#edf3ec] !text-[#234535] aria-pressed:!bg-[#244a35] aria-pressed:!text-white hover:enabled:!bg-[#dce9dc]"
             key={value}
             type="button"
@@ -34,18 +37,18 @@ export function DurationPicker({
             {value < 60
               ? `${String(value)} minutos`
               : `${String(value / 60)} ${value === 60 ? "hora" : "horas"}`}
-          </button>
+          </Button>
         ))}
       </div>
       <div className="flex flex-wrap gap-3">
         {(["hours", "minutes"] as const).map((part) => {
           return (
             <div className="min-w-0" key={part}>
-              <label htmlFor={`duration-${part}`}>
+              <Label htmlFor={`duration-${part}`}>
                 {part === "hours" ? "Horas" : "Minutos"}
-              </label>
+              </Label>
               <div className="duration-stepper flex items-center gap-1">
-                <input
+                <Input
                   className="!w-20 !min-w-0 !text-center"
                   id={`duration-${part}`}
                   type="number"

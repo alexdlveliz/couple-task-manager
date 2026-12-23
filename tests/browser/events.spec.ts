@@ -331,6 +331,20 @@ test("shows a shared event in each viewer's device time zone", async ({
     expect(body.event.startInstant).toBe(`${date}T18:00:00Z`);
     await b.getByRole("button", { name: "Tablero", exact: true }).click();
     await b.getByRole("button", { name: "Eventos", exact: true }).click();
+    const eventDay = new Intl.DateTimeFormat("es", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      timeZone: "America/New_York",
+    }).format(new Date(body.event.startInstant));
+    const eventDate = b.getByRole("button", {
+      name: new RegExp(`^${eventDay},`),
+    });
+    await expect(b.getByRole("button", { name: "Mes anterior" })).toBeVisible();
+    if ((await eventDate.count()) === 0)
+      await b.getByRole("button", { name: "Mes anterior" }).click();
+    await eventDate.click();
     const entry = b
       .locator(".events-agenda")
       .getByRole("button", { name: new RegExp(title) });

@@ -1,3 +1,4 @@
+import { Button } from "./components/ui/button";
 import { BucketList } from "./BucketList";
 import { CalendarDays, ClipboardList, Heart } from "lucide-react";
 import { EventsCalendar } from "./EventsCalendar";
@@ -101,7 +102,10 @@ function WishSummary({
     (entry) => !entry.completedAt,
   ).length;
   return (
-    <aside className="wish-summary" aria-labelledby="wish-summary-title">
+    <aside
+      className="wish-summary mt-0 mb-8 h-fit rounded-2xl border border-solid border-[#dce7df] bg-white p-5 min-[1100px]:mt-28 [&_h2]:![font-size:1rem] [&_h2]:!tracking-normal [&_p]:text-[#506b61] [&_button]:!pl-0"
+      aria-labelledby="wish-summary-title"
+    >
       <h2 id="wish-summary-title">Lista de deseos</h2>
       <p>
         {pending === undefined
@@ -115,9 +119,9 @@ function WishSummary({
       {snapshot && (!online || state !== "fresh") && (
         <p>Los datos pueden estar desactualizados.</p>
       )}
-      <button type="button" className="text-button" onClick={onOpen}>
+      <Button type="button" className="text-button" onClick={onOpen}>
         Ver ideas
-      </button>
+      </Button>
     </aside>
   );
 }
@@ -543,25 +547,28 @@ export function App() {
   }
   if (user === undefined)
     return (
-      <main>
+      <main className="mx-auto max-w-[60rem] p-5 [@media(max-width:560px)]:p-4">
         <p>Cargando tareas…</p>
       </main>
     );
   if (!user) return <SignIn notice={rejection} />;
   return (
-    <main className="app-shell">
-      <header className="app-header">
+    <main className="app-shell mx-auto !max-w-[90rem] p-5 pb-32 [@media(max-width:560px)]:p-4 [@media(max-width:759px)]:pb-[calc(6rem+env(safe-area-inset-bottom))] min-[760px]:px-12 min-[760px]:pt-8 min-[760px]:pb-16 min-[760px]:pl-64 [&>p]:!my-[0.65rem] [&>p]:text-[0.9rem] [&>p]:text-[#506b61]">
+      <header className="app-header flex flex-wrap items-center justify-between gap-4 border-solid border-[#dce7df] [border-width:0_0_1px] pb-[1.2rem] [@media(max-width:560px)]:items-start [@media(max-width:560px)]:gap-2 [&_button]:whitespace-nowrap [@media(max-width:560px)]:[&_button]:whitespace-normal [&_h1]:!text-[clamp(1.65rem,3vw,2.3rem)]">
         <div>
-          <p className="header-date">
+          <p className="header-date !m-0 text-[#506b61] capitalize [overflow-wrap:anywhere]">
             {new Intl.DateTimeFormat("es", { dateStyle: "full" }).format(
               headerDate,
             )}
           </p>
           <h1>Nuestro día</h1>
-          <div className="header-partners">
+          <div className="header-partners mt-2 flex flex-wrap gap-x-4 gap-y-2 text-[#506b61] [overflow-wrap:anywhere] [&>span:nth-child(even)_.partner-initials]:bg-[#f3d8c9] [&>span:nth-child(even)_.partner-initials]:text-[#74483f]">
             {partners.map((person) => (
               <span key={person.uid}>
-                <span className="partner-initials" aria-hidden="true">
+                <span
+                  className="partner-initials inline-flex h-8 min-w-8 items-center justify-center rounded-full bg-[#d0e5d7] font-bold text-[#285948]"
+                  aria-hidden="true"
+                >
                   {person.displayName
                     .trim()
                     .split(/\s+/)
@@ -575,9 +582,9 @@ export function App() {
             ))}
           </div>
         </div>
-        <div className="header-actions">
+        <div className="header-actions flex shrink-0 items-start gap-2 [@media(max-width:560px)]:[&>button:not(.notification-bell)]:!px-[0.7rem]">
           <NotificationSettings user={user} />
-          <button
+          <Button
             className="secondary"
             type="button"
             onClick={() =>
@@ -592,11 +599,14 @@ export function App() {
             }
           >
             Cerrar sesión
-          </button>
+          </Button>
         </div>
       </header>
-      <nav className="app-areas" aria-label="Secciones">
-        <button
+      <nav
+        className="app-areas fixed inset-x-0 bottom-0 z-[2] m-0 grid grid-cols-2 gap-2 border-solid border-[#dce7df] [border-width:1px_0_0] bg-white px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] min-[760px]:inset-y-0 min-[760px]:right-auto min-[760px]:flex min-[760px]:w-[13.5rem] min-[760px]:flex-col min-[760px]:justify-start min-[760px]:[border-width:0_1px_0_0] min-[760px]:border-solid min-[760px]:border-[#dce7df] min-[760px]:px-5 min-[760px]:py-8 min-[760px]:before:mx-0 min-[760px]:before:mt-0 min-[760px]:before:mb-8 min-[760px]:before:ml-2 min-[760px]:before:text-[1.2rem] min-[760px]:before:leading-[1.4] min-[760px]:before:font-bold min-[760px]:before:text-[#203a35] min-[760px]:before:content-['✳__Nuestro_día'] [&_button]:!min-h-[44px] [&_button.secondary]:!inline-flex [&_button.secondary]:!items-center [&_button.secondary]:!justify-center [&_button.secondary]:!gap-[0.4rem] [&_button.secondary]:!border-transparent [&_button.secondary]:!text-[#506b61] [&_button[aria-current=page]]:!bg-[#e5f1e9] [&_button[aria-current=page]]:!font-bold [&_button[aria-current=page]]:!text-[#285948] [&_button[aria-current=page]]:!shadow-[inset_0_0_0_1px_#a9c7b4] min-[760px]:[&_button.secondary]:!justify-start min-[760px]:[&_button.secondary]:!bg-transparent min-[760px]:[&_button.secondary]:!text-left min-[760px]:[&_button.secondary:hover:not(:disabled)]:!bg-[#e5f1e9] min-[760px]:[&_button.secondary:hover:not(:disabled)]:!text-[#285948] min-[760px]:[&_button[aria-current=page]]:!bg-[#e5f1e9] min-[760px]:[&_button[aria-current=page]]:!shadow-none"
+        aria-label="Secciones"
+      >
+        <Button
           type="button"
           className="secondary"
           aria-current={area === "board" ? "page" : undefined}
@@ -605,8 +615,8 @@ export function App() {
           }}
         >
           <ClipboardList size={18} aria-hidden="true" /> Tablero
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           className="secondary"
           aria-current={area === "bucket" ? "page" : undefined}
@@ -618,8 +628,8 @@ export function App() {
           }}
         >
           <Heart size={18} aria-hidden="true" /> Lista de deseos
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           className="secondary"
           aria-current={area === "events" ? "page" : undefined}
@@ -628,7 +638,7 @@ export function App() {
           }}
         >
           <CalendarDays size={18} aria-hidden="true" /> Eventos
-        </button>
+        </Button>
       </nav>
       {storageError && <p role="alert">{storageError}</p>}
       {area === "events" && bucketApi ? (
@@ -648,7 +658,7 @@ export function App() {
       ) : (
         <>
           <div
-            className="sync-bar"
+            className="sync-bar flex items-center justify-between gap-4 border-solid border-[#dce7df] [border-width:0_0_1px] py-2 text-[0.9rem] text-[#506b61]"
             role="status"
             aria-live={
               !online || notice.startsWith("No se pudo") ? "polite" : "off"
@@ -659,13 +669,13 @@ export function App() {
                 ? notice
                 : "Sin conexión. Los datos pueden estar desactualizados."}
             </span>
-            <button
+            <Button
               className="text-button"
               onClick={() => void coordinator.current?.refresh()}
               disabled={!online}
             >
               Actualizar
-            </button>
+            </Button>
           </div>
           {lastSync && (
             <p>
@@ -677,14 +687,16 @@ export function App() {
             <p
               role="status"
               className={
-                saved === "Cambios guardados." ? "save-confirmation" : undefined
+                saved === "Cambios guardados."
+                  ? "save-confirmation motion-safe:animate-save-confirmed"
+                  : undefined
               }
             >
               {saved}
             </p>
           )}
           {board ? (
-            <div className="board-layout">
+            <div className="board-layout min-w-0 min-[1100px]:grid min-[1100px]:grid-cols-[minmax(0,1fr)_minmax(13rem,16rem)] min-[1100px]:items-start min-[1100px]:gap-6">
               <Board
                 key={user.uid}
                 tasks={board.tasks}

@@ -9,6 +9,7 @@ Read [README.md](README.md) for current setup and production guidance. The featu
 ## Architecture and invariants
 
 - `src/client` contains the Spanish UI, authentication, synchronization, and offline behavior; `src/worker` contains API routing, authentication checks, and D1 access; `src/shared` holds types and shared contracts.
+- Tailwind CSS is the primary framework for client styling. Use Tailwind utilities and variants for new and changed styles.
 - `migrations/` contains versioned D1 schema changes. `tests/unit`, `tests/integration`, and `tests/browser` cover progressively broader behavior. `scripts/` contains local development helpers; see `scripts/README.md` for fixture account details.
 - The server must authenticate and authorize each request against the two provisioned partner identities. Both partners have equal rights to every task. Never trust client-side authorization.
 - Saved server data is authoritative. Preserve revision and synchronization behavior; a partial mutation response is not a complete offline snapshot. Offline mode is read-only and must communicate stale data and synchronization failures.

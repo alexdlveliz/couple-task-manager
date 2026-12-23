@@ -134,7 +134,7 @@ test("keyboard opens and cancels the deletion dialog", async ({ page }) => {
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: `Eliminar tarea: ${title}` }).focus();
   await page.keyboard.press("Enter");
-  const dialog = page.getByRole("dialog", { name: "Eliminar tarea" });
+  const dialog = page.getByRole("alertdialog", { name: "Eliminar tarea" });
   await expect(dialog.getByRole("button", { name: "Cancelar" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(dialog).not.toBeVisible();

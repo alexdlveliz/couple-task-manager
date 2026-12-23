@@ -1,3 +1,11 @@
+import { DatePicker } from "./components/ui/date-picker";
+import { Checkbox } from "./components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "./components/ui/radio-group";
+import { Button } from "./components/ui/button";
+import { Input } from "./components/ui/input";
+import { Label } from "./components/ui/label";
+import { NativeSelect } from "./components/ui/native-select";
+import { Textarea } from "./components/ui/textarea";
 import { useState } from "react";
 import { Temporal } from "@js-temporal/polyfill";
 import type {
@@ -194,14 +202,14 @@ export function EventForm({
       onSubmit={(e) => {
         void submit(e);
       }}
-      className="event-form"
+      className="event-form !grid !gap-3 [&_label]:!grid [&_label]:!gap-1 [&_.event-choices_label]:!flex [&_.event-choices_label]:!min-h-[44px] [&_.event-choices_label]:!items-center [&_.event-choices_label]:!gap-[0.65rem] [&_input:not([type=radio])]:!min-h-[44px] [&_input:not([type=radio])]:!max-w-full [&_.event-weekdays_label]:!flex [&_.event-weekdays_input[type=checkbox]]:!min-h-0 [&_select]:!min-h-[44px] [&_select]:!max-w-full [&_textarea]:!min-h-[44px] [&_textarea]:!max-w-full"
     >
       <h2>{initial ? "Editar evento" : "Nuevo evento"}</h2>
-      <fieldset className="event-form-group">
+      <fieldset className="event-form-group !m-0 grid min-w-0 gap-3 rounded-[0.65rem] border border-solid border-[#d5ded4] p-3 [&>legend]:px-1 [&>legend]:font-bold">
         <legend>Información del evento</legend>
-        <label>
+        <Label>
           Título
-          <input
+          <Input
             required
             aria-invalid={!!fieldErrors.title}
             aria-describedby={
@@ -212,10 +220,10 @@ export function EventForm({
               setValue({ ...value, title: e.target.value });
             }}
           />
-        </label>
-        <label>
+        </Label>
+        <Label>
           Descripción
-          <textarea
+          <Textarea
             aria-invalid={!!fieldErrors.description}
             aria-describedby={
               fieldErrors.description ? "event-form-error" : undefined
@@ -225,13 +233,13 @@ export function EventForm({
               setValue({ ...value, description: e.target.value });
             }}
           />
-        </label>
+        </Label>
       </fieldset>
-      <fieldset className="event-form-group">
+      <fieldset className="event-form-group !m-0 grid min-w-0 gap-3 rounded-[0.65rem] border border-solid border-[#d5ded4] p-3 [&>legend]:px-1 [&>legend]:font-bold">
         <legend>Fecha y duración</legend>
-        <label>
+        <Label>
           Inicio
-          <input
+          <Input
             type="datetime-local"
             required
             aria-invalid={!!fieldErrors.startLocal}
@@ -247,7 +255,7 @@ export function EventForm({
               });
             }}
           />
-        </label>
+        </Label>
         <DurationPicker
           hours={hours}
           minutes={minutes}
@@ -259,9 +267,9 @@ export function EventForm({
         />
       </fieldset>
       {!singleOccurrence && (
-        <label>
+        <Label>
           Repetir
-          <select
+          <NativeSelect
             value={frequency}
             onChange={(e) => {
               setFrequency(e.target.value as typeof frequency);
@@ -272,15 +280,15 @@ export function EventForm({
             <option value="weekly">Cada semana</option>
             <option value="monthly">Cada mes</option>
             <option value="yearly">Cada año</option>
-          </select>
-        </label>
+          </NativeSelect>
+        </Label>
       )}
       {frequency !== "none" && (
         <fieldset>
           <legend>Opciones de repetición</legend>
-          <label>
+          <Label>
             Intervalo
-            <input
+            <Input
               type="number"
               min="1"
               step="1"
@@ -290,21 +298,20 @@ export function EventForm({
                 setInterval(e.target.value);
               }}
             />
-          </label>
+          </Label>
           {frequency === "weekly" && (
-            <fieldset className="event-weekdays">
+            <fieldset className="event-weekdays [&_label]:!flex [&_label]:!min-h-[44px] [&_label]:!items-center [&_input[type=checkbox]]:!h-5 [&_input[type=checkbox]]:!w-5 [&_input[type=checkbox]]:!min-h-0">
               <legend>Días de la semana</legend>
               {weekdayNames.map((name, index) => {
                 const day = index + 1;
                 return (
-                  <label key={name}>
-                    <input
-                      type="checkbox"
+                  <Label key={name}>
+                    <Checkbox
                       checked={day === initialDay || weekdays.includes(day)}
                       disabled={day === initialDay}
-                      onChange={(e) => {
+                      onCheckedChange={(checked) => {
                         setWeekdays(
-                          e.target.checked
+                          checked === true
                             ? [...weekdays, day]
                             : weekdays.filter((d) => d !== day),
                         );
@@ -312,14 +319,14 @@ export function EventForm({
                     />{" "}
                     {name}
                     {day === initialDay ? " (inicio)" : ""}
-                  </label>
+                  </Label>
                 );
               })}
             </fieldset>
           )}
-          <label>
+          <Label>
             Finalizar
-            <select
+            <NativeSelect
               value={ending}
               onChange={(e) => {
                 setEnding(e.target.value as typeof ending);
@@ -328,25 +335,26 @@ export function EventForm({
               <option value="never">Nunca</option>
               <option value="until">En una fecha</option>
               <option value="count">Después de varias ocurrencias</option>
-            </select>
-          </label>
+            </NativeSelect>
+          </Label>
           {ending === "until" && (
-            <label>
-              Fecha final
-              <input
-                type="date"
+            <div>
+              <Label htmlFor="event-until-date">Fecha final</Label>
+              <DatePicker
+                id="event-until-date"
+                calendarLabel="Abrir calendario final"
                 required
                 value={untilDate}
-                onChange={(e) => {
-                  setUntilDate(e.target.value);
+                onValueChange={(date) => {
+                  setUntilDate(date);
                 }}
               />
-            </label>
+            </div>
           )}
           {ending === "count" && (
-            <label>
+            <Label>
               Número de ocurrencias
-              <input
+              <Input
                 type="number"
                 min="1"
                 step="1"
@@ -356,7 +364,7 @@ export function EventForm({
                   setOccurrenceCount(e.target.value);
                 }}
               />
-            </label>
+            </Label>
           )}
           <p>
             Se repite cada {interval || "…"}{" "}
@@ -379,28 +387,33 @@ export function EventForm({
           </p>
         </fieldset>
       )}
-      <fieldset className="event-form-group event-choices">
+      <fieldset className="event-form-group event-choices !m-0 grid min-w-0 gap-3 rounded-[0.65rem] border border-solid border-[#d5ded4] p-3 [&>legend]:px-1 [&>legend]:font-bold">
         <legend>Visibilidad</legend>
-        <label>
-          <input
-            type="radio"
-            checked={value.visibility === "shared"}
-            onChange={() => {
-              setValue({ ...value, visibility: "shared" });
-            }}
-          />{" "}
-          Compartido. Ambas personas pueden verlo.
-        </label>
-        <label>
-          <input
-            type="radio"
-            checked={value.visibility === "private"}
-            onChange={() => {
-              setValue({ ...value, visibility: "private" });
-            }}
-          />{" "}
-          Privado. Solo la persona que creó el evento puede verlo.
-        </label>
+        <RadioGroup
+          value={value.visibility}
+          onValueChange={(visibility) => {
+            if (visibility === "shared" || visibility === "private")
+              setValue({ ...value, visibility });
+          }}
+          className="grid gap-3"
+        >
+          <Label htmlFor="event-shared">
+            <RadioGroupItem
+              id="event-shared"
+              value="shared"
+              className="!h-[1.15rem] !w-[1.15rem]"
+            />{" "}
+            Compartido. Ambas personas pueden verlo.
+          </Label>
+          <Label htmlFor="event-private">
+            <RadioGroupItem
+              id="event-private"
+              value="private"
+              className="!h-[1.15rem] !w-[1.15rem]"
+            />{" "}
+            Privado. Solo la persona que creó el evento puede verlo.
+          </Label>
+        </RadioGroup>
       </fieldset>
       {error && (
         <p id="event-form-error" role="alert">
@@ -408,17 +421,17 @@ export function EventForm({
         </p>
       )}
       {offline && <p role="status">Conéctate para guardar el evento.</p>}
-      <button disabled={busy || offline} type="submit">
+      <Button disabled={busy || offline} type="submit">
         {busy ? "Guardando…" : "Guardar evento"}
-      </button>
-      <button
+      </Button>
+      <Button
         className="secondary"
         type="button"
         disabled={busy}
         onClick={onCancel}
       >
         Cancelar
-      </button>
+      </Button>
     </form>
   );
 }

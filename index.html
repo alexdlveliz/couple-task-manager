@@ -1,5 +1,8 @@
 <!doctype html>
-<html lang="es">
+<html
+  lang="es"
+  class="box-border font-['Trebuchet_MS','Segoe_UI',sans-serif] text-[16px] leading-[1.5] text-[#203a35] bg-[#f4f7f4] accent-[#316d5a] [font-synthesis:none] selection:bg-[#d0e5d7] selection:text-[#203a35] [&_*]:box-border"
+>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,8 +10,11 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>Tablero compartido</title>
   </head>
-  <body>
-    <div id="root"></div>
+  <body class="m-0">
+    <div
+      id="root"
+      class="[:where(&_:is(h1,h2,h3,h4,p))]:mt-0 [:where(&_:is(h1,h2))]:font-[inherit] [:where(&_:is(h1,h2))]:font-bold [:where(&_:is(h1,h2))]:tracking-[-0.035em] [:where(&_h1)]:text-[1.7rem] [:where(&_h1)]:leading-[1.2] [:where(&_h1)]:mb-0 [:where(&_h2)]:text-[1.65rem] [:where(&_h2)]:leading-[1.2] [:where(&_h2)]:mb-[0.35rem] [:where(&_h3)]:text-[1rem] [:where(&_h3)]:mb-0 [:where(&_h4)]:text-[1rem] [:where(&_h4)]:mb-[0.3rem] [:where(&_h4)]:[overflow-wrap:anywhere] [:where(&_:is(button,input,select))]:[font-family:inherit] [:where(&_:is(button,input,select))]:[font-size:inherit] [:where(&_:is(button,input,select))]:[line-height:inherit] [:where(&_:is(button,input,select))]:min-h-[44px] [:where(&_button:not(.text-button))]:border [:where(&_button:not(.text-button))]:border-solid [:where(&_button:not(.secondary):not(.text-button))]:border-[#316d5a] [:where(&_button)]:rounded-[0.65rem] [:where(&_button:not(.secondary):not(.text-button):is(:not(:hover),:disabled):not(:active))]:bg-[#316d5a] [:where(&_button:not(.secondary):not(.text-button))]:text-white [:where(&_button)]:px-4 [:where(&_button)]:py-[0.55rem] [:where(&_button)]:cursor-pointer [:where(&_button)]:font-bold [:where(&_button:not(.secondary):not(.text-button):hover:not(:active):not(:disabled))]:bg-[#275b4b] [:where(&_button:not(.secondary):not(.text-button):active:not(:disabled))]:bg-[#204b3f] [:where(&_:is(button,select):disabled)]:opacity-[0.58] [:where(&_:is(button,select):disabled)]:cursor-not-allowed [:where(&_button.secondary:is(:not(:hover):not(:active),:disabled))]:bg-white [:where(&_button.secondary)]:text-[#285948] [:where(&_button.secondary)]:border-[#cfdfd5] [:where(&_button.secondary:hover:not(:disabled))]:bg-[#e5f1e9] [:where(&_button.secondary:active:not(:hover):not(:disabled))]:bg-[#204b3f] [:where(&_button.text-button:is(:not(:hover):not(:active),:disabled))]:bg-transparent [:where(&_button.text-button)]:border-0 [:where(&_button.text-button)]:text-[#285948] [:where(&_button.text-button)]:underline [:where(&_button.text-button)]:underline-offset-[0.2em] [:where(&_button.text-button:hover:not(:disabled))]:bg-[#e5f1e9] [:where(&_button.text-button:active:not(:hover):not(:disabled))]:bg-[#204b3f] [:where(&_:focus-visible)]:outline-[3px] [:where(&_:focus-visible)]:outline-solid [:where(&_:focus-visible)]:outline-[#a64d1f] [:where(&_:focus-visible)]:outline-offset-[3px] [:where(&_ul)]:list-none [:where(&_ul)]:m-0 [:where(&_ul)]:p-0 [:where(&_:is(.empty-state,.offline-note))]:p-4 [:where(&_:is(.empty-state,.offline-note))]:text-[#506b61] [:where(&_dialog)]:w-[min(32rem,calc(100%-2rem))] [:where(&_dialog)]:max-h-[calc(100%-2rem)] [:where(&_dialog)]:border-0 [:where(&_dialog)]:rounded-2xl [:where(&_dialog)]:p-6 [:where(&_dialog)]:text-[#203a35] [:where(&_dialog)]:bg-white [:where(&_dialog)]:shadow-[0_18px_60px_#203a3530] [:where(&)_:where(dialog)::backdrop]:bg-[#172f2ac0] [:where(&_form)]:grid [:where(&_form)]:gap-2 [:where(&_form)]:max-w-lg [:where(&_label)]:font-bold [:where(&_label)]:mt-2 [:where(&_:is(input,select))]:w-full [:where(&_:is(input,select))]:border [:where(&_:is(input,select))]:border-solid [:where(&_:is(input,select))]:border-[#9ab4a5] [:where(&_:is(input,select))]:rounded-lg [:where(&_:is(input,select))]:text-[#203a35] [:where(&_:is(input,select))]:bg-white [:where(&_:is(input,select))]:p-2 [:where(&_.actions)]:flex [:where(&_.actions)]:items-center [:where(&_.actions)]:justify-end [:where(&_.actions)]:gap-4 [:where(&_.actions)]:mt-4 [:where(&_.delete-dialog-actions)]:flex [:where(&_.delete-dialog-actions)]:flex-wrap [:where(&_.delete-dialog-actions)]:justify-end [:where(&_.delete-dialog-actions)]:gap-3 [:where(&_.delete-dialog-actions)]:mt-6"
+    ></div>
     <script type="module" src="/src/client/main.tsx"></script>
   </body>
 </html>

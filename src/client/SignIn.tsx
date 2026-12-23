@@ -1,6 +1,9 @@
 import { useState, type SyntheticEvent } from "react";
 import { signInWithEmailAndPassword } from "firebase/auth";
 import { auth, authReady } from "./auth";
+import { Button } from "./components/ui/button";
+import { Input } from "./components/ui/input";
+import { Label } from "./components/ui/label";
 
 export function SignIn({ notice = "" }: { notice?: string }) {
   const [email, setEmail] = useState("");
@@ -21,9 +24,9 @@ export function SignIn({ notice = "" }: { notice?: string }) {
     }
   }
   return (
-    <main>
-      <h1>Iniciar sesión</h1>
-      <p>
+    <main className="mx-auto my-[clamp(3rem,12vh,8rem)] w-[min(100%-2rem,29rem)] max-w-[60rem] rounded-2xl border border-solid border-[#dce7df] bg-white p-[clamp(1.5rem,5vw,2.5rem)] shadow-[0_12px_35px_#2854410d]">
+      <h1 className="!mb-3 !text-[2rem]">Iniciar sesión</h1>
+      <p className="text-[#506b61]">
         Este tablero es privado para dos personas. Usa la cuenta que se te
         proporcionó.
       </p>
@@ -32,9 +35,9 @@ export function SignIn({ notice = "" }: { notice?: string }) {
           void submit(event);
         }}
       >
-        <label>
+        <Label>
           Correo electrónico{" "}
-          <input
+          <Input
             type="email"
             autoComplete="username"
             required
@@ -43,10 +46,10 @@ export function SignIn({ notice = "" }: { notice?: string }) {
               setEmail(e.target.value);
             }}
           />
-        </label>
-        <label>
+        </Label>
+        <Label>
           Contraseña{" "}
-          <input
+          <Input
             type="password"
             autoComplete="current-password"
             required
@@ -55,11 +58,11 @@ export function SignIn({ notice = "" }: { notice?: string }) {
               setPassword(e.target.value);
             }}
           />
-        </label>
+        </Label>
         {(error || notice) && <p role="alert">{error || notice}</p>}
-        <button disabled={busy} type="submit">
+        <Button disabled={busy} type="submit">
           Entrar
-        </button>
+        </Button>
       </form>
     </main>
   );

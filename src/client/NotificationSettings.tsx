@@ -1,3 +1,10 @@
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from "./components/ui/dialog";
+import { Button } from "./components/ui/button";
 import { useEffect, useRef, useState } from "react";
 import { Bell } from "lucide-react";
 import type { User } from "firebase/auth";
@@ -10,7 +17,7 @@ import {
 } from "./notifications";
 
 export function NotificationSettings({ user }: { user: User }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
   const bell = useRef<HTMLButtonElement>(null);
   const [message, setMessage] = useState("Comprobando notificaciones…");
   const [publicKey, setPublicKey] = useState<string | null>(null);
@@ -146,20 +153,27 @@ export function NotificationSettings({ user }: { user: User }) {
     }
   }
   return (
-    <>
-      <button
-        ref={bell}
-        className="secondary notification-bell !inline-flex !h-11 !min-w-11 !w-11 !items-center !justify-center !border-0 !bg-transparent !p-0 hover:enabled:!bg-transparent active:enabled:!bg-transparent [&_svg]:h-[22px] [&_svg]:w-[22px]"
-        type="button"
-        aria-label="Notificaciones"
-        aria-haspopup="dialog"
-        onClick={() => dialog.current?.showModal()}
-      >
-        <Bell aria-hidden="true" strokeWidth={1.8} />
-      </button>
-      <dialog
-        ref={dialog}
-        onClose={() => bell.current?.focus()}
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button
+          ref={bell}
+          className="secondary notification-bell !inline-flex !h-11 !min-w-11 !w-11 !items-center !justify-center !border-0 !bg-transparent !p-0 hover:enabled:!bg-transparent active:enabled:!bg-transparent [&_svg]:h-[22px] [&_svg]:w-[22px]"
+          type="button"
+          aria-label="Notificaciones"
+          aria-haspopup="dialog"
+        >
+          <Bell aria-hidden="true" strokeWidth={1.8} />
+        </Button>
+      </DialogTrigger>
+      <DialogContent
+        aria-describedby={undefined}
+        onPointerDownOutside={(event) => {
+          event.preventDefault();
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          bell.current?.focus();
+        }}
         className="notification-dialog"
         aria-labelledby="notification-heading"
       >
@@ -167,7 +181,9 @@ export function NotificationSettings({ user }: { user: User }) {
           className="notification-settings m-0 [&_h2]:!mt-0 [&_h2]:!mb-2 [&_h2]:!text-[1.2rem] [&_p]:!my-2"
           aria-labelledby="notification-heading"
         >
-          <h2 id="notification-heading">Notificaciones</h2>
+          <DialogTitle asChild>
+            <h2 id="notification-heading">Notificaciones</h2>
+          </DialogTitle>
           {typeof Notification !== "undefined" && (
             <p role="status" aria-live="polite">
               {Notification.permission === "granted"
@@ -190,7 +206,7 @@ export function NotificationSettings({ user }: { user: User }) {
             supported &&
             publicKey &&
             Notification.permission !== "denied" && (
-              <button
+              <Button
                 className="secondary"
                 type="button"
                 disabled={busy}
@@ -199,19 +215,21 @@ export function NotificationSettings({ user }: { user: User }) {
                 {active
                   ? "Desactivar notificaciones"
                   : "Activar notificaciones"}
-              </button>
+              </Button>
             )}
           <div className="notification-dialog-actions mt-5 flex justify-end">
-            <button
+            <Button
               className="secondary"
               type="button"
-              onClick={() => dialog.current?.close()}
+              onClick={() => {
+                setOpen(false);
+              }}
             >
               Cerrar
-            </button>
+            </Button>
           </div>
         </section>
-      </dialog>
-    </>
+      </DialogContent>
+    </Dialog>
   );
 }

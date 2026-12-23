@@ -1,3 +1,4 @@
+import { Button } from "./components/ui/button";
 import { BucketList } from "./BucketList";
 import { CalendarDays, ClipboardList, Heart } from "lucide-react";
 import { EventsCalendar } from "./EventsCalendar";
@@ -118,9 +119,9 @@ function WishSummary({
       {snapshot && (!online || state !== "fresh") && (
         <p>Los datos pueden estar desactualizados.</p>
       )}
-      <button type="button" className="text-button" onClick={onOpen}>
+      <Button type="button" className="text-button" onClick={onOpen}>
         Ver ideas
-      </button>
+      </Button>
     </aside>
   );
 }
@@ -583,7 +584,7 @@ export function App() {
         </div>
         <div className="header-actions flex shrink-0 items-start gap-2 [@media(max-width:560px)]:[&>button:not(.notification-bell)]:!px-[0.7rem]">
           <NotificationSettings user={user} />
-          <button
+          <Button
             className="secondary"
             type="button"
             onClick={() =>
@@ -598,14 +599,14 @@ export function App() {
             }
           >
             Cerrar sesión
-          </button>
+          </Button>
         </div>
       </header>
       <nav
         className="app-areas fixed inset-x-0 bottom-0 z-[2] m-0 grid grid-cols-2 gap-2 border-solid border-[#dce7df] [border-width:1px_0_0] bg-white px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] min-[760px]:inset-y-0 min-[760px]:right-auto min-[760px]:flex min-[760px]:w-[13.5rem] min-[760px]:flex-col min-[760px]:justify-start min-[760px]:[border-width:0_1px_0_0] min-[760px]:border-solid min-[760px]:border-[#dce7df] min-[760px]:px-5 min-[760px]:py-8 min-[760px]:before:mx-0 min-[760px]:before:mt-0 min-[760px]:before:mb-8 min-[760px]:before:ml-2 min-[760px]:before:text-[1.2rem] min-[760px]:before:leading-[1.4] min-[760px]:before:font-bold min-[760px]:before:text-[#203a35] min-[760px]:before:content-['✳__Nuestro_día'] [&_button]:!min-h-[44px] [&_button.secondary]:!inline-flex [&_button.secondary]:!items-center [&_button.secondary]:!justify-center [&_button.secondary]:!gap-[0.4rem] [&_button.secondary]:!border-transparent [&_button.secondary]:!text-[#506b61] [&_button[aria-current=page]]:!bg-[#e5f1e9] [&_button[aria-current=page]]:!font-bold [&_button[aria-current=page]]:!text-[#285948] [&_button[aria-current=page]]:!shadow-[inset_0_0_0_1px_#a9c7b4] min-[760px]:[&_button.secondary]:!justify-start min-[760px]:[&_button.secondary]:!bg-transparent min-[760px]:[&_button.secondary]:!text-left min-[760px]:[&_button.secondary:hover:not(:disabled)]:!bg-[#e5f1e9] min-[760px]:[&_button.secondary:hover:not(:disabled)]:!text-[#285948] min-[760px]:[&_button[aria-current=page]]:!bg-[#e5f1e9] min-[760px]:[&_button[aria-current=page]]:!shadow-none"
         aria-label="Secciones"
       >
-        <button
+        <Button
           type="button"
           className="secondary"
           aria-current={area === "board" ? "page" : undefined}
@@ -614,8 +615,8 @@ export function App() {
           }}
         >
           <ClipboardList size={18} aria-hidden="true" /> Tablero
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           className="secondary"
           aria-current={area === "bucket" ? "page" : undefined}
@@ -627,8 +628,8 @@ export function App() {
           }}
         >
           <Heart size={18} aria-hidden="true" /> Lista de deseos
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           className="secondary"
           aria-current={area === "events" ? "page" : undefined}
@@ -637,7 +638,7 @@ export function App() {
           }}
         >
           <CalendarDays size={18} aria-hidden="true" /> Eventos
-        </button>
+        </Button>
       </nav>
       {storageError && <p role="alert">{storageError}</p>}
       {area === "events" && bucketApi ? (
@@ -668,13 +669,13 @@ export function App() {
                 ? notice
                 : "Sin conexión. Los datos pueden estar desactualizados."}
             </span>
-            <button
+            <Button
               className="text-button"
               onClick={() => void coordinator.current?.refresh()}
               disabled={!online}
             >
               Actualizar
-            </button>
+            </Button>
           </div>
           {lastSync && (
             <p>

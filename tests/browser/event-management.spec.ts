@@ -28,8 +28,13 @@ test("edits one occurrence, preserves a failed save, and confirms series deletio
     .getByRole("button", { name: new RegExp(title) });
   await entry.click();
   await page.getByRole("button", { name: "Editar", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Editar evento" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Guardar evento" }),
+  ).toBeDisabled();
   await page.getByLabel("Solo este evento").check();
-  await page.getByRole("button", { name: "Continuar" }).click();
   await page.getByLabel("Título").fill(`${title} editado`);
   await page.route("**/api/events/**", async (route) => {
     if (route.request().method() === "PATCH")
@@ -57,9 +62,12 @@ test("edits one occurrence, preserves a failed save, and confirms series deletio
   await page.getByRole("button", { name: "Editar", exact: true }).click();
   await page.getByLabel("Toda la serie").check();
   await expect(
+    page.getByRole("heading", { name: "Editar evento" }),
+  ).toBeVisible();
+  await expect(
     page.getByText(/se reemplazarán todos los cambios/),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Volver" }).click();
+  await page.getByRole("button", { name: "Cancelar" }).click();
   await page.getByRole("button", { name: "Eliminar", exact: true }).click();
   await page.getByLabel("Toda la serie").check();
   await expect(page.getByText(/Confirmas que quieres eliminar/)).toBeVisible();
@@ -143,7 +151,6 @@ test("preserves later repeated-hour instants when editing only the title", async
       .getByRole("button", { name: new RegExp(title) })
       .click();
     await page.getByRole("button", { name: "Editar", exact: true }).click();
-    await page.getByRole("button", { name: "Continuar", exact: true }).click();
     await expect(page.getByLabel("Minutos", { exact: true })).toHaveValue("16");
     await page.getByLabel("Título").fill(`${title} editada`);
     const saved = page.waitForResponse(

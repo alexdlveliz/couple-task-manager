@@ -39,7 +39,6 @@ test("refresh removes an event made private while a partner was offline", async 
     .getByRole("button", { name: new RegExp(title) })
     .click();
   await a.getByRole("button", { name: "Editar", exact: true }).click();
-  await a.getByRole("button", { name: "Continuar" }).click();
   await a.getByLabel(/Privado/).check();
   await a.getByRole("button", { name: "Guardar evento" }).click();
   await expect(b.locator(".events-agenda").getByText(title)).toBeVisible();

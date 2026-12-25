@@ -6,7 +6,7 @@ import { Input } from "./components/ui/input";
 import { Label } from "./components/ui/label";
 import { NativeSelect } from "./components/ui/native-select";
 import { Textarea } from "./components/ui/textarea";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Temporal } from "@js-temporal/polyfill";
 import type {
   EventRecurrence,
@@ -61,12 +61,16 @@ export function EventForm({
   offline = false,
   initial,
   singleOccurrence = false,
+  editNotice,
+  scopeRequired = false,
 }: {
   onSave: (value: EventCreateInput) => Promise<void>;
   onCancel: () => void;
   offline?: boolean;
   initial?: EventSeries | EventOccurrence;
   singleOccurrence?: boolean;
+  editNotice?: ReactNode;
+  scopeRequired?: boolean;
 }) {
   const viewerZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const initialDayShift = initial
@@ -205,6 +209,7 @@ export function EventForm({
       className="event-form !grid !gap-3 [&_label]:!grid [&_label]:!gap-1 [&_.event-choices_label]:!flex [&_.event-choices_label]:!min-h-[44px] [&_.event-choices_label]:!items-center [&_.event-choices_label]:!gap-[0.65rem] [&_input:not([type=radio])]:!min-h-[44px] [&_input:not([type=radio])]:!max-w-full [&_.event-weekdays_label]:!flex [&_.event-weekdays_input[type=checkbox]]:!min-h-0 [&_select]:!min-h-[44px] [&_select]:!max-w-full [&_textarea]:!min-h-[44px] [&_textarea]:!max-w-full"
     >
       <h2>{initial ? "Editar evento" : "Nuevo evento"}</h2>
+      {editNotice}
       <fieldset className="event-form-group !m-0 grid min-w-0 gap-3 rounded-[0.65rem] border border-solid border-[#d5ded4] p-3 [&>legend]:px-1 [&>legend]:font-bold">
         <legend>Información del evento</legend>
         <Label>
@@ -421,7 +426,7 @@ export function EventForm({
         </p>
       )}
       {offline && <p role="status">Conéctate para guardar el evento.</p>}
-      <Button disabled={busy || offline} type="submit">
+      <Button disabled={busy || offline || scopeRequired} type="submit">
         {busy ? "Guardando…" : "Guardar evento"}
       </Button>
       <Button

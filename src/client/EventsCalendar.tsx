@@ -76,7 +76,7 @@ export function EventsCalendar({
   const [selected, setSelected] = useState(() => today);
   const [form, setForm] = useState(false);
   const [detail, setDetail] = useState<EventOccurrence | null>(null);
-  const [action, setAction] = useState<"edit" | "delete" | null>(null);
+  const [action, setAction] = useState<"delete" | null>(null);
   const [scope, setScope] = useState<"occurrence" | "series" | "">("");
   const [editing, setEditing] = useState(false);
   const [mutationError, setMutationError] = useState("");
@@ -92,6 +92,15 @@ export function EventsCalendar({
         .querySelector<HTMLElement>(".events-date[aria-pressed='true']")
         ?.focus();
   }, [form, detail]);
+  useEffect(() => {
+    if (!editing) return;
+    const target =
+      (scope && document.getElementById(`edit-scope-${scope}`)) ||
+      document.querySelector<HTMLElement>(
+        ".event-form input:not([type=radio])",
+      );
+    target?.focus();
+  }, [editing, scope]);
   const close = () => {
     restoreFocus.current = true;
     setForm(false);
@@ -345,6 +354,49 @@ export function EventsCalendar({
         <EventDialog label="Detalles del evento" onClose={close}>
           {editing ? (
             <EventForm
+              key={scope}
+              editNotice={
+                snapshot?.series.find((event) => event.id === detail.seriesId)
+                  ?.recurrence ? (
+                  <fieldset className="event-choices !m-0 grid min-w-0 gap-3 rounded-[0.65rem] border border-solid border-[#d5ded4] p-3">
+                    <legend>¿Qué quieres editar?</legend>
+                    <RadioGroup
+                      name="event-edit-scope"
+                      value={scope}
+                      onValueChange={(value) => {
+                        if (value === "occurrence" || value === "series")
+                          setScope(value);
+                      }}
+                    >
+                      <Label htmlFor="edit-scope-occurrence">
+                        <RadioGroupItem
+                          id="edit-scope-occurrence"
+                          value="occurrence"
+                        />{" "}
+                        Solo este evento
+                      </Label>
+                      <Label htmlFor="edit-scope-series">
+                        <RadioGroupItem id="edit-scope-series" value="series" />{" "}
+                        Toda la serie
+                      </Label>
+                    </RadioGroup>
+                    <p>
+                      Al cambiar la selección se restablecen los campos del
+                      formulario.
+                    </p>
+                    {scope === "series" && (
+                      <p>
+                        Al guardar la serie se reemplazarán todos los cambios y
+                        cancelaciones individuales.
+                      </p>
+                    )}
+                  </fieldset>
+                ) : null
+              }
+              scopeRequired={
+                !!snapshot?.series.find((event) => event.id === detail.seriesId)
+                  ?.recurrence && !scope
+              }
               initial={
                 scope === "series"
                   ? snapshot?.series.find(
@@ -411,8 +463,18 @@ export function EventsCalendar({
                     className="secondary"
                     disabled={!online || state !== "fresh"}
                     onClick={() => {
-                      setAction("edit");
-                      setScope("");
+                      setScope(
+                        snapshot?.series.find(
+                          (event) => event.id === detail.seriesId,
+                        )?.recurrence
+                          ? ""
+                          : snapshot?.series.some(
+                                (event) => event.id === detail.seriesId,
+                              )
+                            ? "series"
+                            : "occurrence",
+                      );
+                      setEditing(true);
                     }}
                   >
                     Editar
@@ -435,10 +497,7 @@ export function EventsCalendar({
                     (event) => event.id === detail.seriesId,
                   )?.recurrence ? (
                     <fieldset className="event-choices !m-0 grid min-w-0 gap-3 rounded-[0.65rem] border border-solid border-[#d5ded4] p-3 [&>legend]:px-1 [&>legend]:font-bold [&_label]:!flex [&_label]:!min-h-[44px] [&_label]:!items-center [&_label]:!gap-[0.65rem] [&_input[type=radio]]:!h-[1.15rem] [&_input[type=radio]]:!w-[1.15rem] [&_input[type=radio]]:!min-h-0 [&_input[type=radio]]:shrink-0 [&_input[type=radio]]:accent-[#315b47]">
-                      <legend>
-                        ¿Qué quieres {action === "edit" ? "editar" : "eliminar"}
-                        ?
-                      </legend>
+                      <legend>¿Qué quieres eliminar?</legend>
                       <RadioGroup
                         name="event-scope"
                         value={scope}
@@ -467,25 +526,13 @@ export function EventsCalendar({
                       </RadioGroup>
                     </fieldset>
                   ) : null}
-                  {scope === "series" && action === "edit" && (
-                    <p>
-                      Al guardar la serie se reemplazarán todos los cambios y
-                      cancelaciones individuales.
-                    </p>
-                  )}
-                  {action === "delete" && (
-                    <p>
-                      ¿Confirmas que quieres eliminar{" "}
-                      {scope === "series" ? "toda la serie" : "este evento"}?
-                    </p>
-                  )}
+                  <p>
+                    ¿Confirmas que quieres eliminar{" "}
+                    {scope === "series" ? "toda la serie" : "este evento"}?
+                  </p>
                   {mutationError && <p role="alert">{mutationError}</p>}
                   <Button
-                    className={
-                      action === "delete"
-                        ? "event-destructive !bg-[#9c342c] !text-white hover:enabled:!bg-[#79251f]"
-                        : undefined
-                    }
+                    className="event-destructive !bg-[#9c342c] !text-white hover:enabled:!bg-[#79251f]"
                     disabled={
                       busy ||
                       !online ||
@@ -504,10 +551,6 @@ export function EventsCalendar({
                           ? "series"
                           : "occurrence");
                       setScope(effectiveScope);
-                      if (action === "edit") {
-                        setEditing(true);
-                        return;
-                      }
                       setBusy(true);
                       setMutationError("");
                       void onMutate(
@@ -532,11 +575,7 @@ export function EventsCalendar({
                         });
                     }}
                   >
-                    {action === "edit"
-                      ? "Continuar"
-                      : busy
-                        ? "Eliminando…"
-                        : "Confirmar eliminación"}
+                    {busy ? "Eliminando…" : "Confirmar eliminación"}
                   </Button>
                   <Button
                     className="secondary"

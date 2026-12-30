@@ -182,3 +182,54 @@ test("template controls require a connection", async ({ shoppingA: a }) => {
   ).toBeDisabled();
   await a.context().setOffline(false);
 });
+
+for (const partner of ["A", "B"] as const) {
+  test(`partner ${partner} saves a mixed list and starts an unchecked copy`, async ({
+    shoppingA,
+    shoppingB,
+  }) => {
+    const b = partner === "A" ? shoppingA : shoppingB;
+    const start = Date.now();
+    await b.getByRole("button", { name: "Compras", exact: true }).click();
+    const name = `Origen B ${crypto.randomUUID()}`;
+    const template = `Plantilla B ${crypto.randomUUID()}`;
+    const copy = `Copia B ${crypto.randomUUID()}`;
+    await b.getByRole("button", { name: "Nueva lista" }).click();
+    await b.getByLabel("Nombre").fill(name);
+    await b.getByRole("button", { name: "Guardar", exact: true }).click();
+    await b.getByRole("button", { name: new RegExp(name) }).click();
+    for (const product of ["Pan", "Leche"]) {
+      await b.getByRole("button", { name: "Añadir producto" }).click();
+      await b.getByLabel("Nombre").fill(product);
+      await b.getByRole("button", { name: "Guardar", exact: true }).click();
+      await expect(
+        b.getByRole("checkbox", { name: `Comprado: ${product}` }),
+      ).toBeVisible();
+    }
+    const savedCheck = b.waitForResponse(
+      (response) =>
+        response.request().method() === "PUT" &&
+        response.url().endsWith("/checked") &&
+        response.status() === 200,
+    );
+    await b.getByRole("checkbox", { name: "Comprado: Pan" }).check();
+    await savedCheck;
+    await expect(
+      b.getByRole("status").filter({ hasText: /pendiente de sincronizar/ }),
+    ).toHaveCount(0);
+    await b.getByRole("button", { name: "Guardar como plantilla" }).click();
+    await b.getByLabel("Nombre").fill(template);
+    await b.getByRole("button", { name: "Guardar", exact: true }).click();
+    await b.getByRole("button", { name: "Todas las listas" }).click();
+    await b.getByRole("button", { name: "Nueva lista" }).click();
+    await b.getByLabel("Plantilla").selectOption({ label: template });
+    await b.getByLabel("Nombre").fill(copy);
+    await b.getByRole("button", { name: "Guardar", exact: true }).click();
+    await b.getByRole("button", { name: new RegExp(copy) }).click();
+    for (const product of ["Pan", "Leche"])
+      await expect(
+        b.getByRole("checkbox", { name: `Comprado: ${product}` }),
+      ).not.toBeChecked();
+    expect(Date.now() - start).toBeLessThan(120_000);
+  });
+}

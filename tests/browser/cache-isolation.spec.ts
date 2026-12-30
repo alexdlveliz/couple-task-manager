@@ -138,7 +138,7 @@ for (const status of [401, 403])
     }
   });
 
-test("failed private-cache cleanup blocks offline restoration until cleanup succeeds", async ({
+test("sign-out is blocked when pending shopping checks cannot be inspected", async ({
   partnerA,
 }) => {
   test.setTimeout(60_000);
@@ -201,57 +201,21 @@ test("failed private-cache cleanup blocks offline restoration until cleanup succ
   });
   await page.getByRole("button", { name: "Cerrar sesión" }).click();
   await expect(
-    page.getByRole("heading", { name: "Iniciar sesión" }),
+    page.getByRole("alert").filter({
+      hasText:
+        "No se pudo comprobar si hay cambios pendientes. Inténtalo de nuevo.",
+    }),
   ).toBeVisible();
-  await expect
-    .poll(() =>
-      page.evaluate(() =>
-        Object.keys(localStorage).some(
-          (key) =>
-            key.startsWith("shared-board-cleanup:") &&
-            localStorage.getItem(key) === "pending",
-        ),
-      ),
-    )
-    .toBe(true);
-  await signIn();
   await expect(
-    page.getByText(
-      "No se pudieron borrar los datos locales. No se mostrará la copia guardada.",
-    ),
+    page.getByRole("button", { name: "Cerrar sesión" }),
   ).toBeVisible();
-  await partnerA.setOffline(true);
-  await page.reload();
-  await expect(
-    page.getByText(
-      "No se pudieron borrar los datos locales. No se mostrará la copia guardada.",
-    ),
-  ).toBeVisible({ timeout: 20_000 });
-  await expect(
-    page.getByRole("button", { name: "Nueva tarea" }),
-  ).not.toBeVisible();
-  await expect(
-    page.getByText(
-      "No hay tareas guardadas en este dispositivo. Conéctate para cargar el tablero.",
-    ),
-  ).toBeVisible();
-  await partnerA.setOffline(false);
   await page.evaluate(() => {
     localStorage.removeItem("test-fail-cleanup");
   });
-  await page.reload({ waitUntil: "commit", timeout: 10_000 });
-  await expect(page.getByText("Actualizado", { exact: true })).toBeVisible();
-  await expect
-    .poll(() =>
-      page.evaluate(() =>
-        Object.keys(localStorage).some(
-          (key) =>
-            key.startsWith("shared-board-cleanup:") &&
-            localStorage.getItem(key) === "pending",
-        ),
-      ),
-    )
-    .toBe(false);
+  await page.getByRole("button", { name: "Cerrar sesión" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Iniciar sesión" }),
+  ).toBeVisible();
 });
 
 test("a delayed board response cannot reappear after switching accounts", async ({

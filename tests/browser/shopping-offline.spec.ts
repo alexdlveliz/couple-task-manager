@@ -137,150 +137,162 @@ test("offline checks persist across reload and sync after reconnect", async ({
   await expect(pendingSummary(a)).toHaveCount(0, { timeout: 10000 });
 });
 
-test("offline checks keep partner detail edits and missing targets are explained", async ({
-  shoppingA: a,
-  shoppingB: b,
-}) => {
-  for (const page of [a, b])
-    await page.getByRole("button", { name: "Compras", exact: true }).click();
-  const name = `Carrera ${crypto.randomUUID()}`;
-  await a.getByRole("button", { name: "Nueva lista" }).click();
-  await a.getByLabel("Nombre").fill(name);
-  await a.getByRole("button", { name: "Guardar", exact: true }).click();
-  await expect(b.getByRole("button", { name: new RegExp(name) })).toBeVisible({
-    timeout: 10000,
+test.describe("intercepted check requests", () => {
+  test.use({ serviceWorkers: "block" });
+
+  test("offline checks keep partner detail edits and missing targets are explained", async ({
+    shoppingA: a,
+    shoppingB: b,
+  }) => {
+    for (const page of [a, b])
+      await page.getByRole("button", { name: "Compras", exact: true }).click();
+    const name = `Carrera ${crypto.randomUUID()}`;
+    await a.getByRole("button", { name: "Nueva lista" }).click();
+    await a.getByLabel("Nombre").fill(name);
+    await a.getByRole("button", { name: "Guardar", exact: true }).click();
+    await expect(b.getByRole("button", { name: new RegExp(name) })).toBeVisible(
+      {
+        timeout: 10000,
+      },
+    );
+    await a.getByRole("button", { name: new RegExp(name) }).click();
+    await b.getByRole("button", { name: new RegExp(name) }).click();
+    for (const product of ["Pan", "Queso"]) {
+      await a.getByRole("button", { name: "Añadir producto" }).click();
+      await a.getByLabel("Nombre").fill(product);
+      await a.getByRole("button", { name: "Guardar", exact: true }).click();
+      await expect(
+        b.getByRole("button", { name: `Editar ${product}` }),
+      ).toBeVisible({
+        timeout: 10000,
+      });
+    }
+
+    let entered!: () => void;
+    let release!: () => void;
+    const intercepted = new Promise<void>((r) => {
+      entered = r;
+    });
+    const gate = new Promise<void>((r) => {
+      release = r;
+    });
+    await a.route(
+      "**/api/shopping/lists/*/items/*/checked",
+      async (route) => {
+        entered();
+        await gate;
+        await route.continue();
+      },
+      { times: 1 },
+    );
+
+    await a.getByRole("checkbox", { name: "Comprado: Queso" }).check();
+    await intercepted;
+    // Queued behind the unresolved head; sender never overtakes it.
+    await a.getByRole("checkbox", { name: "Comprado: Pan" }).check();
+    await expect(pendingSummary(a)).toContainText(
+      "2 cambios pendientes de sincronizar",
+    );
+
+    await b.getByRole("button", { name: "Editar Queso" }).click();
+    await b.getByLabel("Nota").fill("Sin sal");
+    await b.getByRole("button", { name: "Guardar", exact: true }).click();
+    await expect(a.getByText(/Sin sal/)).toBeVisible({ timeout: 10000 });
+
+    await b.getByRole("button", { name: "Eliminar Pan" }).click();
+    await expect(
+      b.getByRole("checkbox", { name: "Comprado: Pan" }),
+    ).toHaveCount(0);
+
+    release();
+    await expect(
+      a.getByRole("alert").filter({ hasText: "El producto ya no existe" }),
+    ).toBeVisible({ timeout: 10000 });
+    await expect(
+      a.getByRole("checkbox", { name: "Comprado: Queso" }),
+    ).toBeChecked();
+    await expect(
+      b.getByRole("checkbox", { name: "Comprado: Queso" }),
+    ).toBeChecked({
+      timeout: 10000,
+    });
+    await expect(a.getByText(/Sin sal/)).toBeVisible();
+    await expect(
+      a.getByRole("checkbox", { name: "Comprado: Pan" }),
+    ).toHaveCount(0);
+    await expect(
+      a.getByRole("alert").filter({ hasText: "El producto ya no existe" }),
+    ).toBeVisible();
   });
-  await a.getByRole("button", { name: new RegExp(name) }).click();
-  await b.getByRole("button", { name: new RegExp(name) }).click();
-  for (const product of ["Pan", "Queso"]) {
+
+  test("lost response then partner check does not reverse on retry", async ({
+    shoppingA: a,
+    shoppingB: b,
+  }) => {
+    for (const page of [a, b])
+      await page.getByRole("button", { name: "Compras", exact: true }).click();
+    const name = `Respuesta ${crypto.randomUUID()}`;
+    await a.getByRole("button", { name: "Nueva lista" }).click();
+    await a.getByLabel("Nombre").fill(name);
+    await a.getByRole("button", { name: "Guardar", exact: true }).click();
+    await expect(b.getByRole("button", { name: new RegExp(name) })).toBeVisible(
+      {
+        timeout: 10000,
+      },
+    );
+    await a.getByRole("button", { name: new RegExp(name) }).click();
+    await b.getByRole("button", { name: new RegExp(name) }).click();
     await a.getByRole("button", { name: "Añadir producto" }).click();
-    await a.getByLabel("Nombre").fill(product);
+    await a.getByLabel("Nombre").fill("Pan");
     await a.getByRole("button", { name: "Guardar", exact: true }).click();
     await expect(
-      b.getByRole("button", { name: `Editar ${product}` }),
+      b.getByRole("checkbox", { name: "Comprado: Pan" }),
     ).toBeVisible({
       timeout: 10000,
     });
-  }
 
-  let entered!: () => void;
-  let release!: () => void;
-  const intercepted = new Promise<void>((r) => {
-    entered = r;
-  });
-  const gate = new Promise<void>((r) => {
-    release = r;
-  });
-  await a.route(
-    "**/api/shopping/lists/*/items/*/checked",
-    async (route) => {
-      entered();
-      await gate;
+    const sequences: number[] = [];
+    let drop = true;
+    await a.route("**/api/shopping/lists/*/items/*/checked", async (route) => {
+      const body = route.request().postDataJSON() as { sequence: number };
+      sequences.push(body.sequence);
+      if (drop) {
+        drop = false;
+        await route.fetch();
+        await route.abort("failed");
+        return;
+      }
       await route.continue();
-    },
-    { times: 1 },
-  );
+    });
+    await a.getByRole("checkbox", { name: "Comprado: Pan" }).check();
+    await expect(a.getByRole("button", { name: "Reintentar" })).toBeVisible({
+      timeout: 10000,
+    });
 
-  await a.getByRole("checkbox", { name: "Comprado: Queso" }).check();
-  await intercepted;
-  // Queued behind the unresolved head; sender never overtakes it.
-  await a.getByRole("checkbox", { name: "Comprado: Pan" }).check();
-  await expect(pendingSummary(a)).toContainText(
-    "2 cambios pendientes de sincronizar",
-  );
+    // Partner's newer check lands on the server after A's committed-but-unacknowledged check.
+    await expect(
+      b.getByRole("checkbox", { name: "Comprado: Pan" }),
+    ).toBeChecked({
+      timeout: 10000,
+    });
+    await b.getByRole("checkbox", { name: "Comprado: Pan" }).uncheck();
+    await expect(
+      b.getByRole("checkbox", { name: "Comprado: Pan" }),
+    ).not.toBeChecked();
 
-  await b.getByRole("button", { name: "Editar Queso" }).click();
-  await b.getByLabel("Nota").fill("Sin sal");
-  await b.getByRole("button", { name: "Guardar", exact: true }).click();
-  await expect(a.getByText(/Sin sal/)).toBeVisible({ timeout: 10000 });
-
-  await b.getByRole("button", { name: "Eliminar Pan" }).click();
-  await expect(b.getByRole("checkbox", { name: "Comprado: Pan" })).toHaveCount(
-    0,
-  );
-
-  release();
-  await expect(
-    a.getByRole("alert").filter({ hasText: "El producto ya no existe" }),
-  ).toBeVisible({ timeout: 10000 });
-  await expect(
-    a.getByRole("checkbox", { name: "Comprado: Queso" }),
-  ).toBeChecked();
-  await expect(
-    b.getByRole("checkbox", { name: "Comprado: Queso" }),
-  ).toBeChecked({
-    timeout: 10000,
+    await a.getByRole("button", { name: "Reintentar" }).click();
+    await expect(
+      a.getByRole("checkbox", { name: "Comprado: Pan" }),
+    ).not.toBeChecked({
+      timeout: 10000,
+    });
+    await expect(
+      b.getByRole("checkbox", { name: "Comprado: Pan" }),
+    ).not.toBeChecked();
+    await expect(pendingSummary(a)).toHaveCount(0, { timeout: 10000 });
+    expect(sequences.length).toBeGreaterThanOrEqual(2);
+    expect(sequences[1]).toBe(sequences[0]);
   });
-  await expect(a.getByText(/Sin sal/)).toBeVisible();
-  await expect(a.getByRole("checkbox", { name: "Comprado: Pan" })).toHaveCount(
-    0,
-  );
-  await expect(
-    a.getByRole("alert").filter({ hasText: "El producto ya no existe" }),
-  ).toBeVisible();
-});
-
-test("lost response then partner check does not reverse on retry", async ({
-  shoppingA: a,
-  shoppingB: b,
-}) => {
-  for (const page of [a, b])
-    await page.getByRole("button", { name: "Compras", exact: true }).click();
-  const name = `Respuesta ${crypto.randomUUID()}`;
-  await a.getByRole("button", { name: "Nueva lista" }).click();
-  await a.getByLabel("Nombre").fill(name);
-  await a.getByRole("button", { name: "Guardar", exact: true }).click();
-  await expect(b.getByRole("button", { name: new RegExp(name) })).toBeVisible({
-    timeout: 10000,
-  });
-  await a.getByRole("button", { name: new RegExp(name) }).click();
-  await b.getByRole("button", { name: new RegExp(name) }).click();
-  await a.getByRole("button", { name: "Añadir producto" }).click();
-  await a.getByLabel("Nombre").fill("Pan");
-  await a.getByRole("button", { name: "Guardar", exact: true }).click();
-  await expect(b.getByRole("checkbox", { name: "Comprado: Pan" })).toBeVisible({
-    timeout: 10000,
-  });
-
-  const sequences: number[] = [];
-  let drop = true;
-  await a.route("**/api/shopping/lists/*/items/*/checked", async (route) => {
-    const body = route.request().postDataJSON() as { sequence: number };
-    sequences.push(body.sequence);
-    if (drop) {
-      drop = false;
-      await route.fetch();
-      await route.abort("failed");
-      return;
-    }
-    await route.continue();
-  });
-  await a.getByRole("checkbox", { name: "Comprado: Pan" }).check();
-  await expect(a.getByRole("button", { name: "Reintentar" })).toBeVisible({
-    timeout: 10000,
-  });
-
-  // Partner's newer check lands on the server after A's committed-but-unacknowledged check.
-  await expect(b.getByRole("checkbox", { name: "Comprado: Pan" })).toBeChecked({
-    timeout: 10000,
-  });
-  await b.getByRole("checkbox", { name: "Comprado: Pan" }).uncheck();
-  await expect(
-    b.getByRole("checkbox", { name: "Comprado: Pan" }),
-  ).not.toBeChecked();
-
-  await a.getByRole("button", { name: "Reintentar" }).click();
-  await expect(
-    a.getByRole("checkbox", { name: "Comprado: Pan" }),
-  ).not.toBeChecked({
-    timeout: 10000,
-  });
-  await expect(
-    b.getByRole("checkbox", { name: "Comprado: Pan" }),
-  ).not.toBeChecked();
-  await expect(pendingSummary(a)).toHaveCount(0, { timeout: 10000 });
-  expect(sequences.length).toBeGreaterThanOrEqual(2);
-  expect(sequences[1]).toBe(sequences[0]);
 });
 
 test("sign-out with pending offline changes can be cancelled or confirmed", async ({
@@ -397,4 +409,47 @@ test("two tabs on the same account share one ordered stream without sequence con
     await setOffline(a1.context(), false);
     await a2.close();
   }
+});
+
+test("partner B reloads offline checks and replays them on reconnect", async ({
+  shoppingA: a,
+  shoppingB: b,
+}) => {
+  for (const page of [a, b])
+    await page.getByRole("button", { name: "Compras", exact: true }).click();
+  const name = `Offline B ${crypto.randomUUID()}`;
+  await a.getByRole("button", { name: "Nueva lista" }).click();
+  await a.getByLabel("Nombre").fill(name);
+  await a.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(b.getByRole("button", { name: new RegExp(name) })).toBeVisible({
+    timeout: 10000,
+  });
+  for (const page of [a, b])
+    await page.getByRole("button", { name: new RegExp(name) }).click();
+  await a.getByRole("button", { name: "Añadir producto" }).click();
+  await a.getByLabel("Nombre").fill("Pan");
+  await a.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(b.getByRole("checkbox", { name: "Comprado: Pan" })).toBeVisible({
+    timeout: 10000,
+  });
+  await ensureServiceWorkerReady(b);
+  await setOffline(b.context(), true);
+  try {
+    await b.getByRole("checkbox", { name: "Comprado: Pan" }).check();
+    await b.getByRole("checkbox", { name: "Comprado: Pan" }).uncheck();
+    await b.getByRole("checkbox", { name: "Comprado: Pan" }).check();
+    await expect(pendingSummary(b)).toContainText("3 cambios pendientes");
+    await b.reload();
+    await b.getByRole("button", { name: "Compras", exact: true }).click();
+    await b.getByRole("button", { name: new RegExp(name) }).click();
+    await expect(
+      b.getByRole("checkbox", { name: "Comprado: Pan" }),
+    ).toBeChecked();
+  } finally {
+    await setOffline(b.context(), false);
+  }
+  await expect(a.getByRole("checkbox", { name: "Comprado: Pan" })).toBeChecked({
+    timeout: 10000,
+  });
+  await expect(pendingSummary(b)).toHaveCount(0, { timeout: 10000 });
 });

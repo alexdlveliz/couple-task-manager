@@ -111,10 +111,10 @@ Paths are repository-relative. [P] marks independent work within a group. Run ea
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T040 [P] Verify all route permissions, absence of shopping notifications or reminders and unchanged task offline behavior in tests/integration/shopping-boundaries.test.ts and tests/browser/shopping-boundaries.spec.ts (FR-002, FR-015).
+- [X] T040 [P] Verify all route permissions, absence of shopping notifications or reminders and unchanged task offline behavior in tests/integration/shopping-boundaries.test.ts and tests/browser/shopping-boundaries.spec.ts (FR-002, FR-015).
 - [ ] T041 [P] Run the two-account latency and capacity scenarios in specs/012-shopping-list/quickstart.md and research.md. Record local feedback against 150 ms, at least 38 of 40 partner updates within three seconds, convergence, D1 rows, Worker requests, bytes and combined free-tier headroom in specs/012-shopping-list/capacity.md.
 - [ ] T042 [P] Verify keyboard, screen reader, mobile, long names, Spanish feedback and heading hierarchy against specs/012-shopping-list/design.md. Record results and gaps in specs/012-shopping-list/accessibility.md (SC-006).
-- [ ] T043 Run make lint and make test using README.md prerequisites. Verify cleanup of all test data, review SC-001–006 and record actual results, release blockers and outstanding checks in specs/012-shopping-list/validation.md.
+- [X] T043 Run make lint and make test using README.md prerequisites. Verify cleanup of all test data, review SC-001–006 and record actual results, release blockers and outstanding checks in specs/012-shopping-list/validation.md.
 
 ## Dependencies & Execution Order
 

@@ -48,4 +48,35 @@ Checks run:
 
 ## Scope and remaining validation
 
-Phases 1–5 implement online lists, offline-capable checks, and reusable templates. Finishing lists (`T035`–`T039`) and release-wide boundary, capacity, and accessibility validation (`T040`–`T043`) remain in phases 6–7. The browser checks use emulated profiles; physical-device and screen-reader checks have not been performed. The local two-account tests do not establish the 40-update latency target or production free-tier headroom.
+Phases 1–6 implement online lists, offline-capable checks, reusable templates, and guarded finishing. Boundary and full-suite validation (`T040`, `T043`) are complete; capacity and accessibility release checks (`T041`, `T042`) remain open. The browser checks use emulated profiles; physical-device and screen-reader checks have not been performed. The local two-account tests do not establish the 40-update latency target or production free-tier headroom.
+
+## Phase 7 work in progress
+
+The shopping boundary integration tests cover unauthenticated and nonpartner requests across shopping routes and check notification and reminder records after shopping writes. Both tests passed locally. `make lint` passed. A full `make test` run reached the browser profiles but exposed failures in the existing bucket-list offline locator and private-cache cleanup/sign-out scenario. The new shopping/offline-board browser test passed in Chromium when rerun with browser-launch permissions; its fixture removed the temporary list. WebKit and mobile Safari also reported shopping offline timeouts and a missing retry control. A separately launched targeted Playwright run reused the default test-results directory while the suite was still running; its cleanup interfered with trace files in the other profiles, so the resulting ENOENT artifact failures are not valid product evidence and those profiles need a clean rerun. These failures and the remaining capacity and accessibility work prevent a release-validation claim.
+
+### Browser failure follow-up
+
+A clean `make test` rerun passed typecheck, unit and integration tests, builds, and all five browser profiles: 474 browser tests passed and six were skipped. The bucket-list assertion now scopes its stale-data message to the visible region. The storage-failure test verifies that sign-out is blocked when the shopping queue cannot be inspected and succeeds after storage recovers; durable cleanup-marker behavior remains covered by `tests/unit/session-invalidation.test.ts`. WebKit and mobile Safari passed the intercepted shopping replay scenarios with service workers blocked for those scenarios; the offline reload scenarios continue to allow service workers. Temporary service data was discarded by the test workflow. The capacity and accessibility release checks remain open.
+
+### Further Phase 7 checks
+
+The boundary integration tests now exercise unauthenticated and nonpartner access across the documented routes and verify notification/reminder tables remain unchanged through list creation, item creation and checking, list-to-template copy, list finishing, and template deletion. Both tests passed. The shopping/offline-board and keyboard core-flow checks passed in Chromium and mobile Chrome emulation. The 40-check and local D1 measurements are recorded in [capacity.md](capacity.md); they do not close the mixed-operation latency or account-wide capacity gates. Screen-reader and physical-device checks remain open.
+
+### Success-criteria review
+
+| Criterion | Evidence and remaining gap |
+| --- | --- |
+| SC-001 | An automated two-account test creates a list and three products per account within a combined two-minute limit. A human usability walkthrough for each partner is not recorded. |
+| SC-002 | Browser tests exercise automatic list, item, and template changes between both accounts; the 40-change mixed API-to-UI trial converged locally. This does not establish behavior for every possible change or production network. |
+| SC-003 | Automated offline reload and replay, missing targets, races, and account isolation are covered. A separate Chromium scenario also verifies partner B checking and unchecking offline, reloading, and replaying after reconnect. A physical-device walkthrough remains unrecorded. |
+| SC-004 | Tests cover immediate empty and complete finish, incomplete confirmation/cancellation, stale prompts, pending checks, remote removal and missing replay. Real-device walkthrough remains unrecorded. |
+| SC-005 | In separate Chromium scenarios, each fixture partner saved a mixed-status list as a template and started an unchecked copy within two minutes. Human usability walkthroughs remain unrecorded. |
+| SC-006 | Unauthorized and nonpartner requests are covered; desktop and emulated mobile keyboard scenarios passed. Screen-reader and physical-device walkthroughs remain open. |
+
+These are validation results, not claims that untested human or production scenarios passed. See [accessibility.md](accessibility.md) and [capacity.md](capacity.md) for the remaining release gates.
+
+### Final automated Phase 7 run
+
+On 2026-12-30, `make lint` and `make test` passed after the partner-specific tests were added. The full workflow passed typecheck, unit and integration tests, builds, and five browser profiles: 494 passed and 16 skipped. Ten skips are the two opt-in latency trials across five profiles; those trials were run separately in Chromium and are recorded in [capacity.md](capacity.md). The remaining six skips are existing suite skips. The workflow used isolated per-profile local databases and removed its temporary state and local services after completion.
+
+T041 remains open for combined production headroom and the remaining release measurements. The account owner deferred the production usage review as a release gate. T042 remains open for the physical-device screen-reader walkthrough; the account owner has been given steps. Automated tests do not establish a human usability walkthrough.

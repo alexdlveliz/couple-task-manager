@@ -51,7 +51,7 @@ Partners maintain templates for recurring purchases and create independent lists
 2. **Given** a list created from a template, **When** either partner changes its items or the template separately, **Then** those changes do not alter the other or any other list created from it.
 3. **Given** an existing list containing pending and checked items, **When** a partner saves it as a template and creates a new list from that template, **Then** all items are present and unchecked in the new list.
 4. **Given** a template, **When** either partner edits or deletes it, **Then** both partners see the change and existing shopping lists remain intact.
-5. **Given** both partners edit a template, **When** they save changes to different items or one renames the template while the other edits an item, **Then** both changes persist. If both edit the same item or both rename the template, the second save is rejected and the partner can review the latest saved details alongside their draft and retry.
+5. **Given** both partners edit a template, **When** they save changes to different items, **Then** both changes persist. If both edit the same item, the second save is rejected and the partner can review the latest saved details alongside their draft and retry.
 
 ### User Story 3 - Check items while offline (Priority: P1)
 
@@ -105,7 +105,7 @@ When a list has served its purpose, either partner finishes it. Finished lists a
 
 - **FR-001**: The app MUST provide a Spanish shopping area separate from tasks and the wish list, accessible to both signed-in partners, supporting multiple simultaneously active named lists.
 - **FR-002**: Only the two authorized partners MUST be able to access shared lists and templates; both MUST have equal rights to create, view, edit, and remove their contents and finish lists.
-- **FR-003**: Each list and template MUST have a nonblank name and contain independently manageable items; either partner MUST be able to add, edit, and remove items and rename lists and templates while online.
+- **FR-003**: Each list and template MUST have a nonblank name and contain independently manageable items; either partner MUST be able to add, edit, and remove items while online.
 - **FR-004**: Each item MUST have a nonblank name and MAY have a quantity, measure, and note. Measure MUST be independently optional and offer **Unidades**, **Gramos**, **Kilogramos**, **Libras**, **Mililitros**, **Litros**, **Galones**, and **Otro**; **Otro** MUST accept a nonblank custom measure.
 - **FR-005**: Active list items MUST have a checked or unchecked state. The app MUST display unchecked items together and checked items below them, and allow either partner to change either state.
 - **FR-006**: The app MUST support creating, viewing, editing, and deleting shared named templates, creating a list from a template, and creating a template from all items of an existing list. Copying MUST preserve item details and create new list items unchecked.
@@ -114,7 +114,7 @@ When a list has served its purpose, either partner finishes it. Finished lists a
 - **FR-009**: Previously loaded lists MUST be available offline to the authorized account, with a visible indication that their contents may be stale. Offline users MUST be able to check and uncheck existing items, with local changes visibly marked pending until synchronized.
 - **FR-010**: Other shopping changes, including list or template creation and editing, item detail edits and removal, and finishing lists, MUST require connectivity and communicate that requirement in Spanish.
 - **FR-011**: Pending checked-state changes MUST survive reloads for the same signed-in account and synchronize on reconnection. Failed synchronization MUST remain visible and retryable; changes that cannot be applied because the item or list no longer exists MUST be reported without recreating it.
-- **FR-012**: If a template name changed since renaming began, the server MUST reject the stale rename. If shopping or template item details changed since editing began, the server MUST reject the stale edit even for different fields. For either conflict, the app MUST show the latest saved details, preserve the draft and allow review and explicit retry. Changes to other template items or to the template name alone MUST NOT block an item edit. Item changes alone MUST NOT block a rename. A checked-state change alone MUST NOT cause this conflict. A synchronized checked-state change MUST preserve the latest saved item details. For competing checked-state changes, the last change received by the server MUST win. Changes from one device MUST retain their local order.
+- **FR-012**: If shopping or template item details changed since editing began, the server MUST reject the stale edit even for different fields. For an item conflict, the app MUST show the latest saved details, preserve the draft and allow review and explicit retry. Changes to other template items or to the template name alone MUST NOT block an item edit. A checked-state change alone MUST NOT cause this conflict. A synchronized checked-state change MUST preserve the latest saved item details. For competing checked-state changes, the last change received by the server MUST win. Changes from one device MUST retain their local order.
 - **FR-013**: Shopping snapshots and pending changes MUST be scoped to the authorized account and unavailable after sign-out or to another account. Before sign-out would discard unsynchronized changes, the app MUST warn the user and allow them to cancel sign-out.
 - **FR-014**: All controls, validation, empty states, connectivity, and error messages MUST be in Spanish and usable on mobile, by keyboard, and with assistive technology. Failed saves MUST preserve entered information for retry.
 - **FR-015**: Shopping lists and templates MUST NOT create task notifications or reminders. Sections, shopping history, and automatic recurring list creation are outside this feature's scope.
@@ -143,8 +143,8 @@ When a list has served its purpose, either partner finishes it. Finished lists a
 
 - The existing two separately authenticated partners are the only users; shared access and normal use remain within existing free-tier operating constraints.
 - Lists and templates have no sections, prices, history, automatic schedules, or shopping-specific notifications in this release.
-- Quantity is an optional free-form value so it can express practical amounts; measure is optional even when a quantity is present.
-- Templates can be created directly, renamed, edited, and deleted; deleting one does not affect lists already created from it.
+- Quantity is optional and, when provided, contains digits only; measure is optional even when a quantity is present. Previously saved free-form quantities remain readable and must be corrected when the item is edited.
+- Templates can be created directly, edited, and deleted; deleting one does not affect lists already created from it.
 - An empty list is treated as complete for finishing purposes. Removing individual items and deleting templates are online actions; confirmation behavior for those actions can follow existing app conventions.
 - The normal task-board offline behavior is unchanged. Shopping check-off adds a limited offline mutation capability rather than general offline editing.
 - Offline availability depends on a previously authorized local copy; clearing device data can remove that copy and any unsynchronized changes.

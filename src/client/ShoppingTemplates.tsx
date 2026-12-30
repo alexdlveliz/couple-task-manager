@@ -1,4 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from "react";
+import { ChevronLeft } from "lucide-react";
+import { ShoppingChecklist } from "./ShoppingChecklist";
+import { Dialog, DialogContent, DialogTitle } from "./components/ui/dialog";
 import type {
   ShoppingCollection,
   ShoppingDetails,
@@ -21,8 +24,8 @@ import { Button } from "./components/ui/button";
 import type { createShoppingApi } from "./shopping-api";
 
 type Editor =
-  | { kind: "create" | "add" }
-  | { kind: "rename"; nameVersion: number }
+  | { kind: "create" }
+  | { kind: "add" }
   | { kind: "edit"; item: ShoppingItem }
   | null;
 type ConfirmDelete = {
@@ -90,8 +93,12 @@ export function ShoppingTemplates({
   return (
     <div aria-labelledby="shopping-templates-title">
       <div className="my-5 flex flex-wrap items-center gap-2">
-        <Button type="button" onClick={onBack}>
-          Volver a las listas
+        <Button
+          className="text-button inline-flex items-center gap-1 !px-0"
+          type="button"
+          onClick={onBack}
+        >
+          <ChevronLeft size={18} aria-hidden="true" /> Volver a las listas
         </Button>
         {!selected && (
           <Button
@@ -146,7 +153,7 @@ export function ShoppingTemplates({
             {templates.map((c) => (
               <li key={c.id}>
                 <button
-                  className="w-full rounded border p-4 text-left"
+                  className="secondary w-full rounded-lg border p-4 text-left"
                   onClick={() => {
                     setSelected(c.id);
                     setEditor(null);
@@ -156,7 +163,7 @@ export function ShoppingTemplates({
                   <span className="block break-words font-semibold">
                     {c.name}
                   </span>
-                  <span>
+                  <span className="mt-1 block text-sm font-normal text-[#506b61]">
                     {c.items.length}{" "}
                     {c.items.length === 1 ? "producto" : "productos"}
                   </span>
@@ -170,6 +177,7 @@ export function ShoppingTemplates({
         <p className="mt-4">
           Esta plantilla ya no está disponible.{" "}
           <Button
+            className="secondary"
             type="button"
             onClick={() => {
               setSelected(null);
@@ -182,32 +190,23 @@ export function ShoppingTemplates({
       )}
       {template && (
         <>
-          <div className="my-5 flex flex-wrap gap-2">
+          <Button
+            className="text-button mt-4 inline-flex items-center gap-1 !px-0"
+            type="button"
+            onClick={() => {
+              setSelected(null);
+              setEditor(null);
+              setError("");
+            }}
+          >
+            <ChevronLeft size={18} aria-hidden="true" /> Todas las plantillas
+          </Button>
+          <h4 className="mt-3 break-words font-[Georgia] text-xl font-semibold">
+            {template.name}
+          </h4>
+          <div className="my-5">
             <Button
-              type="button"
-              onClick={() => {
-                setSelected(null);
-                setEditor(null);
-                setError("");
-              }}
-            >
-              Todas las plantillas
-            </Button>
-            <Button
-              type="button"
-              disabled={!online}
-              onClick={() => {
-                clearConflict();
-                setError("");
-                setEditor({
-                  kind: "rename",
-                  nameVersion: template.nameVersion,
-                });
-              }}
-            >
-              Renombrar
-            </Button>
-            <Button
+              id="template-add-item"
               type="button"
               disabled={!online}
               onClick={() => {
@@ -218,152 +217,128 @@ export function ShoppingTemplates({
             >
               Añadir producto
             </Button>
-            <Button
-              type="button"
-              className="secondary"
-              disabled={!online}
-              onClick={() => {
-                clearConflict();
-                setError("");
-                setConfirmDelete({
-                  id: template.id,
-                  name: template.name,
-                  version: template.version,
-                  itemCount: template.items.length,
-                });
+          </div>
+          {(editor?.kind === "add" || editor?.kind === "edit") && (
+            <Dialog
+              open
+              onOpenChange={(open) => {
+                if (!open) closeEditor();
               }}
             >
-              Eliminar plantilla
-            </Button>
-          </div>
-          <h4 className="break-words font-[Georgia] text-xl font-semibold">
-            {template.name}
-          </h4>
-          {editor?.kind === "rename" && (
-            <div className="my-4 grid gap-4 sm:grid-cols-2">
-              <p className="rounded border p-3">
-                Nombre guardado: {template.name}
-              </p>
-              <ShoppingNameForm
-                initial={template.name}
-                cancel={closeEditor}
-                submit={(name) =>
-                  run(
-                    () =>
-                      api.renameTemplate(
-                        template.id,
-                        name,
-                        retryAfterConflict
-                          ? template.nameVersion
-                          : editor.nameVersion,
-                      ),
-                    { onSuccess: closeEditor },
-                  )
-                }
-              />
-            </div>
-          )}
-          {editor?.kind === "add" && (
-            <div className="my-4">
-              <ShoppingItemForm
-                cancel={closeEditor}
-                submit={(details: ShoppingDetails) =>
-                  run(() => api.addTemplateItem(template.id, details), {
-                    expected: "add",
-                    onSuccess: closeEditor,
-                  })
-                }
-              />
-            </div>
-          )}
-          {editor?.kind === "edit" && (
-            <div className="my-4 grid gap-4 sm:grid-cols-2">
-              <p className="rounded border p-3">
-                Valores guardados:{" "}
-                {(() => {
-                  const saved = template.items.find(
-                    (i) => i.id === editor.item.id,
-                  );
-                  return saved
-                    ? [saved.name, shoppingItemDetails(saved)]
-                        .filter(Boolean)
-                        .join(" · ")
-                    : "El producto ya no existe.";
-                })()}
-              </p>
-              <ShoppingItemForm
-                item={editor.item}
-                cancel={closeEditor}
-                submit={(details) =>
-                  run(
-                    () =>
-                      api.editTemplateItem(
-                        template.id,
-                        editor.item.id,
-                        details,
-                        retryAfterConflict
-                          ? (template.items.find((i) => i.id === editor.item.id)
-                              ?.detailVersion ?? editor.item.detailVersion)
-                          : editor.item.detailVersion,
-                      ),
-                    { onSuccess: closeEditor },
-                  )
-                }
-              />
-            </div>
+              <DialogContent
+                aria-describedby={undefined}
+                onPointerDownOutside={(event) => {
+                  event.preventDefault();
+                }}
+                onCloseAutoFocus={(event) => {
+                  event.preventDefault();
+                  document
+                    .getElementById(
+                      editor.kind === "edit"
+                        ? `shopping-edit-${editor.item.id}`
+                        : "template-add-item",
+                    )
+                    ?.focus();
+                }}
+              >
+                <DialogTitle className="mb-4 font-[Georgia] text-xl font-semibold">
+                  {editor.kind === "edit"
+                    ? "Editar producto"
+                    : "Añadir producto"}
+                </DialogTitle>
+                {editor.kind === "edit" &&
+                  (retryAfterConflict ||
+                    template.items.find((i) => i.id === editor.item.id)
+                      ?.detailVersion !== editor.item.detailVersion) && (
+                    <p className="mb-4 rounded border p-3" role="status">
+                      Valores guardados:{" "}
+                      {(() => {
+                        const saved = template.items.find(
+                          (i) => i.id === editor.item.id,
+                        );
+                        return saved
+                          ? [saved.name, shoppingItemDetails(saved)]
+                              .filter(Boolean)
+                              .join(" · ")
+                          : "El producto ya no existe.";
+                      })()}
+                    </p>
+                  )}
+                <ShoppingItemForm
+                  item={editor.kind === "edit" ? editor.item : undefined}
+                  cancel={closeEditor}
+                  submit={(details: ShoppingDetails) =>
+                    editor.kind === "add"
+                      ? run(() => api.addTemplateItem(template.id, details), {
+                          expected: "add",
+                          onSuccess: closeEditor,
+                        })
+                      : run(
+                          () =>
+                            api.editTemplateItem(
+                              template.id,
+                              editor.item.id,
+                              details,
+                              retryAfterConflict
+                                ? (template.items.find(
+                                    (i) => i.id === editor.item.id,
+                                  )?.detailVersion ?? editor.item.detailVersion)
+                                : editor.item.detailVersion,
+                            ),
+                          { onSuccess: closeEditor },
+                        )
+                  }
+                />
+              </DialogContent>
+            </Dialog>
           )}
           {!template.items.length && (
             <p className="mt-4">Añade productos para comenzar tu plantilla.</p>
           )}
-          <ul className="mt-4 grid gap-2">
-            {template.items.map((item) => (
-              <li
-                key={item.id}
-                className="flex items-center gap-3 rounded border p-3"
-              >
-                <div className="min-w-0 flex-1 break-words">
-                  <span>{item.name}</span>
-                  {shoppingItemDetails(item) && (
-                    <p className="text-sm text-slate-600">
-                      {shoppingItemDetails(item)}
-                    </p>
-                  )}
-                </div>
-                <Button
-                  type="button"
-                  disabled={!online}
-                  aria-label={`Editar ${item.name}`}
-                  onClick={() => {
-                    clearConflict();
-                    setError("");
-                    setEditor({ kind: "edit", item });
-                  }}
-                >
-                  Editar
-                </Button>
-                <Button
-                  type="button"
-                  disabled={!online}
-                  aria-label={`Eliminar ${item.name}`}
-                  onClick={() => {
-                    void run(() =>
-                      api.deleteTemplateItem(
-                        template.id,
-                        item.id,
-                        item.detailVersion,
-                      ),
-                    ).catch((e: unknown) => {
-                      setError(
-                        e instanceof Error ? e.message : "No se pudo eliminar.",
-                      );
-                    });
-                  }}
-                >
-                  Eliminar
-                </Button>
-              </li>
-            ))}
-          </ul>
+          <div className="mt-4">
+            <ShoppingChecklist
+              template
+              items={template.items}
+              online={online}
+              pendingIds={new Set()}
+              onCheck={() => {}}
+              onEdit={(item) => {
+                clearConflict();
+                setError("");
+                setEditor({ kind: "edit", item });
+              }}
+              onRemove={(item) => {
+                void run(() =>
+                  api.deleteTemplateItem(
+                    template.id,
+                    item.id,
+                    item.detailVersion,
+                  ),
+                ).catch((e: unknown) => {
+                  setError(
+                    e instanceof Error ? e.message : "No se pudo eliminar.",
+                  );
+                });
+              }}
+            />
+          </div>
+          <Button
+            type="button"
+            className="secondary mt-6"
+            disabled={!online}
+            onClick={() => {
+              clearConflict();
+              setError("");
+              setConfirmDelete({
+                id: template.id,
+                name: template.name,
+                version: template.version,
+                itemCount: template.items.length,
+              });
+            }}
+          >
+            Eliminar plantilla
+          </Button>
         </>
       )}
       {confirmDelete && (

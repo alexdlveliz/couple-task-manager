@@ -147,20 +147,6 @@ test("template creation, stale conflicts and connectivity feedback", async ({
   await b.getByRole("button", { name: "Guardar", exact: true }).click();
   await expect(b.getByLabel("Nota")).toHaveCount(0);
   await expect(a.getByText(/Molido/)).toBeVisible({ timeout: 10000 });
-  for (const page of [a, b])
-    await page.getByRole("button", { name: "Renombrar" }).click();
-  await a.getByLabel("Nombre").fill(`${name} A`);
-  await b.getByLabel("Nombre").fill(`${name} B`);
-  await a.getByRole("button", { name: "Guardar", exact: true }).click();
-  await expect(b.getByText(`Nombre guardado: ${name} A`)).toBeVisible({
-    timeout: 10000,
-  });
-  await b.getByRole("button", { name: "Guardar", exact: true }).click();
-  await expect(b.getByLabel("Nombre")).toHaveValue(`${name} B`);
-  await b.getByRole("button", { name: "Guardar", exact: true }).click();
-  await expect(a.getByRole("heading", { name: `${name} B` })).toBeVisible({
-    timeout: 10000,
-  });
 });
 
 test("template controls require a connection", async ({ shoppingA: a }) => {
@@ -173,7 +159,6 @@ test("template controls require a connection", async ({ shoppingA: a }) => {
   await a.getByRole("button", { name: new RegExp(name) }).click();
   await a.context().setOffline(true);
   await expect(a.getByText(/Las plantillas necesitan conexión/i)).toBeVisible();
-  await expect(a.getByRole("button", { name: "Renombrar" })).toBeDisabled();
   await expect(
     a.getByRole("button", { name: "Añadir producto" }),
   ).toBeDisabled();

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import { ChevronLeft } from "lucide-react";
 import type { ShoppingDetails, ShoppingItem } from "../shared/shopping";
 import { ApiError, type createApi } from "./api";
 import { ShoppingChecklist } from "./ShoppingChecklist";
 import { ShoppingItemForm, ShoppingNameForm } from "./ShoppingForms";
 import { ShoppingTemplates } from "./ShoppingTemplates";
 import { Button } from "./components/ui/button";
+import { Dialog, DialogContent, DialogTitle } from "./components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -16,10 +18,7 @@ import { NativeSelect } from "./components/ui/native-select";
 import { useShoppingSync } from "./shopping-sync";
 
 type Editor =
-  | { kind: "create" | "add" }
-  | { kind: "rename"; nameVersion: number }
-  | { kind: "edit"; item: ShoppingItem }
-  | null;
+  { kind: "create" | "add" } | { kind: "edit"; item: ShoppingItem } | null;
 type RunAction = (
   work: () => Promise<{ revision: number }>,
   options?: { expected?: "create" | "add"; onSuccess?: () => void },
@@ -96,7 +95,7 @@ export function Shopping({
   };
   async function action(
     work: () => Promise<{ revision: number }>,
-    expected?: "create" | "rename" | "add" | "edit",
+    expected?: "create" | "add" | "edit",
   ) {
     await run(work, {
       expected:
@@ -195,7 +194,9 @@ export function Shopping({
           </AlertDialogDescription>
           <div className="mt-4 flex gap-2">
             <AlertDialogCancel asChild>
-              <Button type="button">Volver a la lista</Button>
+              <Button className="secondary" type="button">
+                Volver a la lista
+              </Button>
             </AlertDialogCancel>
             <Button
               type="button"
@@ -234,7 +235,11 @@ export function Shopping({
         <p role="status">
           {sync.pendingMessage}{" "}
           {online && (
-            <Button type="button" onClick={() => void sync.retryChecks()}>
+            <Button
+              className="secondary"
+              type="button"
+              onClick={() => void sync.retryChecks()}
+            >
               Reintentar
             </Button>
           )}
@@ -247,6 +252,7 @@ export function Shopping({
         <p>
           Esta lista ya no está disponible.{" "}
           <Button
+            className="secondary"
             type="button"
             onClick={() => {
               setSelected(null);
@@ -352,7 +358,7 @@ export function Shopping({
               return (
                 <li key={c.id}>
                   <button
-                    className="w-full rounded border p-4 text-left"
+                    className="secondary w-full rounded-lg border p-4 text-left"
                     onClick={() => {
                       setSelected(c.id);
                       setEditor(null);
@@ -361,7 +367,7 @@ export function Shopping({
                     <span className="block break-words font-semibold">
                       {c.name}
                     </span>
-                    <span>
+                    <span className="mt-1 block text-sm font-normal text-[#506b61]">
                       {c.items.length - bought}{" "}
                       {c.items.length - bought === 1
                         ? "pendiente"
@@ -373,31 +379,28 @@ export function Shopping({
               );
             })}
           </ul>
-          <ul className="mt-3 grid gap-3">
-            <li>
-              <button
-                className="w-full rounded border p-4 text-left"
-                onClick={() => {
-                  setView("templates");
-                  setEditor(null);
-                }}
-              >
-                <span className="block break-words font-semibold">
-                  Plantillas
-                </span>
-                <span>
-                  {templates.length}{" "}
-                  {templates.length === 1 ? "plantilla" : "plantillas"}
-                </span>
-              </button>
-            </li>
-          </ul>
+          <div className="mt-8 flex flex-wrap items-center gap-x-3 border-t border-[#e2d9cc] pt-3">
+            <button
+              className="text-button !px-0 text-left"
+              onClick={() => {
+                setView("templates");
+                setEditor(null);
+              }}
+            >
+              Plantillas
+            </button>
+            <span className="text-sm text-[#506b61]">
+              {templates.length}{" "}
+              {templates.length === 1 ? "plantilla" : "plantillas"}
+            </span>
+          </div>
         </>
       )}
       {!view && list && (
         <>
-          <div className="my-5 flex flex-wrap gap-2">
+          <div className="mt-4">
             <Button
+              className="text-button inline-flex items-center gap-1 !px-0"
               type="button"
               onClick={() => {
                 setSelected(null);
@@ -405,28 +408,16 @@ export function Shopping({
                 setSavingTemplate(false);
               }}
             >
+              <ChevronLeft size={18} aria-hidden="true" />
               Todas las listas
             </Button>
+          </div>
+          <h3 className="mt-3 break-words font-[Georgia] text-xl font-semibold">
+            {list.name}
+          </h3>
+          <div className="mt-1 flex flex-wrap gap-x-4">
             <Button
-              type="button"
-              disabled={!online}
-              onClick={() => {
-                setRetryAfterConflict(false);
-                setEditor({ kind: "rename", nameVersion: list.nameVersion });
-              }}
-            >
-              Renombrar
-            </Button>
-            <Button
-              type="button"
-              disabled={!online}
-              onClick={() => {
-                setEditor({ kind: "add" });
-              }}
-            >
-              Añadir producto
-            </Button>
-            <Button
+              className="text-button !px-0"
               type="button"
               disabled={!online}
               onClick={() => {
@@ -438,9 +429,18 @@ export function Shopping({
               Guardar como plantilla
             </Button>
           </div>
-          <h3 className="break-words font-[Georgia] text-xl font-semibold">
-            {list.name}
-          </h3>
+          <div className="mt-5 mb-5">
+            <Button
+              id="shopping-add-item"
+              type="button"
+              disabled={!online}
+              onClick={() => {
+                setEditor({ kind: "add" });
+              }}
+            >
+              Añadir producto
+            </Button>
+          </div>
           {savingTemplate && (
             <div className="my-4">
               <ShoppingNameForm
@@ -466,82 +466,106 @@ export function Shopping({
               />
             </div>
           )}
-          {editor?.kind === "rename" && (
-            <div className="my-4 grid gap-4 sm:grid-cols-2">
-              <p className="rounded border p-3">Nombre guardado: {list.name}</p>
-              <ShoppingNameForm
-                initial={list.name}
-                cancel={() => {
-                  setEditor(null);
-                }}
-                submit={(name) =>
-                  action(
-                    () =>
-                      sync.api.renameList(
-                        list.id,
-                        name,
-                        retryAfterConflict
-                          ? list.nameVersion
-                          : editor.nameVersion,
-                      ),
-                    "rename",
-                  )
-                }
-              />
-            </div>
-          )}{" "}
           {editor?.kind === "add" && (
-            <ShoppingItemForm
-              cancel={() => {
-                setEditor(null);
+            <Dialog
+              open
+              onOpenChange={(open) => {
+                if (!open) setEditor(null);
               }}
-              submit={(details: ShoppingDetails) =>
-                action(() => sync.api.addItem(list.id, details), "add")
-              }
-            />
+            >
+              <DialogContent
+                aria-describedby={undefined}
+                onPointerDownOutside={(event) => {
+                  event.preventDefault();
+                }}
+                onCloseAutoFocus={(event) => {
+                  event.preventDefault();
+                  document.getElementById("shopping-add-item")?.focus();
+                }}
+              >
+                <DialogTitle className="mb-4 font-[Georgia] text-xl font-semibold">
+                  Añadir producto
+                </DialogTitle>
+                <ShoppingItemForm
+                  cancel={() => {
+                    setEditor(null);
+                  }}
+                  submit={(details: ShoppingDetails) =>
+                    action(() => sync.api.addItem(list.id, details), "add")
+                  }
+                />
+              </DialogContent>
+            </Dialog>
           )}{" "}
           {editor?.kind === "edit" && (
-            <div className="my-4 grid gap-4 sm:grid-cols-2">
-              <p className="rounded border p-3">
-                Valores guardados:{" "}
-                {(() => {
-                  const saved = list.items.find((i) => i.id === editor.item.id);
-                  return saved
-                    ? [
-                        saved.name,
-                        saved.quantity,
-                        saved.measure === "Otro"
-                          ? saved.customMeasure
-                          : saved.measure,
-                        saved.note,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")
-                    : "El producto ya no existe.";
-                })()}
-              </p>
-              <ShoppingItemForm
-                item={editor.item}
-                cancel={() => {
-                  setEditor(null);
+            <Dialog
+              open
+              onOpenChange={(open) => {
+                if (!open) setEditor(null);
+              }}
+            >
+              <DialogContent
+                aria-describedby={undefined}
+                onPointerDownOutside={(event) => {
+                  event.preventDefault();
                 }}
-                submit={(details) =>
-                  action(
-                    () =>
-                      sync.api.editItem(
-                        list.id,
-                        editor.item.id,
-                        details,
-                        retryAfterConflict
-                          ? (list.items.find((i) => i.id === editor.item.id)
-                              ?.detailVersion ?? editor.item.detailVersion)
-                          : editor.item.detailVersion,
-                      ),
-                    "edit",
-                  )
-                }
-              />
-            </div>
+                onCloseAutoFocus={(event) => {
+                  event.preventDefault();
+                  document
+                    .getElementById(`shopping-edit-${editor.item.id}`)
+                    ?.focus();
+                }}
+              >
+                <DialogTitle className="mb-4 font-[Georgia] text-xl font-semibold">
+                  Editar producto
+                </DialogTitle>
+                {(retryAfterConflict ||
+                  list.items.find((i) => i.id === editor.item.id)
+                    ?.detailVersion !== editor.item.detailVersion) && (
+                  <p className="mb-4 rounded border p-3" role="status">
+                    Valores guardados:{" "}
+                    {(() => {
+                      const saved = list.items.find(
+                        (i) => i.id === editor.item.id,
+                      );
+                      return saved
+                        ? [
+                            saved.name,
+                            saved.quantity,
+                            saved.measure === "Otro"
+                              ? saved.customMeasure
+                              : saved.measure,
+                            saved.note,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")
+                        : "El producto ya no existe.";
+                    })()}
+                  </p>
+                )}
+                <ShoppingItemForm
+                  item={editor.item}
+                  cancel={() => {
+                    setEditor(null);
+                  }}
+                  submit={(details) =>
+                    action(
+                      () =>
+                        sync.api.editItem(
+                          list.id,
+                          editor.item.id,
+                          details,
+                          retryAfterConflict
+                            ? (list.items.find((i) => i.id === editor.item.id)
+                                ?.detailVersion ?? editor.item.detailVersion)
+                            : editor.item.detailVersion,
+                        ),
+                      "edit",
+                    )
+                  }
+                />
+              </DialogContent>
+            </Dialog>
           )}{" "}
           {!items.length && <p>Añade productos para comenzar tu lista.</p>}
           <ShoppingChecklist
@@ -566,6 +590,7 @@ export function Shopping({
             }}
           />
           <Button
+            className="secondary mt-6"
             type="button"
             disabled={!online}
             onClick={() => {

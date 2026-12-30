@@ -42,8 +42,8 @@ export type ShoppingCheckResult = {
 export type ShoppingErrorCode =
   "VALIDATION_ERROR" | "NOT_FOUND" | "STALE" | "SEQUENCE";
 export class ShoppingValidationError extends Error {
-  constructor() {
-    super("Revisa los datos de la compra.");
+  constructor(message = "Revisa los datos de la compra.") {
+    super(message);
   }
 }
 export function parseShoppingName(value: unknown): string {
@@ -57,6 +57,13 @@ function optionalText(value: unknown): string | null {
   return value.trim() || null;
 }
 export function parseShoppingDetails(input: unknown): ShoppingDetails {
+  return parseDetails(input, false);
+}
+
+function parseDetails(
+  input: unknown,
+  allowLegacyQuantity: boolean,
+): ShoppingDetails {
   if (!input || typeof input !== "object" || Array.isArray(input))
     throw new ShoppingValidationError();
   const data = input as Record<string, unknown>;
@@ -75,9 +82,14 @@ export function parseShoppingDetails(input: unknown): ShoppingDetails {
     throw new ShoppingValidationError();
   const custom = optionalText(data.customMeasure);
   if (measure === "Otro" && !custom) throw new ShoppingValidationError();
+  const quantity = optionalText(data.quantity);
+  if (!allowLegacyQuantity && quantity !== null && !/^[0-9]+$/.test(quantity))
+    throw new ShoppingValidationError(
+      "La cantidad solo puede contener dígitos.",
+    );
   return {
     name: parseShoppingName(data.name),
-    quantity: optionalText(data.quantity),
+    quantity,
     measure: measure as ShoppingMeasure | null,
     customMeasure: measure === "Otro" ? custom : null,
     note: optionalText(data.note),
@@ -129,13 +141,16 @@ export function isShoppingSnapshot(value: unknown): value is ShoppingSnapshot {
       )
         return false;
       try {
-        const parsed = parseShoppingDetails({
-          name: item.name,
-          quantity: item.quantity,
-          measure: item.measure,
-          customMeasure: item.customMeasure,
-          note: item.note,
-        });
+        const parsed = parseDetails(
+          {
+            name: item.name,
+            quantity: item.quantity,
+            measure: item.measure,
+            customMeasure: item.customMeasure,
+            note: item.note,
+          },
+          true,
+        );
         return (
           parsed.name === item.name &&
           parsed.quantity === item.quantity &&

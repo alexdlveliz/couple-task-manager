@@ -3,6 +3,38 @@ import { test as base, expect } from "./fixtures";
 import { browserTestURL } from "./environment";
 import type { BrowserContext, Page } from "@playwright/test";
 
+export async function deleteShoppingItem(page: Page, name: string) {
+  if ((page.viewportSize()?.width ?? 0) < 760) {
+    const card = page
+      .getByRole("button", { name: `Editar ${name}` })
+      .locator("../..");
+    await card.evaluate((element) => {
+      const touch = (x: number) =>
+        new Touch({ identifier: 1, target: element, clientX: x, clientY: 100 });
+      const start = touch(200);
+      const end = touch(80);
+      element.dispatchEvent(
+        new TouchEvent("touchstart", {
+          bubbles: true,
+          touches: [start],
+          changedTouches: [start],
+        }),
+      );
+      element.dispatchEvent(
+        new TouchEvent("touchmove", {
+          bubbles: true,
+          touches: [end],
+          changedTouches: [end],
+        }),
+      );
+      element.dispatchEvent(
+        new TouchEvent("touchend", { bubbles: true, changedTouches: [end] }),
+      );
+    });
+  }
+  await page.getByRole("button", { name: `Eliminar ${name}` }).click();
+}
+
 type ShoppingPages = {
   shoppingA: Page;
   shoppingB: Page;

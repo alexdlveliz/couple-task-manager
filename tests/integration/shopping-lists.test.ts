@@ -11,6 +11,43 @@ const json = (method: string, body: unknown) => ({
 describe("shopping list writes", () => {
   beforeEach(setupShoppingPartners);
   afterEach(cleanupShopping);
+  it("rejects non-numeric quantities on list and template item writes", async () => {
+    for (const kind of ["lists", "templates"]) {
+      const collection = await shoppingFetch(
+        "shopping-a",
+        `/${kind}`,
+        json("POST", { name: "Prueba" }),
+      );
+      expect(collection.status).toBe(201);
+      const { id }: { id: string } = await collection.json();
+      const path = `/${kind}/${id}/items`;
+      expect(
+        (
+          await shoppingFetch(
+            "shopping-a",
+            path,
+            json("POST", { name: "Pan", quantity: "2kg" }),
+          )
+        ).status,
+      ).toBe(400);
+      const created = await shoppingFetch(
+        "shopping-a",
+        path,
+        json("POST", { name: "Pan", quantity: "12" }),
+      );
+      expect(created.status).toBe(201);
+      const item: { id: string } = await created.json();
+      expect(
+        (
+          await shoppingFetch(
+            "shopping-a",
+            `${path}/${item.id}`,
+            json("PATCH", { name: "Pan", quantity: "1.5", detailVersion: 1 }),
+          )
+        ).status,
+      ).toBe(400);
+    }
+  });
   it("shares lists and guards item details independently of checks", async () => {
     const created = await shoppingFetch(
       "shopping-a",

@@ -2,9 +2,44 @@ import { describe, expect, it } from "vitest";
 import {
   parseShoppingDetails,
   parseShoppingName,
+  isShoppingSnapshot,
 } from "../../src/shared/shopping";
 
 describe("shopping input", () => {
+  it("accepts only digits in new quantities while preserving legacy snapshots", () => {
+    expect(
+      parseShoppingDetails({ name: "Pan", quantity: " 12 " }).quantity,
+    ).toBe("12");
+    for (const quantity of ["2kg", "1.5", "-1", "1 2"]) {
+      expect(() => parseShoppingDetails({ name: "Pan", quantity })).toThrow();
+    }
+    expect(
+      isShoppingSnapshot({
+        revision: 1,
+        collections: [
+          {
+            id: "list",
+            kind: "list",
+            name: "Mercado",
+            nameVersion: 1,
+            version: 1,
+            items: [
+              {
+                id: "item",
+                name: "Pan",
+                quantity: "media bolsa",
+                measure: null,
+                customMeasure: null,
+                note: null,
+                checked: false,
+                detailVersion: 1,
+              },
+            ],
+          },
+        ],
+      }),
+    ).toBe(true);
+  });
   it("trims names and rejects blanks", () => {
     expect(parseShoppingName("  Mercado  ")).toBe("Mercado");
     expect(() => parseShoppingName("  ")).toThrow();

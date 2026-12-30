@@ -62,7 +62,12 @@ export function ShoppingNameForm({
       {error && <p role="alert">{error}</p>}
       <div className="flex gap-2">
         <Button disabled={busy}>Guardar</Button>
-        <Button type="button" onClick={cancel} disabled={busy}>
+        <Button
+          className="secondary"
+          type="button"
+          onClick={cancel}
+          disabled={busy}
+        >
           Cancelar
         </Button>
       </div>
@@ -119,6 +124,9 @@ export function ShoppingItemForm({
         Cantidad
         <Input
           className="block w-full rounded border p-2"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          title="Usa solo dígitos."
           value={quantity}
           onChange={(e) => {
             setQuantity(e.target.value);
@@ -166,7 +174,12 @@ export function ShoppingItemForm({
       {error && <p role="alert">{error}</p>}
       <div className="flex gap-2">
         <Button disabled={busy}>Guardar</Button>
-        <Button type="button" disabled={busy} onClick={cancel}>
+        <Button
+          className="secondary"
+          type="button"
+          disabled={busy}
+          onClick={cancel}
+        >
           Cancelar
         </Button>
       </div>

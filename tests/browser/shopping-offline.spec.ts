@@ -1,4 +1,4 @@
-import { expect, test } from "./shopping-fixtures";
+import { deleteShoppingItem, expect, test } from "./shopping-fixtures";
 import type { BrowserContext, Page } from "@playwright/test";
 
 test.use({ serviceWorkers: "allow" });
@@ -91,12 +91,7 @@ test("offline checks persist across reload and sync after reconnect", async ({
   await expect(
     a.getByText(/Las demás acciones necesitan conexión/),
   ).toBeVisible();
-  for (const control of [
-    "Renombrar",
-    "Añadir producto",
-    "Editar Pan",
-    "Eliminar Pan",
-  ])
+  for (const control of ["Añadir producto", "Editar Pan", "Eliminar Pan"])
     await expect(
       a.getByRole("button", { name: control, exact: true }),
     ).toBeDisabled();
@@ -199,7 +194,7 @@ test.describe("intercepted check requests", () => {
     await b.getByRole("button", { name: "Guardar", exact: true }).click();
     await expect(a.getByText(/Sin sal/)).toBeVisible({ timeout: 10000 });
 
-    await b.getByRole("button", { name: "Eliminar Pan" }).click();
+    await deleteShoppingItem(b, "Pan");
     await expect(
       b.getByRole("checkbox", { name: "Comprado: Pan" }),
     ).toHaveCount(0);

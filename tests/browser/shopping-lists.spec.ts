@@ -1,4 +1,4 @@
-import { test, expect } from "./shopping-fixtures";
+import { test, expect, deleteShoppingItem } from "./shopping-fixtures";
 
 test.use({ serviceWorkers: "block" });
 test("partners see list and item changes without navigation", async ({
@@ -80,7 +80,7 @@ test("both partners can create separate lists and edit their items", async ({
     await page.getByLabel("Cantidad").fill("2");
     await page.getByRole("button", { name: "Guardar", exact: true }).click();
     await expect(page.getByText("2", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Eliminar Café" }).click();
+    await deleteShoppingItem(page, "Café");
     await expect(
       page.getByRole("checkbox", { name: "Comprado: Café" }),
     ).toHaveCount(0);
@@ -177,7 +177,7 @@ test("a removed item reports its missing check without hiding the message after 
     await a.getByLabel("Nombre").fill(product);
     await a.getByRole("button", { name: "Guardar", exact: true }).click();
     await expect(
-      b.getByRole("button", { name: `Eliminar ${product}` }),
+      b.getByRole("button", { name: `Editar ${product}` }),
     ).toBeVisible({ timeout: 10000 });
   }
   let entered!: () => void;
@@ -199,7 +199,7 @@ test("a removed item reports its missing check without hiding the message after 
   );
   const checking = a.getByRole("checkbox", { name: "Comprado: Pan" }).check();
   await intercepted;
-  await b.getByRole("button", { name: "Eliminar Pan" }).click();
+  await deleteShoppingItem(b, "Pan");
   await expect(b.getByRole("checkbox", { name: "Comprado: Pan" })).toHaveCount(
     0,
   );

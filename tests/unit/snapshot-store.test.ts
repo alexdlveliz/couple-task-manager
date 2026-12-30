@@ -336,3 +336,31 @@ it("rejects incomplete bucket snapshots without replacing a complete copy", asyn
   ).rejects.toThrow("Incomplete snapshot");
   expect(await readBucketSnapshot("project", uid)).toEqual(complete);
 });
+
+it("keeps shopping snapshots scoped, monotonic and invalidated with the session", async () => {
+  const {
+    currentGeneration,
+    readShoppingSnapshot,
+    writeShoppingSnapshot,
+    invalidateSnapshot,
+  } = await import("../../src/client/snapshot-store");
+  const generation = await currentGeneration("shopping-test", "partner-a");
+  await writeShoppingSnapshot("shopping-test", "partner-a", generation, {
+    revision: 3,
+    collections: [],
+  });
+  await writeShoppingSnapshot("shopping-test", "partner-a", generation, {
+    revision: 2,
+    collections: [],
+  });
+  expect(
+    (await readShoppingSnapshot("shopping-test", "partner-a"))?.revision,
+  ).toBe(3);
+  expect(await readShoppingSnapshot("shopping-test", "partner-b")).toBeNull();
+  await invalidateSnapshot("shopping-test", "partner-a");
+  await writeShoppingSnapshot("shopping-test", "partner-a", generation, {
+    revision: 4,
+    collections: [],
+  });
+  expect(await readShoppingSnapshot("shopping-test", "partner-a")).toBeNull();
+});

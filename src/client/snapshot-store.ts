@@ -1,3 +1,4 @@
+import { isShoppingSnapshot, type ShoppingSnapshot } from "../shared/shopping";
 import { isEventSnapshot } from "./event-api";
 import type { EventSnapshot } from "../shared/events";
 import { isBucketSnapshot, type BucketSnapshot } from "../shared/bucket-list";
@@ -22,6 +23,7 @@ interface RecordValue {
   snapshot?: CachedSnapshot;
   bucket?: BucketSnapshot;
   events?: EventSnapshot;
+  shopping?: ShoppingSnapshot;
 }
 const storeName = "snapshots";
 const keyFor = (project: string, uid: string) => `${project}:${uid}:1`;
@@ -256,5 +258,34 @@ export function writeEventSnapshot(
     )
       return;
     store.put({ ...value, events }, key);
+  });
+}
+
+export function readShoppingSnapshot(
+  project: string,
+  uid: string,
+): Promise<ShoppingSnapshot | null> {
+  return transact(project, uid, "readonly", (value) =>
+    !value.blocked && isShoppingSnapshot(value.shopping)
+      ? value.shopping
+      : null,
+  );
+}
+export function writeShoppingSnapshot(
+  project: string,
+  uid: string,
+  generation: number,
+  shopping: ShoppingSnapshot,
+): Promise<void> {
+  if (!isShoppingSnapshot(shopping))
+    return Promise.reject(new Error("Incomplete snapshot"));
+  return transact(project, uid, "readwrite", (value, store, key) => {
+    if (
+      value.blocked ||
+      value.generation !== generation ||
+      (value.shopping && value.shopping.revision > shopping.revision)
+    )
+      return;
+    store.put({ ...value, shopping }, key);
   });
 }

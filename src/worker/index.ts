@@ -1,3 +1,4 @@
+import { shoppingResponse } from "./shopping";
 import { bucketListResponse } from "./bucket-list";
 import { eventsResponse } from "./events";
 import {
@@ -182,6 +183,14 @@ export function createWorker(
         const uid = await verifyFirebaseToken(match[1], env, local);
         await authorizePartner(env.DB, uid);
         const path = url.pathname;
+        const shopping = await shoppingResponse(
+          env.DB,
+          uid,
+          request,
+          path,
+          () => jsonBody(request, 65536),
+        );
+        if (shopping) return shopping;
         const events = await eventsResponse(env.DB, uid, request, path, () =>
           jsonBody(request, 65536),
         );
@@ -307,7 +316,13 @@ export function createWorker(
         dispatch();
         return Response.json(saved, { headers: noStore });
       } catch (error) {
-        return errorResponse(error);
+        const response = errorResponse(error);
+        if (
+          url.pathname === "/api/shopping" ||
+          url.pathname.startsWith("/api/shopping/")
+        )
+          response.headers.set("Cache-Control", "private, no-store");
+        return response;
       }
     },
   };

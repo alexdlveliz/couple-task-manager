@@ -74,7 +74,7 @@ test("partners see shared events and only their own private events", async ({
   await expect(b.locator(".events-agenda").getByText(shared)).toBeVisible();
   await expect(b.getByText(privateTitle)).toHaveCount(0);
   await b.getByRole("button", { name: "Mes siguiente" }).click();
-  await b.getByRole("button", { name: "Hoy" }).click();
+  await b.getByRole("button", { name: "Hoy", exact: true }).click();
   await expect(b.locator(".events-agenda").getByText(shared)).toBeVisible();
   const entry = b
     .locator(".events-agenda")

@@ -1,6 +1,12 @@
+import { Shopping } from "./Shopping";
 import { Button } from "./components/ui/button";
 import { BucketList } from "./BucketList";
-import { CalendarDays, ClipboardList, Heart } from "lucide-react";
+import {
+  CalendarDays,
+  ClipboardList,
+  Heart,
+  ShoppingBasket,
+} from "lucide-react";
 import { EventsCalendar } from "./EventsCalendar";
 import { createEventApi } from "./event-api";
 import { useEventSync } from "./event-sync";
@@ -160,7 +166,9 @@ export function App() {
       window.removeEventListener("focus", update);
     };
   }, []);
-  const [area, setArea] = useState<"board" | "bucket" | "events">("board");
+  const [area, setArea] = useState<"board" | "bucket" | "events" | "shopping">(
+    "board",
+  );
   const activeApi = useRef<ReturnType<typeof createApi> | null>(null);
   const [bucketApi, setBucketApi] = useState<ReturnType<
     typeof createApi
@@ -639,9 +647,30 @@ export function App() {
         >
           <CalendarDays size={18} aria-hidden="true" /> Eventos
         </Button>
+        <Button
+          type="button"
+          className="secondary"
+          aria-current={area === "shopping" ? "page" : undefined}
+          onClick={() => {
+            if (activeApi.current) setArea("shopping");
+          }}
+        >
+          <ShoppingBasket size={18} aria-hidden="true" /> Compras
+        </Button>
       </nav>
       {storageError && <p role="alert">{storageError}</p>}
-      {area === "events" && bucketApi ? (
+      {bucketApi && (
+        <div hidden={area !== "shopping"}>
+          <Shopping
+            key={user.uid}
+            uid={user.uid}
+            api={bucketApi}
+            online={online}
+            active={area === "shopping"}
+          />
+        </div>
+      )}
+      {area === "shopping" ? null : area === "events" && bucketApi ? (
         <EventsArea
           key={user.uid}
           uid={user.uid}

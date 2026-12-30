@@ -137,7 +137,10 @@ test.describe("controlled bucket-list responses", () => {
     await expect(
       page.getByText("Todavía no hay ideas pendientes."),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Compras", exact: true }).click();
+    await page
+      .getByRole("group", { name: "Categorías" })
+      .getByRole("button", { name: "Compras", exact: true })
+      .click();
     await expect(
       page.getByText("No hay ideas pendientes en esta categoría."),
     ).toBeVisible();

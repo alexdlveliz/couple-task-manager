@@ -15,6 +15,23 @@ Two independent browser contexts exercise both partner identities, automatic cha
 - After that move, the four shopping scenarios passed across all five browser profiles (20 passes), and an additional removed-item race passed in Chromium. The latest code was rebuilt for the race check.
 - A separate populated local D1 migration test and an in-memory SQLite migration check preserved an existing task. The temporary databases and emulator were removed.
 
+## Phase 4 local validation
+
+On 2026-12-30, Phase 4 (`T022`–`T027`) added the persistent per-account check queue in the UID-scoped IndexedDB record, ordered cross-tab replay, acknowledgment overlay projection, offline UI states and guarded sign-out.
+
+Unit coverage (`tests/unit/shopping-queue.test.ts`, `tests/unit/shopping-sign-out.test.ts`) exercises legacy record recovery, atomic sequence allocation under concurrent writers, stream persistence across refreshes, generation invalidation and late acknowledgment guards, matching-head-only removal, storage failures, projection ordering and pending-count formatting, plus sign-out cancellation and confirmation outside Compras.
+
+Browser coverage (`tests/browser/shopping-offline.spec.ts`) uses `serviceWorkers: "allow"` so the Workbox PWA service worker serves the shell on offline reload. Two independent partner contexts verify offline toggles surviving reload and syncing on reconnect, disabled non-check controls offline, preserved partner detail edits, missing-target explanations after item removal, lost-response retry after a newer partner check, two tabs on one account sharing one ordered stream without sequence conflicts, and sign-out cancellation/confirmation outside Compras with account isolation.
+
+Checks run:
+
+- `pnpm run quality` passed after Prettier formatting (lint, format check, typecheck).
+- `pnpm exec vitest run --project unit` passed after Prettier formatting (31 files, 247 tests).
+- `pnpm run test:integration` passed (26 files, 103 tests) and `pnpm run build` succeeded before the formatting-only pass.
+- Against the local Worker preview on port 8787 with the local Auth emulator and local D1, `shopping-lists.spec.ts` and `shopping-offline.spec.ts` passed 10/10 on Chromium, and `shopping-offline.spec.ts` passed 5/5 on `mobile-chrome`. These browser runs preceded the formatting-only pass, after which `quality` and unit tests were re-run.
+- `pnpm run test:unit` (`unit-workflows` project) did not pass while the Firebase Auth emulator occupied port 9099: `tests/unit/make-serve.test.ts` and `tests/unit/make-test.test.ts` failed with `Port 9099 is unavailable`. The port-free `unit` project passed.
+- Fixture cleanup deleted all UUID-named test lists and observed stream cursors. A before/after `shopping_streams` comparison around additional test runs confirmed no test stream rows remained. Pre-existing local D1 rows (the `Testing` list and six earlier stream cursors) were left untouched. The Worker preview and Auth emulator processes were stopped after verification.
+
 ## Scope and remaining validation
 
-Phase 3 implements online lists and checks. Persistent offline check queues, templates, finishing lists and release-wide capacity and accessibility validation remain in phases 4–7. The browser checks use emulated profiles; physical-device and screen-reader checks have not been performed. The local two-account tests do not establish the 40-update latency target or production free-tier headroom.
+Phases 1–4 implement online lists and offline-capable checks. Templates, finishing lists (including blocking finish while a list has pending local changes) and release-wide capacity and accessibility validation remain in phases 5–7. The browser checks use emulated profiles; physical-device and screen-reader checks have not been performed. The local two-account tests do not establish the 40-update latency target or production free-tier headroom.

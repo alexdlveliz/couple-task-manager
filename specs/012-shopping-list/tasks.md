@@ -57,15 +57,15 @@ Paths are repository-relative. [P] marks independent work within a group. Run ea
 
 ### Tests
 
-- [ ] T022 [P] [US3] Specify legacy record recovery, atomic sequence allocation, concurrent tabs, generation invalidation, storage failures and late acknowledgments in tests/unit/shopping-queue.test.ts.
-- [ ] T023 [P] [US3] Specify offline reload, blocked edits, lost responses, partner races, missing targets, retry and sign-out cancellation in tests/browser/shopping-offline.spec.ts. Use a removed item for missing-target coverage before US4.
+- [X] T022 [P] [US3] Specify legacy record recovery, atomic sequence allocation, concurrent tabs, generation invalidation, storage failures and late acknowledgments in tests/unit/shopping-queue.test.ts.
+- [X] T023 [P] [US3] Specify offline reload, blocked edits, lost responses, partner races, missing targets, retry and sign-out cancellation in tests/browser/shopping-offline.spec.ts. Use a removed item for missing-target coverage before US4.
 
 ### Implementation
 
-- [ ] T024 [US3] Extend src/client/snapshot-store.ts with persistent stream ID, next sequence, queue and acknowledgment overlay. “Allocate sequence and append {sequence, listId, itemId, checked} atomically.” Preserve stream across refreshes and reset after invalidation. Persist acknowledgment and remove only the matching head.
-- [ ] T025 [US3] Implement projection and ordered replay in src/client/shopping-queue.ts and src/client/shopping-sync.ts. Replace the online-only sender with one persistent sender per account across tabs. Retry the same sequence after transport failure, report missing targets and continue. Keep acknowledged state until a snapshot reaches the acknowledged revision. Resume after reload and reconnect.
-- [ ] T026 [US3] Update src/client/Shopping.tsx and src/client/ShoppingChecklist.tsx to derive counts from projected state, mark pending items and show singular/plural pending text. Explain stale data, unavailable actions and storage errors in Spanish. Allow only cached check changes offline.
-- [ ] T027 [US3] Guard sign-out in src/client/App.tsx and src/client/session-invalidation.ts. Inspect the persisted queue even outside Compras, offer cancellation, invalidate confirmed sessions and prevent late writes or replay under another account. Run T022–T023 (FR-009–014).
+- [X] T024 [US3] Extend src/client/snapshot-store.ts with persistent stream ID, next sequence, queue and acknowledgment overlay. “Allocate sequence and append {sequence, listId, itemId, checked} atomically.” Preserve stream across refreshes and reset after invalidation. Persist acknowledgment and remove only the matching head.
+- [X] T025 [US3] Implement projection and ordered replay in src/client/shopping-queue.ts and src/client/shopping-sync.ts. Replace the online-only sender with one persistent sender per account across tabs. Retry the same sequence after transport failure, report missing targets and continue. Keep acknowledged state until a snapshot reaches the acknowledged revision. Resume after reload and reconnect.
+- [X] T026 [US3] Update src/client/Shopping.tsx and src/client/ShoppingChecklist.tsx to derive counts from projected state, mark pending items and show singular/plural pending text. Explain stale data, unavailable actions and storage errors in Spanish. Allow only cached check changes offline.
+- [X] T027 [US3] Guard sign-out in src/client/App.tsx and src/client/session-invalidation.ts. Inspect the persisted queue even outside Compras, offer cancellation, invalidate confirmed sessions and prevent late writes or replay under another account. Run T022–T023 (FR-009–014).
 
 **Checkpoint** — SC-003 passes for both partners. A lost response followed by a newer partner check cannot reverse that check on retry.
 

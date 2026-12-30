@@ -133,7 +133,7 @@ async function shoppingWrite(
   readBody: () => Promise<unknown>,
 ): Promise<Response> {
   const route =
-    /^\/api\/shopping\/(lists|templates)(?:\/([0-9a-f-]+)(?:\/items(?:\/([0-9a-f-]+)(\/checked)?)?)?)?$/i.exec(
+    /^\/api\/shopping\/(lists|templates)(?:\/([0-9a-f-]+)(?:\/items(?:\/([0-9a-f-]+)(\/checked)?)?|\/finish)?)?$/i.exec(
       path,
     );
   if (
@@ -255,6 +255,45 @@ async function shoppingWrite(
     );
   }
   if (!collectionId) missing();
+  if (path.endsWith("/finish")) {
+    if (group !== "list" || request.method !== "POST") missing();
+    const data = object(await readBody());
+    fields(data, ["version", "confirmIncomplete"]);
+    if (
+      !Number.isSafeInteger(data.version) ||
+      (data.version as number) < 1 ||
+      typeof data.confirmIncomplete !== "boolean"
+    )
+      invalid();
+    const [deleted, rev] = await db.batch([
+      db
+        .prepare(
+          "DELETE FROM shopping_collections WHERE id=? AND kind='list' AND version=? AND (?=1 OR NOT EXISTS (SELECT 1 FROM shopping_items WHERE collection_id=? AND checked=0))",
+        )
+        .bind(
+          collectionId,
+          data.version,
+          data.confirmIncomplete ? 1 : 0,
+          collectionId,
+        ),
+      revision,
+    ]);
+    if (!deleted.meta.changes) {
+      const current = await db
+        .prepare(
+          "SELECT version FROM shopping_collections WHERE id=? AND kind='list'",
+        )
+        .bind(collectionId)
+        .first<{ version: number }>();
+      if (!current) missing();
+      if (current.version !== data.version) conflict();
+      conflict("INCOMPLETE");
+    }
+    return Response.json(
+      { revision: (rev.results[0] as { revision: number }).revision },
+      { headers },
+    );
+  }
   if (request.method === "PATCH" && !itemId && !path.endsWith("/items")) {
     const data = object(await readBody());
     fields(data, ["name", "nameVersion"]);

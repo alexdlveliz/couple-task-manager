@@ -37,6 +37,8 @@ export function Shopping({
     work: () => Promise<{ revision: number }>,
     expected?: "create" | "rename" | "add" | "edit",
   ) {
+    if (!online || !navigator.onLine)
+      throw new Error("Necesitas conexión para modificar las listas.");
     if (
       ambiguousCreate.current &&
       (expected === "create" || expected === "add")
@@ -77,16 +79,10 @@ export function Shopping({
       throw e;
     }
   }
-  const items =
-    list?.items.map((item) => {
-      const overlay = sync.acknowledged.filter(
-        (entry) => entry.revision > (sync.snapshot?.revision ?? -1),
-      );
-      const intent = [...overlay, ...sync.pending]
-        .filter((p) => p.itemId === item.id && p.listId === list.id)
-        .at(-1);
-      return intent ? { ...item, checked: intent.checked } : item;
-    }) ?? [];
+  const items = list?.items ?? [];
+  const pendingIds = new Set(
+    sync.pending.filter((p) => p.listId === list?.id).map((p) => p.itemId),
+  );
   return (
     <section
       className="mx-auto max-w-3xl p-5 pb-28"
@@ -95,23 +91,34 @@ export function Shopping({
       <h2 id="shopping-title" className="text-2xl font-bold">
         Compras
       </h2>
-      {sync.state === "loading" && <p>Cargando compras…</p>}
-      {sync.state === "stale" && (
+      {sync.state === "loading" && online && <p>Cargando compras…</p>}
+      {(sync.state === "stale" || !online) && (
         <p role="status">Los datos pueden estar desactualizados.</p>
       )}
       {sync.storageFailed && (
-        <p role="alert">No se pudo guardar una copia local de las compras.</p>
-      )}
-      {!online && <p>Necesitas conexión para modificar las listas.</p>}
-      {(error || sync.checkError) && (
         <p role="alert">
-          {error || sync.checkError}{" "}
-          {sync.pending.length > 0 && (
+          No se pudo guardar una copia local de las compras. Los cambios pueden
+          no estar disponibles más tarde.
+        </p>
+      )}
+      {!online && (
+        <p>
+          Puedes marcar o desmarcar productos ya cargados. Las demás acciones
+          necesitan conexión.
+        </p>
+      )}
+      {sync.pendingMessage && (
+        <p role="status">
+          {sync.pendingMessage}{" "}
+          {online && (
             <Button type="button" onClick={() => void sync.retryChecks()}>
               Reintentar
             </Button>
           )}
         </p>
+      )}
+      {(error || sync.checkError) && (
+        <p role="alert">{error || sync.checkError}</p>
       )}
       {selected && !list && sync.snapshot && (
         <p>
@@ -152,6 +159,9 @@ export function Shopping({
           )}{" "}
           {!lists.length && sync.snapshot && (
             <p>Aún no hay listas. Crea una para empezar.</p>
+          )}
+          {!lists.length && !sync.snapshot && !online && (
+            <p>No hay listas guardadas en este dispositivo.</p>
           )}
           <ul className="mt-4 grid gap-3">
             {lists.map((c) => {
@@ -298,8 +308,9 @@ export function Shopping({
           <ShoppingChecklist
             items={items}
             online={online}
+            pendingIds={pendingIds}
             onCheck={(item, checked) => {
-              sync.check(list.id, item.id, checked);
+              void sync.check(list.id, item.id, checked);
             }}
             onEdit={(item) => {
               setRetryAfterConflict(false);

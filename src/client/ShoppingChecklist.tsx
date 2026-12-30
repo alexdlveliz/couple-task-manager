@@ -4,12 +4,14 @@ import { Button } from "./components/ui/button";
 export function ShoppingChecklist({
   items,
   online,
+  pendingIds,
   onCheck,
   onEdit,
   onRemove,
 }: {
   items: ShoppingItem[];
   online: boolean;
+  pendingIds: ReadonlySet<string>;
   onCheck: (item: ShoppingItem, checked: boolean) => void;
   onEdit: (item: ShoppingItem) => void;
   onRemove: (item: ShoppingItem) => void;
@@ -36,7 +38,6 @@ export function ShoppingChecklist({
               id={`shopping-check-${item.id}`}
               type="checkbox"
               checked={item.checked === true}
-              disabled={!online}
               aria-label={`Comprado: ${item.name}`}
               onChange={(e) => {
                 focus.current = item.id;
@@ -55,6 +56,11 @@ export function ShoppingChecklist({
                 ]
                   .filter(Boolean)
                   .join(" · ")}
+              </p>
+            )}
+            {pendingIds.has(item.id) && (
+              <p className="text-sm text-slate-600">
+                Pendiente de sincronización
               </p>
             )}
           </div>

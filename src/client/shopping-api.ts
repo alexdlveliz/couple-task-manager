@@ -89,12 +89,12 @@ export function createShoppingApi(api: Api) {
           sequence,
         },
       );
-      if (
-        result.sequence !== sequence ||
-        (result.outcome !== "applied" && result.outcome !== "missing")
-      )
+      const isOutcome = (value: unknown): value is "applied" | "missing" =>
+        value === "applied" || value === "missing";
+      const outcome = result.outcome;
+      if (result.sequence !== sequence || !isOutcome(outcome))
         throw new ApiError(0, "No se pudo confirmar el cambio.");
-      return result;
+      return { ...result, outcome };
     },
   };
 }

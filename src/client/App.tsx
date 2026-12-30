@@ -27,6 +27,7 @@ import {
   type StoredSnapshot,
 } from "./snapshot-store";
 import {
+  guardSignOutForPendingShopping,
   invalidatePrivateData,
   listenForInvalidation,
   restorationAllowed,
@@ -131,6 +132,9 @@ function WishSummary({
     </aside>
   );
 }
+const project =
+  import.meta.env.VITE_FIREBASE_PROJECT_ID || "demo-shared-task-board";
+
 function focusableCandidate(id: string): HTMLElement | null {
   const element = document.getElementById(id);
   if (!(element instanceof HTMLElement) || !element.isConnected) return null;
@@ -310,8 +314,7 @@ export function App() {
     );
     activeApi.current = api;
     setBucketApi(api);
-    const project =
-      import.meta.env.VITE_FIREBASE_PROJECT_ID || "demo-shared-task-board";
+
     let storageGeneration: number | undefined;
     let complete: StoredSnapshot | null = null;
     let persistenceRequested = false;
@@ -597,6 +600,17 @@ export function App() {
             type="button"
             onClick={() =>
               void (async () => {
+                try {
+                  const proceed = await guardSignOutForPendingShopping(
+                    user.uid,
+                  );
+                  if (!proceed) return;
+                } catch {
+                  setStorageError(
+                    "No se pudo comprobar si hay cambios pendientes. Inténtalo de nuevo.",
+                  );
+                  return;
+                }
                 try {
                   await cleanupNotifications(user);
                 } catch {

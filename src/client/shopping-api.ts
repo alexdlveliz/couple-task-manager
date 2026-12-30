@@ -5,6 +5,9 @@ import {
 } from "../shared/shopping";
 import { ApiError, type createApi } from "./api";
 type Api = ReturnType<typeof createApi>;
+export type FinishResult =
+  | { kind: "finished"; revision: number }
+  | { kind: "stale" | "incomplete" | "missing" };
 export function createShoppingApi(api: Api) {
   const request = api.eventRequest;
   async function mutation(
@@ -88,6 +91,28 @@ export function createShoppingApi(api: Api) {
       mutation(`/templates/${id}`, "DELETE", undefined, {
         "If-Match": `"${String(version)}"`,
       }),
+    finishList: async (
+      id: string,
+      version: number,
+      confirmIncomplete: boolean,
+    ): Promise<FinishResult> => {
+      try {
+        const result = await mutation(`/lists/${id}/finish`, "POST", {
+          version,
+          confirmIncomplete,
+        });
+        return { kind: "finished", revision: result.revision };
+      } catch (error) {
+        if (error instanceof ApiError) {
+          if (error.status === 404) return { kind: "missing" };
+          if (error.status === 409 && error.code === "STALE")
+            return { kind: "stale" };
+          if (error.status === 409 && error.code === "INCOMPLETE")
+            return { kind: "incomplete" };
+        }
+        throw error;
+      }
+    },
     renameList: (id: string, name: string, nameVersion: number) =>
       mutation(`/lists/${id}`, "PATCH", { name, nameVersion }),
     addItem: (id: string, details: ShoppingDetails) =>

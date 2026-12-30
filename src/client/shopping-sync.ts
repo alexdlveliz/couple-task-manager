@@ -56,6 +56,7 @@ export function useShoppingSync(
   const [queueState, setQueueState] = useState<QueueState>(empty);
   const [localIntents, setLocalIntents] = useState<ShoppingCheckIntent[]>([]);
   const queueRef = useRef<QueueState>(empty);
+  const localIntentsRef = useRef<ShoppingCheckIntent[]>([]);
   const [state, setState] = useState<"loading" | "fresh" | "stale">("loading");
   const [storageFailed, setStorageFailed] = useState(false);
   const [checkError, setCheckError] = useState("");
@@ -319,6 +320,7 @@ export function useShoppingSync(
       checked,
     };
     const epoch = epochRef.current;
+    localIntentsRef.current = [...localIntentsRef.current, intent];
     setLocalIntents((current) => [...current, intent]);
     try {
       let generation = generationRef.current;
@@ -337,6 +339,9 @@ export function useShoppingSync(
       if (epochRef.current !== epoch || !restorationAllowed(uid))
         throw new Error("Session invalidated");
       applyQueue({ queue: q.queue, ack: q.ack, streamId: q.streamId });
+      localIntentsRef.current = localIntentsRef.current.filter(
+        (entry) => entry !== intent,
+      );
       setLocalIntents((current) => {
         const index = current.indexOf(intent);
         if (index < 0) return current;
@@ -351,6 +356,9 @@ export function useShoppingSync(
       }
       void sendRef.current();
     } catch {
+      localIntentsRef.current = localIntentsRef.current.filter(
+        (entry) => entry !== intent,
+      );
       setLocalIntents((current) => {
         const index = current.indexOf(intent);
         if (index < 0) return current;
@@ -394,6 +402,15 @@ export function useShoppingSync(
     pendingMessage: shoppingQueueMessage(effectiveQueue),
     checkError,
     check,
+    hasPending: async (listId: string) => {
+      if (localIntentsRef.current.some((entry) => entry.listId === listId))
+        return true;
+      const q = await readShoppingQueueState(project, uid);
+      return (
+        q.queue.some((entry) => entry.listId === listId) ||
+        localIntentsRef.current.some((entry) => entry.listId === listId)
+      );
+    },
     retryChecks: sendChecks,
     refresh: (revision?: number) => refreshRef.current(revision),
   };

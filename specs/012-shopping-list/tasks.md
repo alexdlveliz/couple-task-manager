@@ -98,14 +98,14 @@ Paths are repository-relative. [P] marks independent work within a group. Run ea
 
 ### Tests
 
-- [ ] T035 [P] [US4] Specify guarded deletion, stale versions, unchecked predicates, missing lists, cascade scope and authorization in tests/integration/shopping-finish.test.ts.
-- [ ] T036 [P] [US4] Specify modal focus, cancellation, stale prompts, queued checks, remote removal and replay against finished lists in tests/browser/shopping-finish.spec.ts.
+- [X] T035 [P] [US4] Specify guarded deletion, stale versions, unchecked predicates, missing lists, cascade scope and authorization in tests/integration/shopping-finish.test.ts.
+- [X] T036 [P] [US4] Specify modal focus, cancellation, stale prompts, queued checks, remote removal and replay against finished lists in tests/browser/shopping-finish.spec.ts.
 
 ### Implementation
 
-- [ ] T037 [P] [US4] Implement POST /lists/{id}/finish in src/worker/shopping.ts with version and confirmIncomplete. Check stale before incomplete, guard the delete itself and atomically cascade items and advance revision. Return distinct 409 outcomes and leave templates untouched.
-- [ ] T038 [P] [US4] Add finish requests and typed stale, incomplete and missing outcomes in src/client/shopping-api.ts.
-- [ ] T039 [US4] Integrate Finalizar lista in src/client/Shopping.tsx with the existing alert dialog. Capture the displayed version, recheck local pending work before submission and confirmation, block offline use and require fresh selection after synchronization or stale refresh. Close outdated prompts, explain remote removal and return to overview. Run T035–T036 (FR-008).
+- [X] T037 [P] [US4] Implement POST /lists/{id}/finish in src/worker/shopping.ts with version and confirmIncomplete. Check stale before incomplete, guard the delete itself and atomically cascade items and advance revision. Return distinct 409 outcomes and leave templates untouched.
+- [X] T038 [P] [US4] Add finish requests and typed stale, incomplete and missing outcomes in src/client/shopping-api.ts.
+- [X] T039 [US4] Integrate Finalizar lista in src/client/Shopping.tsx with the existing alert dialog. Capture the displayed version, recheck local pending work before submission and confirmation, block offline use and require fresh selection after synchronization or stale refresh. Close outdated prompts, explain remote removal and return to overview. Run T035–T036 (FR-008).
 
 **Checkpoint** — SC-004 passes. No finished list reappears and a missing target never blocks subsequent replay.
 

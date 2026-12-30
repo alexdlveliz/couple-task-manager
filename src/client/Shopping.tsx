@@ -1,10 +1,17 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ShoppingDetails, ShoppingItem } from "../shared/shopping";
 import { ApiError, type createApi } from "./api";
 import { ShoppingChecklist } from "./ShoppingChecklist";
 import { ShoppingItemForm, ShoppingNameForm } from "./ShoppingForms";
 import { ShoppingTemplates } from "./ShoppingTemplates";
 import { Button } from "./components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogCancel,
+} from "./components/ui/alert-dialog";
 import { NativeSelect } from "./components/ui/native-select";
 import { useShoppingSync } from "./shopping-sync";
 
@@ -35,6 +42,10 @@ export function Shopping({
   const [savingTemplate, setSavingTemplate] = useState(false);
   const [templateChoice, setTemplateChoice] = useState("");
   const [error, setError] = useState("");
+  const [finishSelection, setFinishSelection] = useState<{
+    id: string;
+    version: number;
+  } | null>(null);
   const [retryAfterConflict, setRetryAfterConflict] = useState(false);
   const ambiguousCreate = useRef(false);
   const list = sync.snapshot?.collections.find(
@@ -100,6 +111,69 @@ export function Shopping({
   const pendingIds = new Set(
     sync.pending.filter((p) => p.listId === list?.id).map((p) => p.itemId),
   );
+  const finishCurrent = async (
+    choice: { id: string; version: number },
+    confirmed: boolean,
+  ) => {
+    setFinishSelection(null);
+    try {
+      if (!online || !navigator.onLine)
+        throw new Error("Necesitas conexión para finalizar la lista.");
+      if (await sync.hasPending(choice.id))
+        throw new Error(
+          "Hay cambios pendientes de sincronizar. Espera y vuelve a seleccionar Finalizar lista.",
+        );
+      const result = await sync.api.finishList(
+        choice.id,
+        choice.version,
+        confirmed,
+      );
+      if (result.kind !== "finished") {
+        await sync.refresh();
+        setError(
+          result.kind === "missing"
+            ? "Esta lista ya no está disponible."
+            : "La lista cambió. Revisa la versión actualizada y vuelve a seleccionar Finalizar lista.",
+        );
+        return;
+      }
+      setSelected(null);
+      setEditor(null);
+      setError("");
+      await sync.refresh(result.revision);
+    } catch (e) {
+      if (e instanceof ApiError && (e.status === 409 || e.status === 404)) {
+        await sync.refresh();
+        setError(
+          e.status === 404
+            ? "Esta lista ya no está disponible."
+            : "La lista cambió. Revisa la versión actualizada y vuelve a seleccionar Finalizar lista.",
+        );
+      } else
+        setError(
+          e instanceof Error ? e.message : "No se pudo finalizar la lista.",
+        );
+    }
+  };
+  const promptValid =
+    finishSelection &&
+    list?.id === finishSelection.id &&
+    list.version === finishSelection.version &&
+    !pendingIds.size &&
+    online;
+  useEffect(() => {
+    if (finishSelection && !promptValid) {
+      const timer = setTimeout(() => {
+        setFinishSelection(null);
+        setError(
+          "La lista cambió o tiene cambios pendientes. Revísala y vuelve a seleccionar Finalizar lista.",
+        );
+      }, 0);
+      return () => {
+        clearTimeout(timer);
+      };
+    }
+  }, [finishSelection, promptValid]);
   return (
     <section
       className="mx-auto max-w-3xl p-5 pb-28"
@@ -108,6 +182,38 @@ export function Shopping({
       <h2 id="shopping-title" className="text-2xl font-bold">
         Compras
       </h2>
+      <AlertDialog
+        open={!!promptValid}
+        onOpenChange={(open) => {
+          if (!open) setFinishSelection(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogTitle>La lista está incompleta</AlertDialogTitle>
+          <AlertDialogDescription>
+            Hay productos sin marcar. Si finalizas, se eliminará la lista.
+          </AlertDialogDescription>
+          <div className="mt-4 flex gap-2">
+            <AlertDialogCancel asChild>
+              <Button type="button">Volver a la lista</Button>
+            </AlertDialogCancel>
+            <Button
+              type="button"
+              onClick={() => {
+                if (finishSelection) void finishCurrent(finishSelection, true);
+              }}
+            >
+              Finalizar lista
+            </Button>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
+      {finishSelection && !promptValid && (
+        <p role="status">
+          La lista cambió o tiene cambios pendientes. Vuelve a seleccionar
+          Finalizar lista.
+        </p>
+      )}
       {sync.state === "loading" && online && <p>Cargando compras…</p>}
       {(sync.state === "stale" || !online) && (
         <p role="status">Los datos pueden estar desactualizados.</p>
@@ -168,7 +274,7 @@ export function Shopping({
           }}
         />
       )}
-      {!view && !selected && (
+      {!view && (!selected || (!list && !!sync.snapshot)) && (
         <>
           <div className="my-5 flex items-center justify-between">
             <h3 className="text-xl font-semibold">Todas las listas</h3>
@@ -459,6 +565,31 @@ export function Shopping({
               });
             }}
           />
+          <Button
+            type="button"
+            disabled={!online}
+            onClick={() => {
+              const choice = { id: list.id, version: list.version };
+              setError("");
+              void (async () => {
+                try {
+                  if (await sync.hasPending(list.id)) {
+                    setError(
+                      "Hay cambios pendientes de sincronizar. Espera y vuelve a seleccionar Finalizar lista.",
+                    );
+                    return;
+                  }
+                  if (list.items.some((item) => !item.checked))
+                    setFinishSelection(choice);
+                  else await finishCurrent(choice, false);
+                } catch {
+                  setError("No se pudo comprobar los cambios pendientes.");
+                }
+              })();
+            }}
+          >
+            Finalizar lista
+          </Button>
         </>
       )}
     </section>

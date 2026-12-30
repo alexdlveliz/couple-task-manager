@@ -55,6 +55,39 @@ export function createShoppingApi(api: Api) {
       return data;
     },
     createList: (name: string) => mutation("/lists", "POST", { name }),
+    createListFromTemplate: (
+      name: string,
+      sourceId: string,
+      sourceVersion: number,
+    ) => mutation("/lists", "POST", { name, sourceId, sourceVersion }),
+    createTemplate: (name: string) => mutation("/templates", "POST", { name }),
+    createTemplateFromList: (
+      name: string,
+      sourceId: string,
+      sourceVersion: number,
+    ) => mutation("/templates", "POST", { name, sourceId, sourceVersion }),
+    renameTemplate: (id: string, name: string, nameVersion: number) =>
+      mutation(`/templates/${id}`, "PATCH", { name, nameVersion }),
+    addTemplateItem: (id: string, details: ShoppingDetails) =>
+      mutation(`/templates/${id}/items`, "POST", details),
+    editTemplateItem: (
+      id: string,
+      itemId: string,
+      details: ShoppingDetails,
+      detailVersion: number,
+    ) =>
+      mutation(`/templates/${id}/items/${itemId}`, "PATCH", {
+        ...details,
+        detailVersion,
+      }),
+    deleteTemplateItem: (id: string, itemId: string, detailVersion: number) =>
+      mutation(`/templates/${id}/items/${itemId}`, "DELETE", undefined, {
+        "If-Match": `"${String(detailVersion)}"`,
+      }),
+    deleteTemplate: (id: string, version: number) =>
+      mutation(`/templates/${id}`, "DELETE", undefined, {
+        "If-Match": `"${String(version)}"`,
+      }),
     renameList: (id: string, name: string, nameVersion: number) =>
       mutation(`/lists/${id}`, "PATCH", { name, nameVersion }),
     addItem: (id: string, details: ShoppingDetails) =>

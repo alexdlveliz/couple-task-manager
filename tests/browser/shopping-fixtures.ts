@@ -16,9 +16,11 @@ export const test = base.extend<ShoppingPages>({
       const names = new Set<string>();
       const observe = (context: BrowserContext) => {
         context.on("request", (request) => {
+          const url = new URL(request.url());
           if (
             request.method() === "POST" &&
-            request.url().endsWith("/api/shopping/lists")
+            (url.pathname === "/api/shopping/lists" ||
+              url.pathname === "/api/shopping/templates")
           ) {
             try {
               const data: unknown = request.postDataJSON();
@@ -31,10 +33,10 @@ export const test = base.extend<ShoppingPages>({
               )
                 names.add(data.name.trim());
             } catch {
-              /* Invalid requests cannot create a named list. */
+              /* Invalid requests cannot create a named collection. */
             }
           }
-          if (request.method() !== "PUT" || !request.url().endsWith("/checked"))
+          if (request.method() !== "PUT" || !url.pathname.endsWith("/checked"))
             return;
           try {
             const data: unknown = request.postDataJSON();
@@ -51,9 +53,11 @@ export const test = base.extend<ShoppingPages>({
           }
         });
         context.on("response", async (response) => {
+          const path = new URL(response.url()).pathname;
           if (
             response.request().method() !== "POST" ||
-            !response.url().endsWith("/api/shopping/lists") ||
+            (path !== "/api/shopping/lists" &&
+              path !== "/api/shopping/templates") ||
             response.status() !== 201
           )
             return;

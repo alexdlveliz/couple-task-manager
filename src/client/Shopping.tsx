@@ -3,7 +3,9 @@ import type { ShoppingDetails, ShoppingItem } from "../shared/shopping";
 import { ApiError, type createApi } from "./api";
 import { ShoppingChecklist } from "./ShoppingChecklist";
 import { ShoppingItemForm, ShoppingNameForm } from "./ShoppingForms";
+import { ShoppingTemplates } from "./ShoppingTemplates";
 import { Button } from "./components/ui/button";
+import { NativeSelect } from "./components/ui/native-select";
 import { useShoppingSync } from "./shopping-sync";
 
 type Editor =
@@ -11,6 +13,10 @@ type Editor =
   | { kind: "rename"; nameVersion: number }
   | { kind: "edit"; item: ShoppingItem }
   | null;
+type RunAction = (
+  work: () => Promise<{ revision: number }>,
+  options?: { expected?: "create" | "add"; onSuccess?: () => void },
+) => Promise<void>;
 export function Shopping({
   uid,
   api,
@@ -24,7 +30,10 @@ export function Shopping({
 }) {
   const sync = useShoppingSync(uid, api, active, online);
   const [selected, setSelected] = useState<string | null>(null);
+  const [view, setView] = useState<"templates" | null>(null);
   const [editor, setEditor] = useState<Editor>(null);
+  const [savingTemplate, setSavingTemplate] = useState(false);
+  const [templateChoice, setTemplateChoice] = useState("");
   const [error, setError] = useState("");
   const [retryAfterConflict, setRetryAfterConflict] = useState(false);
   const ambiguousCreate = useRef(false);
@@ -33,16 +42,12 @@ export function Shopping({
   );
   const lists =
     sync.snapshot?.collections.filter((c) => c.kind === "list") ?? [];
-  async function action(
-    work: () => Promise<{ revision: number }>,
-    expected?: "create" | "rename" | "add" | "edit",
-  ) {
+  const templates =
+    sync.snapshot?.collections.filter((c) => c.kind === "template") ?? [];
+  const run: RunAction = async (work, options) => {
     if (!online || !navigator.onLine)
       throw new Error("Necesitas conexión para modificar las listas.");
-    if (
-      ambiguousCreate.current &&
-      (expected === "create" || expected === "add")
-    ) {
+    if (ambiguousCreate.current && options?.expected) {
       await sync.api.read();
       await sync.refresh();
       ambiguousCreate.current = false;
@@ -52,8 +57,7 @@ export function Shopping({
     }
     try {
       const result = await work();
-      if (expected)
-        setEditor((current) => (current?.kind === expected ? null : current));
+      options?.onSuccess?.();
       setRetryAfterConflict(false);
       setError("");
       await sync.refresh(result.revision);
@@ -62,13 +66,13 @@ export function Shopping({
         await sync.refresh();
         setRetryAfterConflict(true);
         setError(
-          "Los datos guardados cambiaron. Revisa los valores antes de volver a guardar.",
+          "Los datos cambiaron. Revisa los valores antes de volver a guardar.",
         );
       }
       if (
         e instanceof ApiError &&
         (e.status === 0 || e.status >= 500) &&
-        (expected === "create" || expected === "add")
+        options?.expected
       ) {
         ambiguousCreate.current = true;
         await sync.refresh();
@@ -78,6 +82,19 @@ export function Shopping({
       }
       throw e;
     }
+  };
+  async function action(
+    work: () => Promise<{ revision: number }>,
+    expected?: "create" | "rename" | "add" | "edit",
+  ) {
+    await run(work, {
+      expected:
+        expected === "create" || expected === "add" ? expected : undefined,
+      onSuccess: () => {
+        if (expected)
+          setEditor((current) => (current?.kind === expected ? null : current));
+      },
+    });
   }
   const items = list?.items ?? [];
   const pendingIds = new Set(
@@ -133,7 +150,25 @@ export function Shopping({
           </Button>
         </p>
       )}
-      {!selected && (
+      {view === "templates" && (
+        <ShoppingTemplates
+          api={sync.api}
+          templates={templates}
+          online={online}
+          run={run}
+          retryAfterConflict={retryAfterConflict}
+          clearConflict={() => {
+            setRetryAfterConflict(false);
+            setError("");
+          }}
+          refresh={sync.refresh}
+          onBack={() => {
+            setView(null);
+            setError("");
+          }}
+        />
+      )}
+      {!view && !selected && (
         <>
           <div className="my-5 flex items-center justify-between">
             <h3 className="text-xl font-semibold">Todas las listas</h3>
@@ -141,6 +176,9 @@ export function Shopping({
               type="button"
               disabled={!online}
               onClick={() => {
+                setRetryAfterConflict(false);
+                setError("");
+                setTemplateChoice("");
                 setEditor({ kind: "create" });
               }}
             >
@@ -148,14 +186,53 @@ export function Shopping({
             </Button>
           </div>
           {editor?.kind === "create" && (
-            <ShoppingNameForm
-              cancel={() => {
-                setEditor(null);
-              }}
-              submit={(name) =>
-                action(() => sync.api.createList(name), "create")
-              }
-            />
+            <div className="my-4 grid gap-4">
+              {!!templates.length && (
+                <label>
+                  Plantilla
+                  <NativeSelect
+                    className="block w-full rounded border p-2"
+                    value={templateChoice}
+                    onChange={(e) => {
+                      setTemplateChoice(e.target.value);
+                    }}
+                  >
+                    <option value="">Lista en blanco</option>
+                    {templates.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </NativeSelect>
+                </label>
+              )}
+              <ShoppingNameForm
+                cancel={() => {
+                  setEditor(null);
+                  setTemplateChoice("");
+                }}
+                submit={(name) => {
+                  const source = templates.find((c) => c.id === templateChoice);
+                  return run(
+                    () =>
+                      source
+                        ? sync.api.createListFromTemplate(
+                            name,
+                            source.id,
+                            source.version,
+                          )
+                        : sync.api.createList(name),
+                    {
+                      expected: "create",
+                      onSuccess: () => {
+                        setEditor(null);
+                        setTemplateChoice("");
+                      },
+                    },
+                  );
+                }}
+              />
+            </div>
           )}{" "}
           {!lists.length && sync.snapshot && (
             <p>Aún no hay listas. Crea una para empezar.</p>
@@ -190,9 +267,28 @@ export function Shopping({
               );
             })}
           </ul>
+          <ul className="mt-3 grid gap-3">
+            <li>
+              <button
+                className="w-full rounded border p-4 text-left"
+                onClick={() => {
+                  setView("templates");
+                  setEditor(null);
+                }}
+              >
+                <span className="block break-words font-semibold">
+                  Plantillas
+                </span>
+                <span>
+                  {templates.length}{" "}
+                  {templates.length === 1 ? "plantilla" : "plantillas"}
+                </span>
+              </button>
+            </li>
+          </ul>
         </>
       )}
-      {list && (
+      {!view && list && (
         <>
           <div className="my-5 flex flex-wrap gap-2">
             <Button
@@ -200,6 +296,7 @@ export function Shopping({
               onClick={() => {
                 setSelected(null);
                 setEditor(null);
+                setSavingTemplate(false);
               }}
             >
               Todas las listas
@@ -223,10 +320,46 @@ export function Shopping({
             >
               Añadir producto
             </Button>
+            <Button
+              type="button"
+              disabled={!online}
+              onClick={() => {
+                setRetryAfterConflict(false);
+                setError("");
+                setSavingTemplate(true);
+              }}
+            >
+              Guardar como plantilla
+            </Button>
           </div>
           <h3 className="break-words font-[Georgia] text-xl font-semibold">
             {list.name}
           </h3>
+          {savingTemplate && (
+            <div className="my-4">
+              <ShoppingNameForm
+                cancel={() => {
+                  setSavingTemplate(false);
+                }}
+                submit={(name) =>
+                  run(
+                    () =>
+                      sync.api.createTemplateFromList(
+                        name,
+                        list.id,
+                        list.version,
+                      ),
+                    {
+                      expected: "create",
+                      onSuccess: () => {
+                        setSavingTemplate(false);
+                      },
+                    },
+                  )
+                }
+              />
+            </div>
+          )}
           {editor?.kind === "rename" && (
             <div className="my-4 grid gap-4 sm:grid-cols-2">
               <p className="rounded border p-3">Nombre guardado: {list.name}</p>

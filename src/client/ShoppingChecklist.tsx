@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { ShoppingItem } from "../shared/shopping";
+import { shoppingItemDetails } from "./ShoppingForms";
 import { Button } from "./components/ui/button";
 export function ShoppingChecklist({
   items,
@@ -47,15 +48,9 @@ export function ShoppingChecklist({
           </label>
           <div className="min-w-0 flex-1 break-words">
             <span>{item.name}</span>
-            {(item.quantity || item.measure || item.note) && (
+            {shoppingItemDetails(item) && (
               <p className="text-sm text-slate-600">
-                {[
-                  item.quantity,
-                  item.measure === "Otro" ? item.customMeasure : item.measure,
-                  item.note,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
+                {shoppingItemDetails(item)}
               </p>
             )}
             {pendingIds.has(item.id) && (

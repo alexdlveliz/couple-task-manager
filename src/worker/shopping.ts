@@ -12,6 +12,12 @@ type ItemRow = Omit<ShoppingItem, "checked"> & {
   collectionId: string;
   checked: number | null;
 };
+type Group = "list" | "template";
+
+// RFC 4122 v4 identifier generated inside SQLite so set-based copies stay atomic.
+const freshUuidSql =
+  "(lower(hex(randomblob(4))) || '-' || lower(hex(randomblob(2))) || '-4' || substr(lower(hex(randomblob(2))),2) || '-a' || substr(lower(hex(randomblob(2))),2) || '-' || lower(hex(randomblob(6))))";
+
 export async function shoppingResponse(
   db: D1Database,
   uid: string,
@@ -19,7 +25,10 @@ export async function shoppingResponse(
   path: string,
   readBody: () => Promise<unknown>,
 ): Promise<Response | undefined> {
-  if (path.startsWith("/api/shopping/lists"))
+  if (
+    path.startsWith("/api/shopping/lists") ||
+    path.startsWith("/api/shopping/templates")
+  )
     return shoppingWrite(db, uid, request, path, readBody);
   if (path !== "/api/shopping" && path !== "/api/shopping/") return undefined;
   if (request.method !== "GET")
@@ -81,7 +90,7 @@ function missing(): never {
   throw new ApiFailure(
     404,
     "NOT_FOUND",
-    "La lista o el producto ya no existe.",
+    "La lista, la plantilla o el producto ya no existe.",
   );
 }
 function conflict(code = "STALE"): never {
@@ -98,6 +107,24 @@ function object(value: unknown): Record<string, unknown> {
 function fields(value: Record<string, unknown>, allowed: string[]) {
   if (Object.keys(value).some((key) => !allowed.includes(key))) invalid();
 }
+async function rejectBody(request: Request) {
+  const reader = request.body?.getReader();
+  if (reader) {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value.length) {
+        await reader.cancel();
+        invalid();
+      }
+    }
+  }
+}
+function quotedVersion(request: Request): number {
+  const match = /^"([1-9][0-9]*)"$/.exec(request.headers.get("If-Match") ?? "");
+  if (!match) invalid();
+  return Number(match[1]);
+}
 async function shoppingWrite(
   db: D1Database,
   uid: string,
@@ -106,16 +133,18 @@ async function shoppingWrite(
   readBody: () => Promise<unknown>,
 ): Promise<Response> {
   const route =
-    /^\/api\/shopping\/lists(?:\/([0-9a-f-]+)(?:\/items(?:\/([0-9a-f-]+)(\/checked)?)?)?)?$/i.exec(
+    /^\/api\/shopping\/(lists|templates)(?:\/([0-9a-f-]+)(?:\/items(?:\/([0-9a-f-]+)(\/checked)?)?)?)?$/i.exec(
       path,
     );
   if (
     !route ||
-    (route[1] && !uuid.test(route[1])) ||
-    (route[2] && !uuid.test(route[2]))
+    (route[2] && !uuid.test(route[2])) ||
+    (route[3] && !uuid.test(route[3]))
   )
     missing();
-  const [, listId, itemId, checkedPath] = route;
+  const [, segment, collectionId, itemId, checkedPath] = route;
+  const group: Group = segment === "lists" ? "list" : "template";
+  const opposite: Group = group === "list" ? "template" : "list";
   const revision = db.prepare(
     "SELECT revision FROM shopping_revision WHERE singleton=1",
   );
@@ -131,15 +160,15 @@ async function shoppingWrite(
         const existing = itemId
           ? await db
               .prepare(
-                "SELECT i.id FROM shopping_items i JOIN shopping_collections c ON c.id=i.collection_id WHERE i.id=? AND c.id=? AND c.kind='list'",
+                "SELECT i.id FROM shopping_items i JOIN shopping_collections c ON c.id=i.collection_id WHERE i.id=? AND c.id=? AND c.kind=?",
               )
-              .bind(itemId, listId)
+              .bind(itemId, collectionId, group)
               .first()
           : await db
               .prepare(
-                "SELECT id FROM shopping_collections WHERE id=? AND kind='list'",
+                "SELECT id FROM shopping_collections WHERE id=? AND kind=?",
               )
-              .bind(listId)
+              .bind(collectionId, group)
               .first();
         if (existing) conflict();
       }
@@ -153,26 +182,79 @@ async function shoppingWrite(
       { status: id ? 201 : 200, headers },
     );
   };
-  if (request.method === "POST" && !listId) {
+  if (request.method === "POST" && !collectionId) {
     const data = object(await readBody());
-    fields(data, ["name"]);
     let name: string;
     try {
       name = parseShoppingName(data.name);
     } catch {
       invalid();
     }
+    const sourceId = data.sourceId;
+    const sourceVersion = data.sourceVersion;
+    if (sourceId !== undefined || sourceVersion !== undefined) {
+      fields(data, ["name", "sourceId", "sourceVersion"]);
+      if (
+        typeof sourceId !== "string" ||
+        !uuid.test(sourceId) ||
+        !Number.isSafeInteger(sourceVersion) ||
+        (sourceVersion as number) < 1
+      )
+        invalid();
+      const id = crypto.randomUUID();
+      const [inserted, , , rev] = await db.batch([
+        db
+          .prepare(
+            "INSERT INTO shopping_collections (id,kind,name) SELECT ?,?,? WHERE EXISTS (SELECT 1 FROM shopping_collections WHERE id=? AND kind=? AND version=?)",
+          )
+          .bind(id, group, name, sourceId, opposite, sourceVersion),
+        db
+          .prepare(
+            `INSERT INTO shopping_items (id,collection_id,name,quantity,measure,custom_measure,note,checked) SELECT ${freshUuidSql},?,i.name,i.quantity,i.measure,i.custom_measure,i.note,? FROM shopping_items i WHERE i.collection_id=? AND EXISTS (SELECT 1 FROM shopping_collections WHERE id=? AND kind=? AND version=?)`,
+          )
+          .bind(
+            id,
+            group === "list" ? 0 : null,
+            sourceId,
+            sourceId,
+            opposite,
+            sourceVersion,
+          ),
+        db
+          .prepare(
+            "UPDATE shopping_collections SET version=1, name_version=1 WHERE id=?",
+          )
+          .bind(id),
+        revision,
+      ]);
+      if (!inserted.meta.changes) {
+        const source = await db
+          .prepare("SELECT id FROM shopping_collections WHERE id=? AND kind=?")
+          .bind(sourceId, opposite)
+          .first();
+        if (source) conflict();
+        missing();
+      }
+      return Response.json(
+        {
+          id,
+          revision: (rev.results[0] as { revision: number }).revision,
+        },
+        { status: 201, headers },
+      );
+    }
+    fields(data, ["name"]);
     const id = crypto.randomUUID();
     return finish(
       db
         .prepare(
-          "INSERT INTO shopping_collections (id,kind,name) VALUES (?,'list',?)",
+          "INSERT INTO shopping_collections (id,kind,name) VALUES (?,?,?)",
         )
-        .bind(id, name),
+        .bind(id, group, name),
       id,
     );
   }
-  if (!listId) missing();
+  if (!collectionId) missing();
   if (request.method === "PATCH" && !itemId && !path.endsWith("/items")) {
     const data = object(await readBody());
     fields(data, ["name", "nameVersion"]);
@@ -190,13 +272,26 @@ async function shoppingWrite(
     return finish(
       db
         .prepare(
-          "UPDATE shopping_collections SET name=?, name_version=name_version+1, version=version+1 WHERE id=? AND kind='list' AND name_version=?",
+          "UPDATE shopping_collections SET name=?, name_version=name_version+1, version=version+1 WHERE id=? AND kind=? AND name_version=?",
         )
-        .bind(name, listId, data.nameVersion),
+        .bind(name, collectionId, group, data.nameVersion),
       undefined,
       true,
     );
   }
+  if (request.method === "DELETE" && !itemId && group === "template") {
+    await rejectBody(request);
+    return finish(
+      db
+        .prepare(
+          "DELETE FROM shopping_collections WHERE id=? AND kind='template' AND version=?",
+        )
+        .bind(collectionId, quotedVersion(request)),
+      undefined,
+      true,
+    );
+  }
+  if (checkedPath && itemId && group === "template") missing();
   if (checkedPath && itemId && request.method === "PUT") {
     const data = object(await readBody());
     fields(data, ["checked", "streamId", "sequence"]);
@@ -222,9 +317,9 @@ async function shoppingWrite(
         .bind(
           data.checked ? 1 : 0,
           itemId,
-          listId,
+          collectionId,
           data.checked ? 1 : 0,
-          listId,
+          collectionId,
           uid,
           data.streamId,
           sequence - 1,
@@ -233,7 +328,7 @@ async function shoppingWrite(
         .prepare(
           `UPDATE shopping_streams SET last_sequence=?, last_outcome=CASE WHEN EXISTS (SELECT 1 FROM shopping_items i JOIN shopping_collections c ON c.id=i.collection_id WHERE i.id=? AND i.collection_id=? AND c.kind='list') THEN 'applied' ELSE 'missing' END WHERE partner_uid=? AND stream_id=? AND last_sequence=? RETURNING last_sequence AS lastSequence,last_outcome AS lastOutcome`,
         )
-        .bind(sequence, itemId, listId, uid, data.streamId, sequence - 1),
+        .bind(sequence, itemId, collectionId, uid, data.streamId, sequence - 1),
       revision,
     ]);
     void initial;
@@ -259,27 +354,19 @@ async function shoppingWrite(
     );
   }
   if (itemId && !checkedPath && request.method === "DELETE") {
-    const reader = request.body?.getReader();
-    if (reader) {
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (value.length) {
-          await reader.cancel();
-          invalid();
-        }
-      }
-    }
-    const match = /^"([1-9][0-9]*)"$/.exec(
-      request.headers.get("If-Match") ?? "",
-    );
-    if (!match) invalid();
+    await rejectBody(request);
     return finish(
       db
         .prepare(
-          "DELETE FROM shopping_items WHERE id=? AND collection_id=? AND detail_version=? AND EXISTS (SELECT 1 FROM shopping_collections WHERE id=? AND kind='list')",
+          "DELETE FROM shopping_items WHERE id=? AND collection_id=? AND detail_version=? AND EXISTS (SELECT 1 FROM shopping_collections WHERE id=? AND kind=?)",
         )
-        .bind(itemId, listId, Number(match[1]), listId),
+        .bind(
+          itemId,
+          collectionId,
+          quotedVersion(request),
+          collectionId,
+          group,
+        ),
       undefined,
       true,
     );
@@ -310,9 +397,16 @@ async function shoppingWrite(
       return finish(
         db
           .prepare(
-            "INSERT INTO shopping_items (id,collection_id,name,quantity,measure,custom_measure,note,checked) SELECT ?,?,?,?,?,?,?,0 WHERE EXISTS (SELECT 1 FROM shopping_collections WHERE id=? AND kind='list')",
+            "INSERT INTO shopping_items (id,collection_id,name,quantity,measure,custom_measure,note,checked) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM shopping_collections WHERE id=? AND kind=?)",
           )
-          .bind(id, listId, ...values, listId),
+          .bind(
+            id,
+            collectionId,
+            ...values,
+            group === "list" ? 0 : null,
+            collectionId,
+            group,
+          ),
         id,
       );
     }
@@ -320,9 +414,9 @@ async function shoppingWrite(
     return finish(
       db
         .prepare(
-          "UPDATE shopping_items SET name=?,quantity=?,measure=?,custom_measure=?,note=?,detail_version=detail_version+1 WHERE id=? AND collection_id=? AND detail_version=? AND EXISTS (SELECT 1 FROM shopping_collections WHERE id=? AND kind='list')",
+          "UPDATE shopping_items SET name=?,quantity=?,measure=?,custom_measure=?,note=?,detail_version=detail_version+1 WHERE id=? AND collection_id=? AND detail_version=? AND EXISTS (SELECT 1 FROM shopping_collections WHERE id=? AND kind=?)",
         )
-        .bind(...values, itemId, listId, version, listId),
+        .bind(...values, itemId, collectionId, version, collectionId, group),
       undefined,
       true,
     );

@@ -10,6 +10,16 @@ import { Input } from "./components/ui/input";
 import { NativeSelect } from "./components/ui/native-select";
 import { Textarea } from "./components/ui/textarea";
 
+export function shoppingItemDetails(item: ShoppingItem): string {
+  return [
+    item.quantity,
+    item.measure === "Otro" ? item.customMeasure : item.measure,
+    item.note,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 export function ShoppingNameForm({
   initial = "",
   submit,

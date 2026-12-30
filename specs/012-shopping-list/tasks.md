@@ -77,16 +77,16 @@ Paths are repository-relative. [P] marks independent work within a group. Run ea
 
 ### Tests
 
-- [ ] T028 [P] [US2] Specify template CRUD, independent concurrent edits, guarded copy rollback, stale sources and authorization in tests/integration/shopping-templates.test.ts.
-- [ ] T029 [P] [US2] Specify direct template creation, both copy directions, independent edits, deletion and automatic partner visibility in tests/browser/shopping-templates.spec.ts.
+- [X] T028 [P] [US2] Specify template CRUD, independent concurrent edits, guarded copy rollback, stale sources and authorization in tests/integration/shopping-templates.test.ts.
+- [X] T029 [P] [US2] Specify direct template creation, both copy directions, independent edits, deletion and automatic partner visibility in tests/browser/shopping-templates.spec.ts.
 
 ### Implementation
 
-- [ ] T030 [US2] Extend src/worker/shopping.ts with template and item routes, quoted collection version on template deletion and nameVersion/detailVersion conflicts scoped to the changed name or item. Preserve independent edits and enforce online authorization.
-- [ ] T031 [US2] Implement opposite-kind sourceId/sourceVersion copies in src/worker/shopping.ts with guarded parent creation and set-based item insertion in one D1 batch. “Use fresh IDs for copies, preserving all details and resetting versions and checked state. Reject stale source versions before any copy.” Prevent partial copies on zero-row guards.
-- [ ] T032 [P] [US2] Add template CRUD and copy requests in src/client/shopping-api.ts with stale-source refresh and draft preservation.
-- [ ] T033 [P] [US2] Build Plantillas management in src/client/ShoppingTemplates.tsx using shared forms, Spanish empty/error states, explicit conflict review and online-only controls.
-- [ ] T034 [US2] Wire Plantillas, blank or template creation under Nueva lista and Guardar como plantilla in src/client/Shopping.tsx. Run T028–T029 and verify both partners complete the copy flow in under two minutes (FR-006–007, FR-012, FR-016).
+- [X] T030 [US2] Extend src/worker/shopping.ts with template and item routes, quoted collection version on template deletion and nameVersion/detailVersion conflicts scoped to the changed name or item. Preserve independent edits and enforce online authorization.
+- [X] T031 [US2] Implement opposite-kind sourceId/sourceVersion copies in src/worker/shopping.ts with guarded parent creation and set-based item insertion in one D1 batch. “Use fresh IDs for copies, preserving all details and resetting versions and checked state. Reject stale source versions before any copy.” Prevent partial copies on zero-row guards.
+- [X] T032 [P] [US2] Add template CRUD and copy requests in src/client/shopping-api.ts with stale-source refresh and draft preservation.
+- [X] T033 [P] [US2] Build Plantillas management in src/client/ShoppingTemplates.tsx using shared forms, Spanish empty/error states, explicit conflict review and online-only controls.
+- [X] T034 [US2] Wire Plantillas, blank or template creation under Nueva lista and Guardar como plantilla in src/client/Shopping.tsx. Run T028–T029 and verify both partners complete the copy flow in under two minutes (FR-006–007, FR-012, FR-016).
 
 **Checkpoint** — SC-005 and template synchronization in SC-002 pass independently of finishing.
 

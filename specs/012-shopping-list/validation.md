@@ -32,6 +32,20 @@ Checks run:
 - `pnpm run test:unit` (`unit-workflows` project) did not pass while the Firebase Auth emulator occupied port 9099: `tests/unit/make-serve.test.ts` and `tests/unit/make-test.test.ts` failed with `Port 9099 is unavailable`. The port-free `unit` project passed.
 - Fixture cleanup deleted all UUID-named test lists and observed stream cursors. A before/after `shopping_streams` comparison around additional test runs confirmed no test stream rows remained. Pre-existing local D1 rows (the `Testing` list and six earlier stream cursors) were left untouched. The Worker preview and Auth emulator processes were stopped after verification.
 
+## Phase 5 local validation
+
+On 2026-12-30, Phase 5 (`T028`–`T034`) added reusable templates (`Plantillas`), list-to-template (`Guardar como plantilla`) and template-to-list (`Nueva lista`) atomic copies, independent `nameVersion`/`detailVersion` conflict handling, quoted `If-Match` template deletion, and online-only template controls.
+
+Integration coverage (`tests/integration/shopping-templates.test.ts`) exercises template CRUD, independent concurrent name vs. item edits, mixed-status list-to-template and template-to-list copies with fresh UUIDs and reset versions/checked states, template deletion isolation, stale/missing/cross-kind copy rejections, and partner authorization.
+
+Browser coverage (`tests/browser/shopping-templates.spec.ts`) exercises both partner accounts sharing templates, saving a mixed-status list as a template, creating a new list from a template with unchecked items, independent template edits, deletion confirmation and partner visibility, concurrent item and rename stale conflicts with draft preservation and explicit retry, and offline disabled template controls.
+
+Checks run:
+
+- `pnpm exec playwright test tests/browser/shopping-templates.spec.ts --project=chromium --project=mobile-chrome` passed 6/6 against the local Worker preview on port 8787 with the local Auth emulator (`demo-shared-task-board`) and local D1.
+- `pnpm run quality` (lint, format check, typecheck), `pnpm exec vitest run --project unit`, and `pnpm run test:integration` (27 files, 106 tests) passed after the final edits.
+- The local Worker preview and Auth emulator processes were stopped after verification, and disposable test lists/templates were cleaned up by the browser fixture teardown.
+
 ## Scope and remaining validation
 
-Phases 1–4 implement online lists and offline-capable checks. Templates, finishing lists (including blocking finish while a list has pending local changes) and release-wide capacity and accessibility validation remain in phases 5–7. The browser checks use emulated profiles; physical-device and screen-reader checks have not been performed. The local two-account tests do not establish the 40-update latency target or production free-tier headroom.
+Phases 1–5 implement online lists, offline-capable checks, and reusable templates. Finishing lists (`T035`–`T039`) and release-wide boundary, capacity, and accessibility validation (`T040`–`T043`) remain in phases 6–7. The browser checks use emulated profiles; physical-device and screen-reader checks have not been performed. The local two-account tests do not establish the 40-update latency target or production free-tier headroom.

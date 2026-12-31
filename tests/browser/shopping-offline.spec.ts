@@ -381,6 +381,8 @@ test("two tabs on the same account share one ordered stream without sequence con
 
     await ensureServiceWorkerReady(a1);
     await ensureServiceWorkerReady(a2);
+    // Ensure both tabs are on the list before checking the shared offline queue.
+    await openList(a1, name);
     for (const page of [a1, a2]) {
       await expect(
         page.getByRole("checkbox", { name: "Comprado: Pan" }),

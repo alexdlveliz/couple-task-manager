@@ -377,7 +377,6 @@ test("two tabs on the same account share one ordered stream without sequence con
   const a2 = await a1.context().newPage();
   try {
     await a2.goto(a1.url());
-    await a2.getByRole("button", { name: "Compras", exact: true }).click();
     await openList(a2, name);
 
     await ensureServiceWorkerReady(a1);

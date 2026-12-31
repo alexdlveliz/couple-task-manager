@@ -380,6 +380,17 @@ test("two tabs on the same account share one ordered stream without sequence con
     await a2.getByRole("button", { name: "Compras", exact: true }).click();
     await openList(a2, name);
 
+    await ensureServiceWorkerReady(a1);
+    await ensureServiceWorkerReady(a2);
+    for (const page of [a1, a2]) {
+      await expect(
+        page.getByRole("checkbox", { name: "Comprado: Pan" }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("checkbox", { name: "Comprado: Leche" }),
+      ).toBeVisible();
+    }
+
     await setOffline(a1.context(), true);
     await a1.getByRole("checkbox", { name: "Comprado: Pan" }).check();
     await a2.getByRole("checkbox", { name: "Comprado: Leche" }).check();

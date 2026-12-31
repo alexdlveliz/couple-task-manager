@@ -3,6 +3,20 @@ import { test as base, expect } from "./fixtures";
 import { browserTestURL } from "./environment";
 import type { BrowserContext, Page } from "@playwright/test";
 
+async function cleanupDatabase(command: string[]) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      execFileSync("pnpm", command, { stdio: "pipe" });
+      return;
+    } catch (error) {
+      if (!String(error).includes("SQLITE_BUSY") || attempt === 5) throw error;
+      await new Promise((resolve) =>
+        setTimeout(resolve, 200 * (attempt + 1)),
+      );
+    }
+  }
+}
+
 export async function deleteShoppingItem(page: Page, name: string) {
   if ((page.viewportSize()?.width ?? 0) < 760) {
     const card = page
@@ -115,23 +129,20 @@ export const test = base.extend<ShoppingPages>({
             [...names]
               .map((name) => `'${name.replaceAll("'", "''")}'`)
               .join(",") || "NULL";
-          execFileSync(
-            "pnpm",
-            [
-              "exec",
-              "wrangler",
-              "d1",
-              "execute",
-              "shared-task-board",
-              "--local",
-              "--env",
-              "local",
-              ...persist,
-              "--command",
-              `DELETE FROM shopping_collections WHERE id IN (${quoted}) OR name IN (${quotedNames}); DELETE FROM shopping_streams WHERE stream_id IN (${quotedStreams})`,
-            ],
-            { stdio: "pipe" },
-          );
+          const command = [
+            "exec",
+            "wrangler",
+            "d1",
+            "execute",
+            "shared-task-board",
+            "--local",
+            "--env",
+            "local",
+            ...persist,
+            "--command",
+            `DELETE FROM shopping_collections WHERE id IN (${quoted}) OR name IN (${quotedNames}); DELETE FROM shopping_streams WHERE stream_id IN (${quotedStreams})`,
+          ];
+          await cleanupDatabase(command);
         }
       }
     },

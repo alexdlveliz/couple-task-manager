@@ -10,9 +10,7 @@ async function cleanupDatabase(command: string[]) {
       return;
     } catch (error) {
       if (!String(error).includes("SQLITE_BUSY") || attempt === 5) throw error;
-      await new Promise((resolve) =>
-        setTimeout(resolve, 200 * (attempt + 1)),
-      );
+      await new Promise((resolve) => setTimeout(resolve, 200 * (attempt + 1)));
     }
   }
 }

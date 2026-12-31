@@ -9,27 +9,18 @@ export async function deleteShoppingItem(page: Page, name: string) {
       .getByRole("button", { name: `Editar ${name}` })
       .locator("../..");
     await card.evaluate((element) => {
-      const touch = (x: number) =>
-        new Touch({ identifier: 1, target: element, clientX: x, clientY: 100 });
-      const start = touch(200);
-      const end = touch(80);
-      element.dispatchEvent(
-        new TouchEvent("touchstart", {
-          bubbles: true,
-          touches: [start],
-          changedTouches: [start],
-        }),
-      );
-      element.dispatchEvent(
-        new TouchEvent("touchmove", {
-          bubbles: true,
-          touches: [end],
-          changedTouches: [end],
-        }),
-      );
-      element.dispatchEvent(
-        new TouchEvent("touchend", { bubbles: true, changedTouches: [end] }),
-      );
+      const fire = (type: string, x: number) => {
+        const point = { clientX: x, clientY: 100 };
+        const event = new Event(type, { bubbles: true });
+        Object.defineProperties(event, {
+          touches: { value: type === "touchend" ? [] : [point] },
+          changedTouches: { value: [point] },
+        });
+        element.dispatchEvent(event);
+      };
+      fire("touchstart", 200);
+      fire("touchmove", 80);
+      fire("touchend", 80);
     });
   }
   await page.getByRole("button", { name: `Eliminar ${name}` }).click();
@@ -164,5 +155,8 @@ async function signIn(page: Page, partner: "a" | "b") {
     .fill(`partner-${partner}@example.test`);
   await page.getByLabel("Contraseña").fill(`local-demo-password-${partner}`);
   await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(
+    page.getByRole("button", { name: "Cerrar sesión" }),
+  ).toBeVisible();
 }
 export { expect };

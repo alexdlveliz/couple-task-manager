@@ -202,11 +202,22 @@ for (const partner of ["A", "B"] as const) {
     await expect(
       b.getByRole("status").filter({ hasText: /pendiente de sincronizar/ }),
     ).toHaveCount(0);
+
+    // The check acknowledgement clears the offline queue before the following
+    // snapshot refresh finishes. Reload so the next versioned mutation uses the
+    // current list version returned by the server.
+    await b.reload();
+    await b.getByRole("button", { name: "Compras", exact: true }).click();
+    await b.getByRole("button", { name: new RegExp(name) }).click();
+    await expect(
+      b.getByRole("checkbox", { name: "Comprado: Pan" }),
+    ).toBeChecked();
     await b.getByRole("button", { name: "Guardar como plantilla" }).click();
     await b.getByLabel("Nombre").fill(template);
     await b.getByRole("button", { name: "Guardar", exact: true }).click();
     await b.getByRole("button", { name: "Todas las listas" }).click();
     await b.getByRole("button", { name: "Nueva lista" }).click();
+    await expect(b.getByLabel("Plantilla")).toBeVisible();
     await b.getByLabel("Plantilla").selectOption({ label: template });
     await b.getByLabel("Nombre").fill(copy);
     await b.getByRole("button", { name: "Guardar", exact: true }).click();

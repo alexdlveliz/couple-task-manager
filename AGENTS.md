@@ -34,11 +34,11 @@ Available checks are `pnpm run typecheck`, `pnpm run test:unit`, `pnpm run test:
 ## Test data
 - When creating test data to verify an implementation, or part of an implementation, make sure the test data is temporary. All related test data MUST be deleted after verification
 
-## Implementation continuity
+## Implementing specs
 
-- When asked to implement a feature or complete specified phases, continue until the requested scope is implemented and validated.
+- When implementing a spec, continue until the objective stated by the user is implemented and validated, such as completing a specified phase, MVP, or task.
 - A passing test, completed task, phase checkpoint, or progress update is not a reason to stop. Proceed to the next authorized task.
-- Do not end the turn with a partial implementation unless a required decision, failed check, permission boundary, or external limitation prevents further progress. Complete all independent work before stopping.
+- Stop before completing the objective only when the user needs to explicitly verify something or provide input. Complete all independent work before stopping.
 - If blocked, state the exact blocker, what remains, and the action needed to continue. Do not present a partial implementation as complete.
 - Continue to follow the existing requirements for diff review before commits and explicit confirmation before creating a PR.
 
@@ -49,15 +49,3 @@ Available checks are `pnpm run typecheck`, `pnpm run test:unit`, `pnpm run test:
 - `specs/001-shared-task-board/validation.md`: recorded checks and outstanding validation.
 - `specs/002-task-change-notifications/spec.md` and `specs/003-scheduled-reminders/spec.md`: separately specified extensions.
 - `scripts/README.md`: local test identities and helper details.
-
-## Opencode Delegation
-
-- Codex should only delegate a task to opencode when the user explicitly says so.
-- Codex may delegate a task to opencode only when the task has clear aceptance criteria in an approved spec, contract or tasks list.
-- Keep each delegation bounded to one task or a small, explicitly named set of files. Include relevant specs, contracts, tests, and project instructions.
-- Opencode MUST inspect callers and relevant tests before changing a function.
-- It MUST preserve the constitution, security, synchronization, spanish UI, and accessibility requirements.
-- Opencode MUST report files changed, checks run and their results, and any unresolved ambiguity.
-- Opencode MUST NOT make product or architecture decisions where requirements are unclear. It MUST surface the ambiguity to Codex before coding.
-- Opencode MUST NOT commit, push, create pull requests, accss production services, or handle secrets.
-- Codex reviews delegated changes against the spec and project instructions, handles integration and validation, and presents the diff for user review. Commits remain subject to user review; pull requests require the user's explicit confirmation under the rules above.

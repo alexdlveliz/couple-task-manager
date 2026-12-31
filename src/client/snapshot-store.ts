@@ -1,3 +1,4 @@
+import { isShoppingSnapshot, type ShoppingSnapshot } from "../shared/shopping";
 import { isEventSnapshot } from "./event-api";
 import type { EventSnapshot } from "../shared/events";
 import { isBucketSnapshot, type BucketSnapshot } from "../shared/bucket-list";
@@ -16,16 +17,81 @@ type CachedTask = Omit<Task, "status" | "visibility"> & {
 };
 type CachedSnapshot = Omit<StoredSnapshot, "tasks"> & { tasks: CachedTask[] };
 
+export type ShoppingCheckIntent = {
+  sequence: number;
+  listId: string;
+  itemId: string;
+  checked: boolean;
+};
+export type ShoppingCheckAck = ShoppingCheckIntent & {
+  revision: number;
+  outcome: "applied" | "missing";
+};
+export type ShoppingQueueState = {
+  streamId: string;
+  nextSequence: number;
+  queue: ShoppingCheckIntent[];
+  ack: ShoppingCheckAck | null;
+};
+
 interface RecordValue {
   generation: number;
   blocked: boolean;
   snapshot?: CachedSnapshot;
   bucket?: BucketSnapshot;
   events?: EventSnapshot;
+  shopping?: ShoppingSnapshot;
+  shoppingQueue?: ShoppingQueueState;
 }
 const storeName = "snapshots";
 const keyFor = (project: string, uid: string) => `${project}:${uid}:1`;
 const empty = (): RecordValue => ({ generation: 0, blocked: false });
+const isUuid = (value: unknown): value is string =>
+  typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value);
+const isCheckIntent = (value: unknown): value is ShoppingCheckIntent => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const v = value as Record<string, unknown>;
+  return (
+    Number.isSafeInteger(v.sequence) &&
+    (v.sequence as number) > 0 &&
+    typeof v.listId === "string" &&
+    !!v.listId &&
+    typeof v.itemId === "string" &&
+    !!v.itemId &&
+    typeof v.checked === "boolean"
+  );
+};
+const isAck = (value: unknown): value is ShoppingCheckAck => {
+  if (!isCheckIntent(value)) return false;
+  const v = value as Record<string, unknown>;
+  return (
+    Number.isSafeInteger(v.revision) &&
+    (v.revision as number) >= 0 &&
+    (v.outcome === "applied" || v.outcome === "missing")
+  );
+};
+function normalizeQueue(value: unknown): ShoppingQueueState {
+  if (!value || typeof value !== "object" || Array.isArray(value))
+    return {
+      streamId: crypto.randomUUID(),
+      nextSequence: 1,
+      queue: [],
+      ack: null,
+    };
+  const v = value as Record<string, unknown>;
+  const queue = Array.isArray(v.queue) ? v.queue.filter(isCheckIntent) : [];
+  queue.sort((a, b) => a.sequence - b.sequence);
+  const nextSequence =
+    Number.isSafeInteger(v.nextSequence) && (v.nextSequence as number) > 0
+      ? (v.nextSequence as number)
+      : (queue.at(-1)?.sequence ?? 0) + 1;
+  return {
+    streamId: isUuid(v.streamId) ? v.streamId : crypto.randomUUID(),
+    nextSequence: Math.max(nextSequence, (queue.at(-1)?.sequence ?? 0) + 1),
+    queue,
+    ack: isAck(v.ack) ? v.ack : null,
+  };
+}
 const isObject = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === "object" && !Array.isArray(value);
 function isCompleteSnapshot(
@@ -257,4 +323,165 @@ export function writeEventSnapshot(
       return;
     store.put({ ...value, events }, key);
   });
+}
+
+export function readShoppingSnapshot(
+  project: string,
+  uid: string,
+): Promise<ShoppingSnapshot | null> {
+  return transact(project, uid, "readonly", (value) =>
+    !value.blocked && isShoppingSnapshot(value.shopping)
+      ? value.shopping
+      : null,
+  );
+}
+export function writeShoppingSnapshot(
+  project: string,
+  uid: string,
+  generation: number,
+  shopping: ShoppingSnapshot,
+): Promise<void> {
+  if (!isShoppingSnapshot(shopping))
+    return Promise.reject(new Error("Incomplete snapshot"));
+  return transact(project, uid, "readwrite", (value, store, key) => {
+    if (
+      value.blocked ||
+      value.generation !== generation ||
+      (value.shopping && value.shopping.revision > shopping.revision)
+    )
+      return;
+    store.put({ ...value, shopping }, key);
+  });
+}
+
+function sameIntent(a: ShoppingCheckIntent, b: ShoppingCheckIntent): boolean {
+  return (
+    a.sequence === b.sequence &&
+    a.listId === b.listId &&
+    a.itemId === b.itemId &&
+    a.checked === b.checked
+  );
+}
+function sameQueueState(
+  existing: ShoppingQueueState,
+  normalized: ShoppingQueueState,
+): boolean {
+  return (
+    existing.streamId === normalized.streamId &&
+    existing.nextSequence === normalized.nextSequence &&
+    existing.queue.length === normalized.queue.length &&
+    existing.queue.every((entry, index) =>
+      sameIntent(entry, normalized.queue[index]),
+    ) &&
+    ((existing.ack === null && normalized.ack === null) ||
+      (existing.ack !== null &&
+        normalized.ack !== null &&
+        sameIntent(existing.ack, normalized.ack) &&
+        existing.ack.revision === normalized.ack.revision &&
+        existing.ack.outcome === normalized.ack.outcome))
+  );
+}
+
+export function readShoppingQueueState(
+  project: string,
+  uid: string,
+): Promise<ShoppingQueueState> {
+  return transact(project, uid, "readwrite", (value, store, key) => {
+    if (value.blocked) return normalizeQueue(undefined);
+    const normalized = normalizeQueue(value.shoppingQueue);
+    if (
+      !value.shoppingQueue ||
+      !sameQueueState(value.shoppingQueue, normalized)
+    )
+      store.put({ ...value, shoppingQueue: normalized }, key);
+    return normalized;
+  });
+}
+
+export function enqueueShoppingCheck(
+  project: string,
+  uid: string,
+  generation: number,
+  entry: Omit<ShoppingCheckIntent, "sequence">,
+): Promise<ShoppingCheckIntent> {
+  if (
+    typeof entry.listId !== "string" ||
+    !entry.listId ||
+    typeof entry.itemId !== "string" ||
+    !entry.itemId ||
+    typeof entry.checked !== "boolean"
+  )
+    return Promise.reject(new Error("Invalid shopping check intent"));
+  return transact(project, uid, "readwrite", (value, store, key) => {
+    if (value.blocked || value.generation !== generation)
+      throw new Error("Storage unavailable");
+    const state = normalizeQueue(value.shoppingQueue);
+    const result: ShoppingCheckIntent = {
+      ...entry,
+      sequence: state.nextSequence,
+    };
+    store.put(
+      {
+        ...value,
+        shoppingQueue: {
+          ...state,
+          nextSequence: state.nextSequence + 1,
+          queue: [...state.queue, result],
+        },
+      },
+      key,
+    );
+    return result;
+  });
+}
+
+export function acknowledgeShoppingCheck(
+  project: string,
+  uid: string,
+  generation: number,
+  ack: ShoppingCheckAck,
+): Promise<void> {
+  return transact(project, uid, "readwrite", (value, store, key) => {
+    if (value.blocked || value.generation !== generation)
+      throw new Error("Storage unavailable");
+    const state = normalizeQueue(value.shoppingQueue);
+    const head = state.queue.at(0);
+    if (
+      !head ||
+      head.sequence !== ack.sequence ||
+      head.listId !== ack.listId ||
+      head.itemId !== ack.itemId ||
+      head.checked !== ack.checked
+    )
+      return;
+    store.put(
+      {
+        ...value,
+        shoppingQueue: { ...state, queue: state.queue.slice(1), ack },
+      },
+      key,
+    );
+  });
+}
+
+export function clearShoppingAckIfCaughtUp(
+  project: string,
+  uid: string,
+  generation: number,
+  revision: number,
+): Promise<void> {
+  return transact(project, uid, "readwrite", (value, store, key) => {
+    if (value.blocked || value.generation !== generation) return;
+    const state = normalizeQueue(value.shoppingQueue);
+    if (!state.ack || state.ack.revision > revision) return;
+    store.put({ ...value, shoppingQueue: { ...state, ack: null } }, key);
+  });
+}
+
+export async function hasPendingShoppingChecks(
+  project: string,
+  uid: string,
+): Promise<boolean> {
+  const state = await readShoppingQueueState(project, uid);
+  return state.queue.length > 0;
 }

@@ -1,6 +1,12 @@
+import { Shopping } from "./Shopping";
 import { Button } from "./components/ui/button";
 import { BucketList } from "./BucketList";
-import { CalendarDays, ClipboardList, Heart } from "lucide-react";
+import {
+  CalendarDays,
+  ClipboardList,
+  Heart,
+  ShoppingBasket,
+} from "lucide-react";
 import { EventsCalendar } from "./EventsCalendar";
 import { createEventApi } from "./event-api";
 import { useEventSync } from "./event-sync";
@@ -21,6 +27,7 @@ import {
   type StoredSnapshot,
 } from "./snapshot-store";
 import {
+  guardSignOutForPendingShopping,
   invalidatePrivateData,
   listenForInvalidation,
   restorationAllowed,
@@ -125,6 +132,9 @@ function WishSummary({
     </aside>
   );
 }
+const project =
+  import.meta.env.VITE_FIREBASE_PROJECT_ID || "demo-shared-task-board";
+
 function focusableCandidate(id: string): HTMLElement | null {
   const element = document.getElementById(id);
   if (!(element instanceof HTMLElement) || !element.isConnected) return null;
@@ -160,7 +170,9 @@ export function App() {
       window.removeEventListener("focus", update);
     };
   }, []);
-  const [area, setArea] = useState<"board" | "bucket" | "events">("board");
+  const [area, setArea] = useState<"board" | "bucket" | "events" | "shopping">(
+    "board",
+  );
   const activeApi = useRef<ReturnType<typeof createApi> | null>(null);
   const [bucketApi, setBucketApi] = useState<ReturnType<
     typeof createApi
@@ -302,8 +314,7 @@ export function App() {
     );
     activeApi.current = api;
     setBucketApi(api);
-    const project =
-      import.meta.env.VITE_FIREBASE_PROJECT_ID || "demo-shared-task-board";
+
     let storageGeneration: number | undefined;
     let complete: StoredSnapshot | null = null;
     let persistenceRequested = false;
@@ -590,6 +601,17 @@ export function App() {
             onClick={() =>
               void (async () => {
                 try {
+                  const proceed = await guardSignOutForPendingShopping(
+                    user.uid,
+                  );
+                  if (!proceed) return;
+                } catch {
+                  setStorageError(
+                    "No se pudo comprobar si hay cambios pendientes. Inténtalo de nuevo.",
+                  );
+                  return;
+                }
+                try {
                   await cleanupNotifications(user);
                 } catch {
                   // The local unsubscribe was attempted even if server removal failed.
@@ -639,9 +661,30 @@ export function App() {
         >
           <CalendarDays size={18} aria-hidden="true" /> Eventos
         </Button>
+        <Button
+          type="button"
+          className="secondary"
+          aria-current={area === "shopping" ? "page" : undefined}
+          onClick={() => {
+            if (activeApi.current) setArea("shopping");
+          }}
+        >
+          <ShoppingBasket size={18} aria-hidden="true" /> Compras
+        </Button>
       </nav>
       {storageError && <p role="alert">{storageError}</p>}
-      {area === "events" && bucketApi ? (
+      {bucketApi && (
+        <div hidden={area !== "shopping"}>
+          <Shopping
+            key={user.uid}
+            uid={user.uid}
+            api={bucketApi}
+            online={online}
+            active={area === "shopping"}
+          />
+        </div>
+      )}
+      {area === "shopping" ? null : area === "events" && bucketApi ? (
         <EventsArea
           key={user.uid}
           uid={user.uid}

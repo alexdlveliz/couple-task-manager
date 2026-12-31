@@ -137,7 +137,10 @@ test.describe("controlled bucket-list responses", () => {
     await expect(
       page.getByText("Todavía no hay ideas pendientes."),
     ).toBeVisible();
-    await page.getByRole("button", { name: "Compras", exact: true }).click();
+    await page
+      .getByRole("group", { name: "Categorías" })
+      .getByRole("button", { name: "Compras", exact: true })
+      .click();
     await expect(
       page.getByText("No hay ideas pendientes en esta categoría."),
     ).toBeVisible();
@@ -331,7 +334,7 @@ test("shares ideas and preserves a read-only copy offline", async ({
   await b.getByRole("button", { name: "Lista de deseos" }).click();
   await b.getByRole("button", { name: "Completados", exact: true }).click();
   await expect(
-    b.getByText("Los datos pueden estar desactualizados."),
+    b.getByRole("region").getByText("Los datos pueden estar desactualizados."),
   ).toBeVisible();
   await row.click();
   await expect(b.getByRole("button", { name: "Reabrir" })).toBeDisabled();

@@ -149,6 +149,7 @@ async function runProject(
         env: {
           TEST_APP_URL: `http://127.0.0.1:${appPort}`,
           TEST_AUTH_URL: `http://${authHost}`,
+          TEST_D1_PERSIST_PATH: state,
           PLAYWRIGHT_JSON_OUTPUT_FILE: join(reportDir, "report.json"),
         },
         output: "inherit",

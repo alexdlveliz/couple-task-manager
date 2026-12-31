@@ -1,4 +1,4 @@
-import { invalidateSnapshot } from "./snapshot-store";
+import { hasPendingShoppingChecks, invalidateSnapshot } from "./snapshot-store";
 const project =
   import.meta.env.VITE_FIREBASE_PROJECT_ID || "demo-shared-task-board";
 const channel =
@@ -9,6 +9,15 @@ const marker = (uid: string) => `shared-board-cleanup:${project}:${uid}`;
 const cookieName = (uid: string) =>
   `shared_board_cleanup_${encodeURIComponent(project)}_${encodeURIComponent(uid)}`;
 const pending = new Set<string>();
+const localInvalidationListeners = new Set<(uid: string) => void>();
+export function listenForLocalInvalidation(
+  callback: (uid: string) => void,
+): () => void {
+  localInvalidationListeners.add(callback);
+  return () => {
+    localInvalidationListeners.delete(callback);
+  };
+}
 function cookiePending(uid: string): boolean {
   try {
     return document.cookie
@@ -45,6 +54,7 @@ export async function invalidatePrivateData(
   broadcast = true,
 ): Promise<void> {
   pending.add(uid);
+  for (const listener of localInvalidationListeners) listener(uid);
   let marked = false;
   try {
     localStorage.setItem(marker(uid), "pending");
@@ -58,6 +68,20 @@ export async function invalidatePrivateData(
   if (marked) localStorage.removeItem(marker(uid));
   clearCookieMarker(uid);
   pending.delete(uid);
+}
+export async function guardSignOutForPendingShopping(
+  uid: string,
+  confirmDiscard: (message: string) => boolean = (message) =>
+    globalThis.confirm(message),
+): Promise<boolean> {
+  if (await hasPendingShoppingChecks(project, uid)) {
+    const confirmed = confirmDiscard(
+      "Tienes cambios de compras pendientes de sincronización. Si cierras sesión ahora, se perderán. ¿Quieres cerrar sesión?",
+    );
+    if (!confirmed) return false;
+  }
+  await invalidatePrivateData(uid);
+  return true;
 }
 export function listenForInvalidation(
   callback: (uid: string) => void,

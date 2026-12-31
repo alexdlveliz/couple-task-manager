@@ -609,5 +609,10 @@
       "Don't rely on color alone to convey status or errors.",
       "Don't introduce decorative paper textures that compete with the task list."
     ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "d8a1c13e9625be750951f624e8a49250220675546f1101345f87a538fa5c2473"
   }
 }

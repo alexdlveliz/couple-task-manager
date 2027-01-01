@@ -109,14 +109,14 @@ Mantén las migraciones y `board_metadata.revision` al actualizar el servicio. C
 
 ### Publicación automática desde `develop`
 
-GitHub Actions ejecuta `make deploy ENV=dev` después de que `Checks` termine correctamente en cada push a `develop`, incluidos los merges de pull requests. Los eventos de pull request solo ejecutan los checks. Los runs de una misma referencia se procesan de uno en uno para que dos publicaciones a `dev` no se solapen.
+GitHub Actions ejecuta `make migrate ENV=dev` y después `make deploy ENV=dev` cuando `Checks` termina correctamente en cada push a `develop`, incluidos los merges de pull requests. Si falla la migración, no se publica el Worker. Si falla la publicación, las migraciones ya aplicadas permanecen en la base de datos. Los eventos de pull request solo ejecutan los checks. Los runs de una misma referencia se procesan de uno en uno para que dos publicaciones a `dev` no se solapen. Las migraciones deben ser compatibles con el Worker actualmente publicado hasta que se complete la nueva publicación.
 
 En **Settings → Environments**, crea el entorno `dev` y permite publicaciones desde la rama `develop`. Agrega estos valores al entorno antes del primer push que incluya el workflow:
 
 - **Environment secrets** — `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN`. Usa la plantilla **Edit Cloudflare Workers** y limita el token a la cuenta que aloja el Worker de desarrollo.
 - **Environment variables** — `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_API_KEY` y `VITE_FIREBASE_AUTH_DOMAIN`, con los valores de la aplicación web Firebase que usa `env.dev`.
 
-Las migraciones remotas de D1 se ejecutan por separado con `make migrate ENV=dev`.
+El token de Cloudflare del entorno `dev` necesita permisos para aplicar migraciones a D1 además de publicar el Worker. Las migraciones también se pueden ejecutar manualmente por separado con `make migrate ENV=dev`.
 
 ### Comprobación controlada antes de publicar
 

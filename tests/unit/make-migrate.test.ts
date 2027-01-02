@@ -220,4 +220,28 @@ describe("migration failures and reporting", () => {
       f.cleanup();
     }
   });
+
+  it.each([
+    ["Authentication error", /authentication failed/i],
+    ["not authorized [code: 10000]", /denied access/i],
+    ["D1_ERROR: no such table", /database or SQL operation failed/i],
+    ["fetch failed", /could not be reached/i],
+    ["unexpected failure", /cause not identified/i],
+  ])("reports a safe diagnostic for %s", (message, expected) => {
+    const f = isolated(validConfig, `${message} secret-token task-content`);
+    try {
+      const result = spawnSync("make", ["migrate", "ENV=dev"], {
+        cwd: f.dir,
+        env: { ...f.env, MIGRATION_STATUS: "1" },
+        encoding: "utf8",
+      });
+      expect(result.status).not.toBe(0);
+      expect(result.stderr).toMatch(expected);
+      expect(result.stdout + result.stderr).not.toMatch(
+        /secret-token|task-content/,
+      );
+    } finally {
+      f.cleanup();
+    }
+  });
 });

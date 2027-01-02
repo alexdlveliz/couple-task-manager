@@ -67,9 +67,33 @@ const result = spawnSync(
   { encoding: "utf8", maxBuffer: 10 * 1024 * 1024 },
 );
 if (result.error || result.status !== 0) {
-  console.error(
-    `Migration step failed for ${environment}; check Wrangler configuration and authorization.`,
-  );
+  const output = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
+  let detail =
+    "Cause not identified; inspect Wrangler output in a trusted environment.";
+  if (
+    /authentication error|invalid api token|unable to authenticate|no credentials|could not authenticate/i.test(
+      output,
+    )
+  ) {
+    detail =
+      "Cloudflare authentication failed; check the dev API token and account.";
+  } else if (
+    /permission|not authorized|unauthorized|\[code:\s*10000\]/i.test(output)
+  ) {
+    detail =
+      "Cloudflare denied access; check the dev token's account and D1 permissions.";
+  } else if (/migration .+ failed|D1_ERROR|SQLITE_|SQL error/i.test(output)) {
+    detail =
+      "A database or SQL operation failed; inspect the D1 migration state and SQL in a trusted environment.";
+  } else if (
+    /could not resolve|ENOTFOUND|ECONNREFUSED|fetch failed|network error/i.test(
+      output,
+    )
+  ) {
+    detail =
+      "The Cloudflare service could not be reached; check network connectivity.";
+  }
+  console.error(`Migration step failed for ${environment}. ${detail}`);
   process.exit(result.status || 1);
 }
 if (/no migrations to apply/i.test(result.stdout ?? "")) {
